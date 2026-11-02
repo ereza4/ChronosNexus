@@ -1,24 +1,49 @@
-# Compiled class file
+
+# =====================================
+# CHRONOS NEXUS - .gitignore
+# =====================================
+
+# Java - skedaret e kompiluar
 *.class
-
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
 *.jar
 *.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
+# Dosjet e kompilimit
+out/
+bin/
+build/
+target/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Python - cache dhe mjedise virtuale
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Sistemi operativ
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Skedaret e perkohshem
+*.tmp
+*.temp
+*.log
+*.bak
+
+# Rezultatet e gjeneruara nga programi
+rezultate/*.csv
+rezultate/*.png
+
+# Dataset-et e medha te gjeneruara
+data/medium/
+data/large/
+data/extreme/
+
+# Ruaj dosjet boshe
+!rezultate/.gitkeep
