@@ -1,344 +1,353 @@
 # Chronos Nexus
 
-Optimizimi autonom i një civilizimi ndëryjor. Projekt individual për lëndën
-**Dizajni dhe Analiza e Algoritmeve**.
+**Autonomous Interstellar Civilization Optimization**  
+Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-## 1. Ideja
+> **Gjendja aktuale:** Fazat 1 dhe 2 janë implementuar dhe testuar. Pjesët e tjera më poshtë janë **plan pune**, jo funksionalitete të përfunduara.
 
-Galaktika është një graf i drejtuar: planetët janë kulme, rrugët janë skaje.
-Disa planetë kanë tepricë resursesh, të tjerët kanë mungesë. Sistemi punon në
-këtë varg:
+## 1. Ideja dhe qëllimi
 
-1. **Parashikimi** gjen planetët që do të mbeten pa resurse dhe sa ditë kanë.
-2. **Min-Cost Flow** vendos sa njësi i dërgohen çdo planeti nga cili furnizues.
-3. Çdo transferim bëhet një **mision** (origjinë, destinacion, sasi, afat).
-4. **Greedy + Local Search** vendos cilës anije i caktohet çdo mision.
-5. **A\*** gjen rrugën për çdo mision.
-6. **Knapsack** zgjedh çfarë infrastrukture ndërtohet me buxhetin e dhënë.
-7. Kur ndodh një ngjarje, **ri-planifikimi me cache** rillogarit vetëm çfarë
-   preket.
+Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet do të transportojnë furnizime; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
 
-Dallimi mes dy pjesëve që duken të ngjashme:
-- **Min-Cost Flow** vendos *sa* dërgohet *nga kush te kush* (sasitë).
-- **Planifikimi i misioneve** vendos *cila anije* e bën çdo transferim dhe *kur*
-  (kapaciteti, afati, disponueshmëria).
+Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**, ul kostot e transportit dhe shmang mungesat e resurseve, pa bërë rillogaritje të panevojshme. Projekti fokusohet tek algoritmet, analiza e kompleksitetit dhe eksperimentet, jo tek simulimi grafik.
 
-Nuk përdor asnjë librari të jashtme optimizimi. Çdo algoritëm është shkruar nga
-unë.
+**Rrjedha e planifikuar e sistemit:**
 
-## 2. Algoritmet dhe pse i zgjodha
+1. Lexohen të dhënat nga CSV dhe ndërtohet grafi.
+2. Parashikohen mungesat e ushqimit dhe energjisë.
+3. Një algoritëm **greedy** propozon dërgesa nga planetët furnizues te planetët me mungesa.
+4. **Dijkstra** gjen rrugët me kosto të peshuar; kontrollohen kufizimet e dërgesës.
+5. Një algoritëm **greedy** cakton misionet te anijet sipas prioritetit, kapacitetit, karburantit dhe afatit.
+6. **Knapsack 0/1 me programim dinamik** zgjedh projektet infrastrukturore brenda buxhetit.
+7. Pas ngjarjeve, **ri-planifikimi selektiv** identifikon vendimet e prekura dhe përditëson vetëm pjesët e nevojshme, kur kjo është e sigurt.
+8. Rezultatet ruhen në CSV; Python do të përdoret për dataset-e dhe grafikë krahasues.
 
-| Nënproblemi | Algoritmi | Baseline | Pse |
+Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe Knapsack zgjidhin saktë nënprobleme të përcaktuara; greedy jep zgjidhje heuristike.
+
+## 2. Algoritmet e zgjedhura
+
+| Nënproblemi | Zgjidhja | Krahasimi (*baseline*) | Statusi |
 |---|---|---|---|
-| Gjetja e rrugës | A* | Dijkstra | Kosto e njëjtë optimale, por synon të eksplorojë më pak nyje falë koordinatave |
-| Shpërndarja e resurseve | Min-Cost Flow (Successive Shortest Paths me potentials) | Greedy: dërgo nga burimi më i afërt | Transporti është problem flow, zgjidhet optimalisht në kohë polinomiale |
-| Infrastruktura | Knapsack 0/1 (programim dinamik) | Greedy sipas vlerës/kostos | Zgjidhje ekzakte, e thjeshtë për t'u provuar |
-| Misionet (NP-hard) | Greedy sipas prioritetit + Local Search | Greedy pa Local Search | Zgjidhja ekzakte është e pamundur për mijëra misione |
-| Ngjarjet | Ri-planifikim me cache dhe invalidim selektiv | Rillogaritje e plotë e të gjitha kërkesave | Adaptimi im (shih 8) |
+| Rrugëtimi | Dijkstra me `PriorityQueue` dhe kosto të peshuar | Dijkstra pa ndalim të hershëm (për eksperimente) | **Implementuar** |
+| Parashikimi i mungesave | Llogaritje e bilancit të resurseve në një horizont kohor | — | Planifikuar |
+| Shpërndarja e resurseve | Greedy me urgjencë dhe kontrolle kapaciteti | Greedy sipas furnizuesit më të lirë, pa renditje sipas urgjencës | Planifikuar |
+| Planifikimi i misioneve | Greedy sipas prioritetit dhe realizueshmërisë | Rregull më i thjeshtë i caktimit | Planifikuar |
+| Infrastruktura | Knapsack 0/1 me programim dinamik | Greedy sipas raportit vlerë/kosto | Planifikuar |
+| Ngjarjet | Ri-planifikim selektiv sipas varësive dhe cache i rrugëve | Rillogaritje e plotë | Planifikuar |
 
-## 3. Formulat
+Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Kontributi që synoj të zhvilloj e të vlerësoj është **ri-planifikimi selektiv sipas ndikimit të ngjarjes**. Nuk pretendoj se cache ose invalidimi selektiv janë shpikje të reja.
 
-### 3.1 Kosto e një rruge (multi-objektiv)
+**Vendim për thjeshtim:** A* dhe Min-Cost Flow nuk janë pjesë e planit bazë; Local Search nuk është i domosdoshëm. Mund të shqyrtohen vetëm si zgjerime pas përfundimit të funksionaliteteve dhe testeve kryesore.
 
-    kosto(e) = w1*d' + w2*f' + w3*t' + w4*r
+## 3. Çfarë është implementuar deri tani?
 
-ku `d'`, `f'`, `t'` janë distanca, karburanti dhe koha e skajit të normalizuara
-duke u pjesëtuar me maksimumin përkatës në gjithë grafin (konstante fikse për
-dataset-in), dhe `r` është rreziku, që është tashmë në [0,1]. Kështu asnjë njësi
-nuk dominon. Peshat mbeten fikse gjatë një kërkimi.
+### Faza 1 — Modeli, grafi dhe leximi i CSV-ve
 
-| Lloji i misionit | w1 distanca | w2 karburanti | w3 koha | w4 rreziku |
-|---|---|---|---|---|
-| Mjekësor (urgjent) | 0.1 | 0.1 | 0.5 | 0.3 |
-| Ushqim / ujë | 0.2 | 0.2 | 0.4 | 0.2 |
-| Ngarkesë e zakonshme | 0.3 | 0.5 | 0.1 | 0.1 |
+- Klasat `Planet`, `Rruge`, `ResursPlanet`, të përfaqësuara me `record` në Java.
+- `Graf` me **lista fqinjësie** dhe lidhje **të drejtuara**; ruhen edhe rrugët e bllokuara.
+- `LexuesIDhenave` lexon `planetet.csv`, `rruget.csv` dhe `resurset.csv`.
+- Validohen ndër të tjera ID-të e përsëritura, lidhjet me planetë që nuk ekzistojnë, kufijtë e rrezikut/besueshmërisë, vlerat negative, stoku mbi kapacitetin dhe fushat `true`/`false`.
+- Dataset-i fillestar përmban **5 planetë, 8 rrugë (7 aktive, 1 e bllokuar) dhe 10 regjistrime resursesh**.
+- **Rezultat i verifikuar në kompjuterin tim: 9/9 teste kaluan.**
 
-Arsyeja: misionet urgjente kujdesen për kohën dhe sigurinë, ngarkesat e
-zakonshme për karburantin. Peshat janë vlera fillestare dhe mund të ndryshojnë
-pas eksperimenteve.
+### Faza 2 — Dijkstra dhe kostoja e rrugës
 
-### 3.2 Kosto e pritur me pasiguri
+- `KostoRruges` përcakton koston sipas profilit `EMERGJENCE`, `FURNIZIM` ose `NORMAL`.
+- `Dijkstra` përdor `PriorityQueue`, injoron rrugët e bllokuara, respekton drejtimin dhe rindërton rrugën me ID-të e skajeve.
+- `RezultatRruge` ruan rrugën, koston, distancën, kohën, karburantin, besueshmërinë dhe nyjet e eksploruara.
+- `Faza2Main` mat kohën e një kërkimi dhe e shkruan rezultatin në `rezultate/faza2_rruge.csv`.
+- **Rezultat i verifikuar në kompjuterin tim: 14/14 teste kaluan.**
 
-    kostoPritur(e) = kosto(e) + (1 - besueshmeria(e)) * P_rruge
+Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e njëjtë me destinacionin, rrugët e pamundura dhe ndryshimin e zgjedhjes sipas profilit të misionit.
 
-`P_rruge` është penaliteti për një rrugë që dështon, në të njëjtat njësi të
-normalizuara (vlera fillestare: 1.0). Kosto e pritur është gjithmonë ≥ 0.
-Pasiguria e kohës së udhëtimit (p.sh. 8-15 orë) trajtohet duke përdorur kohën e
-pritur si `t` dhe duke mbajtur intervalin për raportim.
+## 4. Modeli matematik dhe formulat
 
-### 3.3 Heuristika e A*
+### 4.1. Grafi
 
-    h(u) = k * distancaEuklidiane(u, destinacioni)
+\[
+G=(V,E)
+\]
 
-    k = min mbi të gjitha rrugët e disponueshme e:  kostoPritur(e) / distancaEuklidiane(e)
+Çdo skaj `e = (u, v)` ka distancë `d`, kohë `t`, karburant `f`, rrezik `r`, kapacitet, besueshmëri `p` dhe disponueshmëri. Rruga `u → v` **nuk** nënkupton automatikisht rrugën `v → u`.
 
-Pra `k` është **minimumi** i raporteve, jo mesatarja. Kushtet që e bëjnë
-`h` të pranueshme (kufi i poshtëm i kostos reale):
+### 4.2. Kostoja e rrugës — **e implementuar**
 
-1. Çdo kosto është ≥ 0.
-2. Gjatësia e çdo rruge ≥ distanca Euklidiane mes dy skajeve (e garanton
-   gjeneratori).
-3. Nuk ka lidhje "teleportuese" me koordinata që nuk përputhen (për wormhole-t,
-   koordinatat e skajeve vendosen vetë në gjenerator, ose `h = 0` për ta).
+\[
+c(e)=w_d\frac{d_e}{10}+w_f\frac{f_e}{20}+w_t\frac{t_e}{10}+w_r r_e+0.20(1-p_e)
+\]
 
-Nën këto kushte, çdo rrugë nga `u` te destinacioni ka kosto ≥ `h(u)`, prandaj
-A* kthen koston optimale. Nëse një ngjarje ul koston e një skaji, `k` rillogaritet.
-Provë praktike: për shumë çifte burim-destinacion, kostoja e A* duhet të jetë
-identike me Dijkstra; ky është një test i detyrueshëm.
+Numrat **10, 20, 10** janë konstante fikse shkallëzimi, jo maksimume që ndryshojnë pas një ngjarjeje. Pjesa `0.20(1-p)` është **penalitet i thjeshtuar për pasigurinë**, jo probabiliteti i dështimit të të gjithë rrugës. Rreziku dhe besueshmëria trajtohen si atribute të ndryshme.
 
-### 3.4 Parashikimi i mungesës
+| Profili | `w_d` | `w_f` | `w_t` | `w_r` |
+|---|---:|---:|---:|---:|
+| `EMERGJENCE` | 0.10 | 0.10 | 0.50 | 0.30 |
+| `FURNIZIM` | 0.20 | 0.20 | 0.40 | 0.20 |
+| `NORMAL` | 0.30 | 0.50 | 0.10 | 0.10 |
 
-    nëse konsumi <= prodhimi:  nuk ka mungesë (stoku nuk bie)
-    përndryshe:  ditet = (stoku - stokuSigurise) / (konsumi - prodhimi)
+Kostot e skajeve janë jonegative, prandaj Dijkstra mund të përdoret. Algoritmi minimizon **shumën e kostove të skajeve**, jo domosdoshmërisht distancën ose kohën veçmas.
 
-Nëse `ditet` < pragu (fillimisht 30 ditë, më i madh se koha tipike e udhëtimit
-plus buferi), krijohet mision furnizimi. Supozim: konsumi dhe prodhimi janë të
-qëndrueshëm; kur një ngjarje i ndryshon (p.sh. prodhimi bie 60%), parashikimi
-rillogaritet për atë planet.
+Besueshmëria e rrugës llogaritet si produkti i besueshmërive të skajeve, **duke supozuar dështime të pavarura**:
 
-### 3.5 Min-Cost Flow (një rrjet për çdo lloj resursi)
+\[
+P(\text{sukses i rrugës})=\prod_{e\in\text{rrugë}}p_e
+\]
 
-Për çdo lloj resursi (ushqim, ujë, ilaçe...) ndërtohet një rrjet i veçantë.
+### 4.3. Parashikimi i mungesave — **planifikuar**
 
-    minimizo   Σ kosto(u,v) * rrjedha(u,v)
-    me kushtet 0 <= rrjedha(u,v) <= kapaciteti(u,v)
-               ruajtje rrjedhe në çdo kulm të ndërmjetëm
+Për një horizont fillestar `H = 7` ditë dhe ritme konstante ditore:
 
-Rrjeti:
-- **Burim S** → planetët me tepricë, kapaciteti = tepricës së tyre, kosto 0.
-- **Planetët me tepricë ... planetët me mungesë**: rrugët reale, me kosto
-  `kostoPritur` dhe kapacitetin e rrugës.
-- **Planetët me mungesë → shkarkues T**, kapaciteti = nevojës së tyre, kosto 0.
-- **Burim rezervë R → planetët me mungesë**, kapaciteti = nevojës, kosto `P`
-  (penaliteti i mungesës për njësi, shumë më i lartë se çdo rrugë reale).
+\[
+S_H=S_0+H(P-C),\qquad D=\max(0,S_{sigurisë}-S_H)
+\]
 
-Kërkohet të dërgohet rrjedhë totale = gjithë nevoja. Nëse rrugët reale nuk e
-mbulojnë një nevojë, flow-ja merr nga R me koston `P`. Mungesa e pambuluar e matur
-është rrjedha që vjen nga R. Kështu problemi ka gjithmonë zgjidhje dhe mungesat
-ndëshkohen brenda flow-t.
+Ku `S_0` është stoku, `P` prodhimi, `C` konsumi dhe `D` nevoja e parashikuar. Nëse stoku bie nën rezervën e sigurisë, nevoja është urgjente. Një dërgesë duhet të **mbërrijë para momentit të mungesës**, jo thjesht para fundit të horizontit. Furnizuesi nuk mund të dërgojë prodhim që ende nuk ka ndodhur.
 
-Metoda: Successive Shortest Paths. Kostot fillestare janë ≥ 0, prandaj Dijkstra
-punon që nga fillimi; në rrjetin rezidual përdoren **potentials** (kosto të
-reduktuara) që mbeten jonegative.
+### 4.4. Knapsack 0/1 — **planifikuar**
 
-### 3.6 Knapsack (infrastruktura)
+\[
+\max\sum_{i=1}^{n}v_i x_i \quad
+\text{me kushtin}\quad \sum_{i=1}^{n}c_i x_i\le B,
+\quad x_i\in\{0,1\}
+\]
 
-    maksimizo   Σ vlera_i * x_i
-    me kushtin  Σ kosto_i * x_i <= buxheti,   x_i ∈ {0,1}
+`B` është buxheti, `c_i` kostoja e plotë e projektit dhe `v_i` vlera e tij. Për fillim, tabela DP do të jetë dydimensionale që të mund të rindërtohet lista e projekteve të zgjedhura. Vlerat do të përcaktohen paraprakisht nga ndikimi i projektit në resurse, popullsi, energji dhe rëndësi strategjike.
 
-    vlera_i = 0.4*ndikimiResurse + 0.3*vleraStrategjike
-            + 0.2*ndikimiPopullsi + 0.1*ndikimiEnergji
+### 4.5. Prioriteti i misionit — **planifikuar**
 
-(të katër ndikimet normalizohen në [0,1]). Kostot janë numra të plotë, që DP të
-mund të përdorë buxhetin si dimension. Peshat: resurset peshojnë më shumë sepse
-mungesa është rreziku kryesor.
+\[
+priority(m)=\frac{importance(m)}{\max(1,deadline(m)-currentTime)}
+\]
 
-### 3.7 Prioriteti i misionit
+Përpara caktimit të një anijeje duhen kontrolluar vendndodhja, kapaciteti, karburanti, disponueshmëria dhe afati. Nëse anija ndodhet në planet tjetër, do të llogaritet edhe udhëtimi deri te origjina e misionit, ose kjo lëvizje do të kufizohet qartë si supozim i modelit.
 
-    prioriteti = rendesia * 100 / max(1, afati - kohaAktuale)
+### 4.6. Piketimi i civilizimit — **ende për t'u përcaktuar përfundimisht**
 
-Sa më e madhe rëndësia dhe sa më afër afati, aq më lart renditet misioni.
+Do të maten veçmas: nevojat e mbuluara, misionet e përfunduara në afat, kostoja e transportit, rreziku, humbjet e resurseve dhe infrastruktura e zgjedhur. Një formulë e përbashkët do të fiksohet **para eksperimenteve përfundimtare**, me çdo komponent të normalizuar dhe me trajtim të qartë të rasteve me emërues zero. Nuk ka ende pikëzim global të implementuar.
 
-### 3.8 Piketimi total
+## 5. Pseudokodi
 
-    Score =  0.35*mbijetesa + 0.25*siguriaResurseve + 0.20*suksesiMisioneve
-           + 0.10*zhvillimiInfrastruktures
-           - 0.05*kostoTransportit - 0.03*rreziku - 0.02*humbjaResurseve
+### Dijkstra — **implementuar**
 
-Çdo komponent është në [0,1]:
+```text
+Dijkstra(G, burim, destinacion, profil):
+    dist[burim] = 0
+    fut (0, burim) ne PriorityQueue
+    derisa radha nuk eshte bosh:
+        u = nxirr planetin me koston me te vogel
+        nese u eshte perfunduar: vazhdo
+        sheno u si perfunduar
+        nese u == destinacion: ndalo
+        per cdo rruge aktive (u, v):
+            kostoRe = dist[u] + kosto(rruge, profil)
+            nese v s'eshte perfunduar dhe kostoRe < dist[v]:
+                dist[v] = kostoRe
+                paraardhesi[v] = rruge
+                fut (kostoRe, v) ne radhe
+    nese destinacioni nuk u arrit: kthe "pa rruge"
+    kthe rrugen e rindertuar dhe statistikat
+```
 
-| Komponenti | Përkufizimi |
+**Argument korrektësie:** të gjitha kostot janë jonegative. Kur një nyje përpunohet për herë të parë nga radha në rend të kostos minimale, distanca më e lirë drejt saj është përcaktuar. Prandaj është e sigurt të ndalemi kur përpunohet destinacioni.
+
+### Shpërndarja greedy — **planifikuar**
+
+```text
+llogarit mungesat dhe rendit planetet sipas urgjences
+per cdo planet me mungese:
+    derisa ka nevoje te pambuluar:
+        kerko furnizues, rruge dhe anije te realizueshme
+        nese nuk ka kandidat: regjistro mungesen; ndalo
+        gjej sasine qe mund te transportohet
+        rezervo stokun, kapacitetin dhe anijen si nje veprim te vetem
+        krijo misionin dhe perditeso nevojen
+```
+
+Kjo qasje nuk garanton koston minimale globale. Sasia e pambuluar regjistrohet, **nuk krijohet furnizues imagjinar**.
+
+## 6. Ri-planifikimi selektiv — kontributi i planifikuar
+
+Ideja është të ruhen rrugët e kërkuara shpesh dhe **varësitë** mes skajeve, misioneve dhe anijeve:
+
+- `cacheRrugesh`: `(burim, destinacion, profil) → (rrugë, kosto)`;
+- `perdoruesitESkajit`: `ID e skajit → rrugët/misionet që e përdorin`;
+- `misionetEAnijes`: `ID e anijes → misionet e saj`.
+
+| Ngjarja | Veprimi i planifikuar |
 |---|---|
-| mbijetesa | popullsia e planetëve pa mungesë kritike / popullsia totale |
-| siguriaResurseve | 1 - mungesa e pambuluar / nevoja totale |
-| suksesiMisioneve | misione të përfunduara në afat / misione gjithsej |
-| zhvillimiInfrastruktures | vlera e ndërtuar / vlera e të gjitha objekteve të mundshme |
-| kostoTransportit | kosto reale / kosto e planit baseline (e kufizuar në 1) |
-| rreziku | rreziku mesatar i rrugëve të përdorura |
-| humbjaResurseve | resurse të humbura (dështime, tejkalim magazinimi) / të transportuara |
+| Rruga bllokohet ose shtrenjtohet | Invalidimi i rrugëve që e përdorin dhe riplanifikimi i misioneve të prekura |
+| Rruga bëhet më e lirë ose shtohet skaj | Pastrim më i gjerë i cache-it: rrugët e tjera mund të mos jenë më optimale |
+| Ulet kapaciteti i rrugës | Rikontroll i realizueshmërisë dhe i rezervimeve, edhe kur kostoja s'ndryshon |
+| Anija prishet | Riplanifikim i misioneve të ardhshme të saj |
+| Ndryshon prodhimi/konsumi | Rillogaritje e mungesave dhe e shpërndarjes për resursin përkatës |
+| Shtohet mision urgjent | Rishqyrtim i misioneve të hapura, pa rillogaritur Knapsack pa nevojë |
 
-Mbijetesa peshon më shumë sepse humbja e njerëzve nuk rikuperohet. Peshat
-pozitive bëjnë 0.90, penalitetet 0.10.
+**Kufizim i rëndësishëm:** invalidimi selektiv vetëm i rrugëve që përmbajnë skajin është i sigurt për *rritje kostoje/heqje skaji*, nëse kostot e skajeve të tjera nuk ndryshojnë. Kur kostoja ulet, mund të shfaqet rrugë më e lirë dhe duhet invalidim më i gjerë. Për dërgesa me kapacitet, vlefshmëria e rrugës duhet kontrolluar sërish sipas gjendjes aktuale.
 
-## 4. Pseudokod
+Kontributi që do të vlerësohet është **rregulli i identifikimit të vendimeve të prekura, ruajtja e konsistencës dhe krahasimi eksperimental** me rillogaritjen e plotë. Kjo pjesë **nuk është implementuar ende**.
 
-**A\***
+## 7. Kompleksiteti teorik
 
-    A*(burimi, dest, pesha):
-        g[burimi] = 0; radha = {burimi me f = h(burimi)}
-        sa kohë radha nuk është bosh:
-            u = nxirr nyjen me f më të vogël
-            nëse u == dest: kthe rrugën
-            për çdo rrugë të disponueshme (u, v):
-                c = g[u] + kostoPritur(u,v)
-                nëse c < g[v]: g[v] = c; prindi[v] = u; vendos v me f = c + h(v)
+| Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
+|---|---|---|---|
+| Grafi me lista fqinjësie | Ndërtimi `O(V + E)` | `O(V + E)` | Implementuar |
+| Dijkstra me `PriorityQueue` dhe hyrje të dyfishta | `O((V + E) log(V + E))` | `O(V + E)` shtesë | Implementuar |
+| Parashikimi për `R` lloje resursesh | `O(VR)` | `O(VR)` për rezultatet | Planifikuar |
+| Knapsack DP dydimensional | `O(nB)` | `O(nB)` | Planifikuar |
+| Greedy për misionet, pa kërkime rrugësh | `O(M log M + MS)` | `O(M + S)` | Planifikuar |
+| Ri-planifikimi selektiv | Varet nga hyrjet e prekura + ekzekutimet e nevojshme të algoritmeve | Varet nga cache dhe indekset | Planifikuar |
 
-**Greedy + Local Search për misionet**
+`V`: planetë/nyje; `E`: rrugë/skaje; `n`: projekte; `B`: buxhet në njësi të plota; `M`: misione; `S`: anije; `R`: lloje resursesh. Kostot e kërkimeve Dijkstra duhen **shtuar** në analizën e algoritmeve greedy që i thërrasin. Kompleksitetet e pjesëve të planifikuara janë objektiva të projektimit, jo matje të implementimit.
 
-    renditi misionet sipas prioritetit (zbritës)
-    për çdo mision: cakto anijen e lirë që plotëson kapacitetin, afatin dhe
-                    karburantin, me koston më të vogël; nëse s'ka, mision i shtyrë
-    përsërit deri në I iteracione, ose deri sa N herë radhazi pa përmirësim:
-        zgjidh dy misione m1, m2 rastësisht
-        ndërro anijet e tyre (ose zhvendos m1 te një anije tjetër e lirë)
-        nëse të dy caktimet e reja plotësojnë kapacitetin, afatin dhe karburantin
-           dhe Score përmirësohet: ruaje
-        përndryshe: kthe mbrapsht
+**Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
-Lloji i ndërrimit të lejuar: ndërrim anijesh mes dy misioneve ose zhvendosje e një
-misioni te anije tjetër. Kufizimet kontrollohen para pranimit, prandaj zgjidhja
-mbetet gjithmonë e vlefshme.
+## 8. Supozimet dhe kufizimet
 
-**Cache me invalidim selektiv**
+- Grafi është i drejtuar. Rrugët e bllokuara ruhen në të dhëna, por nuk përdoren nga Dijkstra.
+- Distanca matet në njësi galaktike, koha në orë, karburanti në njësi të përcaktuara nga dataset-i.
+- Rreziku dhe besueshmëria janë në `[0,1]`. Produkti i besueshmërive supozon pavarësi të dështimeve.
+- Në Fazën 2 nuk kontrollohen stoku, kapaciteti i lirë i rrugës, karburanti aktual i anijes ose afatet e misionit. **Rruga më e lirë nuk është domosdoshmërisht një dërgesë e realizueshme.**
+- Modeli fillestar i resurseve përdor `USHQIM` dhe `ENERGJI`; algoritmi i shpërndarjes do të zbatohet për secilin lloj, me kujdes për kapacitetet e përbashkëta.
+- Për parashikimin e ardhshëm do të supozohen prodhim/konsum ditorë konstantë ndërmjet ngjarjeve.
+- `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
+- Versioni aktual nuk ka simulim të plotë të civilizimit, anije të planifikuara, Knapsack ose ri-planifikim dinamik.
 
-    cache: (burim, dest, lloj) -> (rruga, kosto)
-    indeks: skaj -> bashkësia e hyrjeve të cache që e përdorin
+## 9. Formati i të dhënave (aktual)
 
-    kur një skaj e ndryshon:
-        për çdo hyrje në indeks[e]: shëno si të prekur dhe fshije
-        rillogarit me A* vetëm kërkesat e prekura kur kërkohen
-        hyrjet e tjera mbeten të pandryshuara
+**`data/test5/planetet.csv`**
 
-## 5. Kompleksiteti (teorik)
+```csv
+id,x,y,popullsia,teknologjia,mbrojtja,rendesiaStrategjike
+```
 
-| Algoritmi | Koha (më e keqja) | Hapësira |
-|---|---|---|
-| Dijkstra | O((V + E) log V) | O(V) |
-| A* | O((V + E) log V) në rastin më të keq; numri real i nyjeve varet nga heuristika, prandaj matet | O(V) |
-| Min-Cost Flow (SSP, potentials, Dijkstra) | O(F * (V + E) log V), F = numri i iteracioneve (rrugëve shtuese), që varet nga kapacitetet dhe rrjedha totale | O(V + E) |
-| Knapsack DP | O(n * B), B = buxheti (pseudo-polinomial) | O(B) |
-| Greedy | O(M log M + M * S), M misione, S anije | O(M + S) |
-| Local Search | O(I * kontrolli i kufizimeve) | O(M) |
-| Cache | gjetja e hyrjeve të prekura O(k), rillogaritja O(k * (V + E) log V) për k kërkesa të prekura | O(R * L) |
+**`data/test5/rruget.csv`**
 
-Korrektësia: A* me heuristikë të pranueshme jep koston optimale; Knapsack DP dhe
-Min-Cost Flow janë ekzakte. Greedy + Local Search është heuristikë dhe nuk garanton
-optimumin; krahasohet me Greedy të thjeshtë.
+```csv
+id,nga,te,distanca,koha,karburanti,rreziku,kapaciteti,besueshmeria,disponueshme
+```
 
-## 6. Supozimet
+**`data/test5/resurset.csv`**
 
-- Koha matet në orë, distanca në njësi galaktike, ditët për parashikim.
-- Një anije bart një lloj ngarkese për një mision.
-- Resurset prodhohen dhe konsumohen me ritëm konstant ditor.
-- Grafi është i drejtuar.
-- Ngjarjet vijnë njëra pas tjetrës.
-- Peshat dhe pragjet janë vlera fillestare të justifikuara, jo të vërteta absolute.
+```csv
+idPlaneti,lloji,prodhimiDitor,konsumiDitor,stoku,kapacitetiMagazinimit
+```
 
-## 7. NP-hard dhe pse përdor heuristika
-
-Caktimi i misioneve te anijet me afate, kapacitete dhe prioritete i ngjan
-job-shop scheduling dhe bin packing, që janë NP-hard. Për mijëra misione, zgjidhja
-ekzakte kërkon kohë eksponenciale, prandaj përdor Greedy për zgjidhje fillestare
-dhe Local Search për përmirësim.
-
-## 8. Ngjarjet dhe ri-planifikimi
-
-Cache ruan rrugën dhe koston për kërkesat e përsëritura burim-destinacion. Një
-indeks `skaj -> hyrjet e cache` lejon të gjendet menjëherë çfarë preket.
-
-| Ngjarja | Lloji | Trajtimi |
-|---|---|---|
-| Rruga bllokohet, vrima e krimbit shembet | Rritje kostoje / heqje | Invalido vetëm hyrjet që përdorin skajin (e sigurt) |
-| Rruga bëhet më e rrezikshme | Rritje kostoje | Njëlloj |
-| Anija prishet | Burim | Misionet e saj ri-caktohen te anije të tjera |
-| Prodhimi bie 60% | Të dhëna planeti | Rillogaritet parashikimi dhe flow-ja e atij resursi |
-| Mision i ri urgjent | Hyrje e re | Futet sipas prioritetit; Local Search vetëm lokalisht |
-| Rruga shtohet ose bëhet më e lirë | Ulje kostoje | **Kufizim:** rrugët e tjera mund të mos jenë më optimale, prandaj invalidohet më gjerë (cache pastrohet plotësisht) |
-
-**Kufizim i hapur:** invalidimi vetëm i rrugëve që përmbajnë skajin është i sigurt
-kur skaji hiqet ose shtrenjtohet. Kur kostoja bie ose shtohet rrugë e re, cache
-pastrohet plotësisht. Pra përfitimi i ri-planifikimit selektiv vlen për ngjarjet
-që e rrisin koston, dhe këtë e masin në eksperimente.
-
-Çfarë nuk rillogaritet: rrugët që nuk e prekin skajin e ndryshuar, infrastruktura
-e vendosur dhe misionet që nuk varen nga objekti i prekur.
-
-## 9. Formati i të dhënave (CSV)
-
-Njësitë: distanca në njësi galaktike, koha në orë, karburanti në njësi karburanti,
-rreziku dhe besueshmëria në [0,1].
-
-| Skedari | Kolonat |
-|---|---|
-| planetet.csv | id, x, y, popullsia, prodhimi, konsumi, stoku, kapacitetiMagazinimit, teknologjia, mbrojtja, rendesiaStrategjike |
-| rruget.csv | id, nga, te, distanca, koha, karburanti, rreziku, kapaciteti, besueshmeria, disponueshme |
-| anijet.csv | id, vendndodhja, kapacitetiNgarkeses, kapacitetiKarburantit, karburantiAktual, shpejtesia, disponueshmeriaNeOre, besueshmeria, kostoOperimi |
-| misionet.csv | id, nga, te, lloji, sasia, afati, prioriteti, rendesia |
-| infrastruktura.csv | id, emri, kostoja, ndikimiResurse, ndikimiPopullsi, ndikimiEnergji, vleraStrategjike, kohaNdertimit |
-| ngjarjet.csv | koha, lloji, objekti, ashpersia |
+Për anijet, misionet, infrastrukturën dhe ngjarjet do të shtohen CSV të tjera **kur të implementohen ato module**. Kolonat e tyre nuk janë ende të ngrira.
 
 ## 10. Dataset-et dhe riprodhueshmëria
 
-| Madhësia | Planetë | Rrugë | Misione |
-|---|---|---|---|
-| Small | 100 | 500 | 50 |
-| Medium | 1,000 | 10,000 | 500 |
-| Large | 10,000 | 100,000 | 5,000 |
+| Dataset-i | Planetë | Rrugë | Misione | Statusi |
+|---|---:|---:|---:|---|
+| `test5` | 5 | 8 | Nuk ka ende model misioni | **Ekziston dhe përdoret për teste** |
+| Small | 100 | 500 | 50 | Planifikuar |
+| Medium | 1,000 | 10,000 | 500 | Planifikuar |
+| Large | 10,000 | 100,000 | 5,000 | Planifikuar |
 
-Dataset-et gjenerohen me `scripts/gjenero_dataset.py` me **seed fiks** (pjesë e
-konfigurimit të çdo eksperimenti): planetët vendosen në grumbuj (klasterë) me disa
-hub-e që i lidhin ato, dhe gjatësia e rrugës është gjithmonë ≥ distanca Euklidiane.
-Vetëm Small ruhet në repo. Çdo eksperiment ruan seed-in, peshat dhe parametrat.
+Gjeneratori Python me **seed fiks**, klasterë dhe hub-e do të shtohet më vonë. Dataset-et e mëdha nuk janë krijuar ose testuar ende. Në çdo eksperiment të ardhshëm do të ruhen seed-i, përmasat, parametrat, mjedisi i ekzekutimit dhe rezultatet.
 
-## 11. Eksperimentet e planifikuara
+## 11. Eksperimentet
 
-1. Nyje të eksploruara dhe kohë: A* kundrejt Dijkstra (Small, Medium, Large), me
-   test që kostot janë identike.
-2. Si ndryshon numri i nyjeve të eksploruara dhe kostoja kur rritet pesha e
-   rrezikut `w4`.
-3. Koha e ri-planifikimit: cache selektive kundrejt rillogaritjes së plotë.
-4. Cilësia: Greedy + Local Search kundrejt Greedy të thjeshtë.
-5. Knapsack DP kundrejt Greedy sipas vlerës/kostos.
-6. Min-Cost Flow kundrejt Greedy "burimi më i afërt".
-7. Koha dhe memoria sipas madhësisë së dataset-it.
+### 11.1. Rezultate funksionale që janë verifikuar
 
-## 12. Struktura e projektit
+| Kërkesa | Profili | Rruga e gjetur | Kosto | Nyje të eksploruara |
+|---|---|---|---:|---:|
+| 1 → 5 | `FURNIZIM` | 1 → 3 → 5 | 1.0760 | 5 |
+| 4 → 1 | `NORMAL` | 4 → 5 → 1 | 1.0440 | 3 |
+| 2 → 4 | `EMERGJENCE` | 2 → 3 → 4 | 0.6790 | 3 |
 
-    src/
-      Main.java
-      model/         Planet, Rruge, Anije, Mision, Infrastrukture, Ngjarje
-      graf/          Graf, LexuesIDhenave
-      algoritme/     KostoRruges, Dijkstra, AStar, MinCostFlow, KnapsackDP,
-                     KnapsackGreedy, Parashikuesi, Greedy, LocalSearch,
-                     CacheRrugesh, RiPlanifikimi
-      statistika/    Matesi, Piketimi
-    scripts/         gjenero_dataset.py, grafike.py
-    data/small/
-    tests/
-    docs/ideja.md
+Rruga direkte **2 → 4** është e bllokuar, prandaj Dijkstra zgjedh një rrugë alternative. Për kërkesën **1 → 5**, distanca totale është `12`, koha `14` orë, karburanti `19` njësi dhe besueshmëria e llogaritur `0.8460` nën supozimin e pavarësisë.
 
-## 13. Ekzekutimi
+Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kërkim**, por këto janë **matje individuale**, jo krahasime statistikore ose prova të shkallëzueshmërisë. Benchmark-et do të kryhen më vonë, me përsëritje dhe ngrohje të JVM-së.
 
-    javac -d out src/Main.java
-    java -cp out Main
+### 11.2. Eksperimentet e planifikuara
 
-Kërkon JDK 17 ose më të ri. Skriptet Python kërkojnë Python 3 dhe matplotlib.
+1. Dijkstra me/pa ndalim të hershëm: nyje të eksploruara dhe kohë.
+2. Knapsack DP kundrejt greedy: vlera e projekteve dhe kohë.
+3. Shpërndarje greedy me urgjencë kundrejt variantit bazë: mungesa dhe kosto transporti.
+4. Caktimi i misioneve: përqindja e misioneve të realizueshme dhe koha.
+5. Ri-planifikim selektiv kundrejt rillogaritjes së plotë: kohë, cache hits/misses, ndryshimi i cilësisë së planit.
+6. Small/Medium/Large: kohë, memorie, numër nyjesh të eksploruara dhe raste pa zgjidhje.
 
-## 14. Statusi
+Do të dokumentohen edhe rastet kur qasja e përmirësuar **nuk** është më e shpejtë ose nuk jep plan më të mirë.
 
-- [x] Struktura e repos
-- [ ] Formati CSV dhe gjeneratori me seed
-- [ ] Graf dhe leximi i të dhënave
-- [ ] Dijkstra dhe A* (me test A* = Dijkstra)
-- [ ] Knapsack
-- [ ] Parashikimi i mungesave
-- [ ] Min-Cost Flow
-- [ ] Misionet (Greedy + Local Search)
-- [ ] Cache dhe ri-planifikimi
-- [ ] Eksperimentet dhe grafikët
+## 12. Struktura aktuale e projektit
 
-## 15. Rezultate
+```text
+ChronosNexus/
+├── README.md
+├── .gitignore
+├── src/
+│   ├── Main.java                 # hyrja e ardhshme e sistemit te plote
+│   ├── Faza1Main.java            # demonstrimi i leximit te CSV-ve
+│   ├── Faza2Main.java            # demonstrimi i Dijkstra
+│   ├── model/
+│   │   ├── Planet.java
+│   │   ├── Rruge.java
+│   │   └── ResursPlanet.java
+│   ├── graf/
+│   │   ├── Graf.java
+│   │   ├── LexuesIDhenave.java
+│   │   ├── Dijkstra.java
+│   │   └── RezultatRruge.java
+│   └── algoritme/
+│       └── KostoRruges.java
+├── data/
+│   └── test5/
+│       ├── planetet.csv
+│       ├── rruget.csv
+│       └── resurset.csv
+├── tests/
+│   ├── TestFaza1.java
+│   └── TestFaza2.java
+├── testo_faza1.bat
+├── testo_faza2.bat
+└── rezultate/                # krijohet nga programi; CSV-te mund te injorohen nga Git
+```
 
-Do të plotësohen vetëm me numra të matur (tabela dhe grafikë).
+`Main.java` ruhet për integrimin përfundimtar. `Faza1Main.java` dhe `Faza2Main.java` janë hyrje të veçanta demonstrimi, jo tre aplikacione që ekzekutohen njëkohësisht.
 
-## 16. Provova dhe dështova
+Dosjet `scripts/`, `docs/`, dataset-et e tjera dhe klasat e ardhshme shtohen sipas fazave; nuk pretendohet se ekzistojnë të gjitha tani.
 
-Do të shtohet gjatë punës, vetëm me gjëra që i kam provuar vërtet: çfarë provova,
-çfarë rezultoi, pse zgjodha zgjidhjen aktuale.
+## 13. Ekzekutimi dhe testet
 
-## 17. Kufizimet
+**Kërkesat:** JDK 17 ose më i ri (zhvillimi kryhet me Java 25), Windows për skriptet `.bat`. Në fazat e ardhshme: Python 3 për gjenerimin e të dhënave dhe `matplotlib` për grafikët.
 
-- Cache selektive është e sigurt vetëm për ngjarje që e rrisin koston.
-- Parashikimi supozon konsum dhe prodhim të qëndrueshëm.
-- Greedy + Local Search nuk garanton optimumin.
-- Peshat e piketimit janë të zgjedhura me arsyetim, jo të provuara si optimale.
+Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
+
+```bat
+.\testo_faza1.bat
+.\testo_faza2.bat
+```
+
+**Rezultati i fundit i raportuar:** Faza 1 `9/9`, Faza 2 `14/14` teste të kaluara.
+
+Pas kompilimit të Fazës 2, kërko rrugë të tjera:
+
+```bat
+java -cp out Faza2Main 1 5 FURNIZIM
+java -cp out Faza2Main 4 1 NORMAL
+java -cp out Faza2Main 2 4 EMERGJENCE
+```
+
+Argumentet janë `[nga] [te] [profili] [dosjaCSV - opsionale]`. Nëse mungon dosja e të dhënave, përdoret `data/test5`.
+
+Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Nuk është ende një raport eksperimental i grumbulluar.
+
+## 14. Plan pune / statusi
+
+- [x] Faza 1: modeli i planetëve, rrugëve dhe resurseve
+- [x] Faza 1: CSV, grafi dhe validimi (9/9 teste)
+- [x] Faza 2: kosto e peshuar, Dijkstra dhe eksport CSV (14/14 teste)
+- [ ] Faza 3: Knapsack DP dhe krahasimi me greedy
+- [ ] Faza 4: parashikimi dhe greedy për shpërndarjen e resurseve
+- [ ] Faza 5: anijet, misionet dhe caktimi greedy
+- [ ] Faza 6: ngjarjet, cache dhe ri-planifikimi selektiv
+- [ ] Faza 7: dataset-et në rritje, benchmark-et, grafikët dhe integrimi në `Main.java`
+- [ ] Përfundimi i raportit: provat e korrektësisë, eksperimentet dhe përfundimet
+
+## 15. Rezultatet, vështirësitë dhe përfundimet
+
+**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve dhe rrugëtimin e Dijkstra në shembullin e vogël. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
+
+**Vështirësitë e njohura që do të trajtohen:** konsistenca mes rezervimeve të resurseve, kapaciteteve të rrugëve, disponueshmërisë së anijeve dhe anulimit të vendimeve pas ngjarjeve. Në fund do të dokumentohen vetëm gabime, tentativa dhe rezultate që janë provuar realisht.
+
+**Objektivi final:** një zgjidhje e kuptueshme, me të paktën tri teknika algoritmike, një mekanizëm të arsyetuar ri-planifikimi, analiza teorike dhe eksperimente të riprodhueshme. Cilësia dhe kufijtë e sistemit do të vlerësohen me matje, jo me pretendime.
