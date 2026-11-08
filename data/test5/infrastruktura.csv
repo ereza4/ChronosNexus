@@ -1,0 +1,7 @@
+id,planetId,emri,kosto,ndikimResurse,ndikimPopullsi,ndikimEnergji,vleraStrategjike,kohaNdertimit
+1,1,Ferme orbitale,40,85,55,60,30,7
+2,2,Spital kolonial,30,20,85,60,50,10
+3,3,Central energjetik,50,70,90,100,80,12
+4,4,Laborator kerkimi,20,10,30,40,20,9
+5,5,Mbrojtje planetare,60,50,70,40,90,15
+6,2,Depo logjistike,10,10,10,20,0,3
