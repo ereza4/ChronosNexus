@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale:** Fazat **1, 2 dhe 3** janë implementuar dhe testuar. Fazat 4–7 mbeten **plan pune**, jo funksionalitete të përfunduara.
+> **Gjendja aktuale:** Fazat **1–4** janë implementuar dhe janë testuar. Fazat **5–7** mbeten **plan pune**, jo funksionalitete të përfunduara. Në Fazën 4 krijohen **plane paraprake transferimi**, jo dërgesa të kryera.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet do të transportojnë furnizime; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -16,9 +16,9 @@ Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**,
 
 2. Parashikohen mungesat e ushqimit dhe energjisë.
 
-3. Një algoritëm **greedy** propozon dërgesa nga planetët furnizues te planetët me mungesa.
+3. Algoritmi **greedy** i Fazës 4 krijon **plane paraprake transferimi** nga planetët furnizues te planetët me mungesa; dërgesat nuk realizohen fizikisht në këtë fazë.
 
-4. **Dijkstra** gjen rrugët me kosto të peshuar; kontrollohen kufizimet e dërgesës.
+4. **Dijkstra** gjen rrugët me kosto të peshuar; Faza 4 kontrollon stokun, rezervat, kapacitetin e rrugëve, kohën e mbërritjes dhe hapësirën e magazinës. Realizueshmëria me anije mbetet për Fazën 5.
 
 5. Një algoritëm **greedy** cakton misionet te anijet sipas prioritetit, kapacitetit, karburantit dhe afatit.
 
@@ -34,8 +34,8 @@ Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe
 | Nënproblemi | Zgjidhja | Krahasimi (baseline) | Statusi |
 |---|---|---|---|
 | Rrugëtimi | Dijkstra me `PriorityQueue` dhe kosto të peshuar | Dijkstra pa ndalim të hershëm (për eksperimente) | **Implementuar** |
-| Parashikimi i mungesave | Llogaritje e bilancit të resurseve në një horizont kohor | — | Planifikuar |
-| Shpërndarja e resurseve | Greedy me urgjencë dhe kontrolle kapaciteti | Greedy sipas furnizuesit më të lirë, pa renditje sipas urgjencës | Planifikuar |
+| Parashikimi i mungesave | Llogaritje e bilancit të resurseve në një horizont kohor | — | **Implementuar (Faza 4)** |
+| Shpërndarja e resurseve | Greedy me urgjencë dhe kontrolle kapaciteti | Greedy bazë sipas ID-së së nevojës, pa urgjencë; të dyja zgjedhin furnizues sipas kostos së rrugës | **Implementuar (34/34 teste të Fazës 4)** |
 | Planifikimi i misioneve | Greedy sipas prioritetit dhe realizueshmërisë | Rregull më i thjeshtë i caktimit | Planifikuar |
 | Infrastruktura | Knapsack 0/1 me programim dinamik | Greedy sipas raportit vlerë/kosto | **Implementuar (22/22 teste)** |
 | Ngjarjet | Ri-planifikim selektiv sipas varësive dhe cache i rrugëve | Rillogaritje e plotë | Planifikuar |
@@ -90,6 +90,21 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 
 **Kufizimi aktual:** projektet supozohen të pavarura; modeli zgjedh cilat të ndërtohen, por nuk e simulon ende ndërtimin apo ndikimin e tyre në prodhim dhe nuk optimizon kohën e ndërtimit. Matjet individuale të kohës nuk konsiderohen eksperimente përfundimtare.
 
+### Faza 4 — Parashikimi dhe shpërndarja Greedy e resurseve (implementuar)
+- `ParashikimResursesh` llogarit stokun teorik dhe mungesën për secilin regjistrim resursi. Vlerat e demonstrimit janë **7 ditë horizont** dhe rezervë sigurie prej **2 ditësh konsum**. Këto janë parametra, jo kufizime fikse të detyrës.
+
+- `ShperndarjeGreedy` ofron **dy variante me të njëjtat kontrolle**: `baze`, që përpunon nevojat sipas ID-së së planetit/llojit të resursit, dhe `meUrgjence`, që rendit fillimisht sipas kohës deri nën rezervë, pastaj kohës deri në shterim, rëndësisë strategjike dhe ID-së. Të dyja zgjedhin kandidatët e realizueshëm duke përdorur koston e rrugës me Dijkstra (`FURNIZIM`).
+
+- Për çdo plan kontrollohen: furnizimi real në stok sot, rezerva e furnizuesit gjatë horizontit, kapacitetet e përbashkëta të skajeve, mbërritja në kohë dhe hapësira në magazinën pritëse. Skajet me kapacitet të shteruar filtrohen para kërkimeve të tjera Dijkstra; grafi burimor nuk ndryshohet.
+
+- `ParashikimResursi`, `PlanTransferimi` dhe `RezultatShperndarjeje` mbajnë parashikimet, transferimet e propozuara dhe rezervimet **brenda planit**. **Nuk ka caktim anijesh dhe nuk ndryshon stoku fizik**: verifikimi dhe ekzekutimi i misioneve mbeten për Fazën 5.
+
+- `Faza4Main` ruan katër CSV në `rezultate/`: `faza4_parashikim.csv`, `faza4_transfere_baze.csv`, `faza4_transfere_urgjence.csv` dhe `faza4_mungesa.csv`. Dokumentacioni më i hollësishëm gjendet në `docs/Faza4_Udhezime.md`.
+
+- **Rezultati i konfirmuar në Windows:** `testo_faza4.bat` kaloi **34/34 teste**. Në `test5` rezultuan **4 mungesa**, gjithsej **840 njësi**; të dy variantet planifikuan **575 njësi** dhe lanë **265 njësi** pa mbuluar. Varianti bazë krijoi **6 plane / 24 kërkime Dijkstra**, ai me urgjencë **7 plane / 27 kërkime Dijkstra**. Këto shifra janë test funksional në dataset të vogël, jo benchmark.
+
+**Kufizimi aktual:** planet supozojnë nisje të menjëhershme (`t=0`); kërkimi i rrugës më të lirë nuk garanton rrugën më të shpejtë të mundshme; trajtimi i magazinës është konservativ. Asnjëri variant greedy nuk garanton optimum global apo dërgueshmëri me anije.
+
 ## 4. Modeli matematik dhe formulat
 ### 4.1. Grafi
 $$
@@ -115,12 +130,12 @@ Besueshmëria e rrugës llogaritet si produkti i besueshmërive të skajeve, **d
 $$
 P(\text{sukses i rruges})=\prod_{e\in\text{rruge}}p_e
 $$
-### 4.3. Parashikimi i mungesave — **planifikuar**
+### 4.3. Parashikimi i mungesave — **implementuar në Fazën 4**
 Për një horizont fillestar `H = 7` ditë dhe ritme konstante ditore:
 $$
 S_H=S_0+H(P-C),\qquad D=\max(0,S_{\text{sigurise}}-S_H)
 $$
-Ku `S_0` është stoku, `P` prodhimi, `C` konsumi dhe `D` nevoja e parashikuar. Nëse stoku bie nën rezervën e sigurisë, nevoja është urgjente. Një dërgesë duhet të **mbërrijë para momentit të mungesës**, jo thjesht para fundit të horizontit. Furnizuesi nuk mund të dërgojë prodhim që ende nuk ka ndodhur.
+Ku `S_0` është stoku fizik fillestar, `P` prodhimi ditor, `C` konsumi ditor dhe `D` mungesa e parashikuar. Në demonstrim, `S_sigurise = 2*C` dhe `H = 7`. `S_H` mund të jetë negativ: ai është **deficit teorik**, jo stok fizik negativ. Llogariten edhe koha deri nën rezervë dhe koha deri në shterim. Për një planet që është ende mbi rezervë, plani duhet të mbërrijë para rënies nën rezervë; për një planet tashmë nën rezervë, para shterimit fizik. Dërgesat që kalojnë horizontin nuk pranohen. Furnizuesi nuk mund të dërgojë prodhim të ardhshëm si stok të sotëm.
 
 ### 4.4. Knapsack 0/1 — **implementuar**
 $$
@@ -179,18 +194,27 @@ KnapsackDP(projektet, buxheti B):
 
 **Argument korrektësie:** për çdo projekt `i` dhe buxhet `b`, zgjidhja optimale ose e përfshin projektin `i`, ose jo. Tabela shqyrton të dy rastet duke përdorur zgjidhjet optimale për `i-1` projektet e para. Duke filluar nga rreshti bazë me zero projekte, kjo jep optimumin për modelin 0/1 pa varësi ndërmjet projekteve.
 
-### Shpërndarja greedy — **planifikuar**
+### Shpërndarja greedy — **implementuar në Fazën 4**
 ```text
-llogarit mungesat dhe rendit planetet sipas urgjences
-per cdo planet me mungese:
-    derisa ka nevoje te pambuluar:
-        kerko furnizues, rruge dhe anije te realizueshme
-        nese nuk ka kandidat: regjistro mungesen; ndalo
-        gjej sasine qe mund te transportohet
-        rezervo stokun, kapacitetin dhe anijen si nje veprim te vetem
-        krijo misionin dhe perditeso nevojen
+parashiko mungesat per cdo planet dhe lloj resursi
+BAZE: rendit nevojat sipas ID-se se planetit dhe llojit
+URGJENCE: rendit sipas kohes deri nen rezerve / shterim,
+           rendesise strategjike dhe ID-se
+per cdo nevoje:
+    derisa ka sasi te pambuluar:
+        filtro skajet me kapacitet te shteruar
+        per cdo furnizues te te njejtit resurs:
+            kontrollo stokun e lire sot dhe rezervat ne horizont
+            gjej rrugen me Dijkstra (profili FURNIZIM)
+            kontrollo kohen e mberritjes, kapacitetin e skajeve
+            dhe hapesiren ne magazine
+        zgjidh kandidatin e realizueshem me kosto rruge me te ulet
+        nese nuk ka kandidat: ndalo per kete nevoje
+        cakto sasine <= stok, kapacitet, magazine, mungese
+        regjistro planin dhe rezervo stok/kapacitete vetem ne rezultat
+    regjistro mungesen e mbetur
 ```
-Kjo qasje nuk garanton koston minimale globale. Sasia e pambuluar regjistrohet, **nuk krijohet furnizues imagjinar**.
+**Argument i shkurtër korrektësie për kufizimet lokale:** çdo plan përdor vetëm sasi pozitive që nuk tejkalon stokun e disponueshëm, kapacitetin e lirë të skajeve dhe hapësirën e llogaritur në magazinë; rezervimet kumulative kontrollohen para planeve pasuese. Kjo nuk provon realizueshmërinë me anije, as optimum global. **Nuk kryhet transport fizik, nuk rezervohet anije, nuk krijohet furnizues imagjinar.**
 
 ## 6. Ri-planifikimi selektiv — kontributi i planifikuar
 Ideja është të ruhen rrugët e kërkuara shpesh dhe **varësitë** mes skajeve, misioneve dhe anijeve:
@@ -219,12 +243,13 @@ Kontributi që do të vlerësohet është **rregulli i identifikimit të vendime
 |---|---|---|---|
 | Grafi me lista fqinjësie | Ndërtimi `O(V + E)` | `O(V + E)` | Implementuar |
 | Dijkstra me `PriorityQueue` dhe hyrje të dyfishta | `O((V + E) log(V + E))` | `O(V + E)` shtesë | Implementuar |
-| Parashikimi për `R` lloje resursesh | `O(VR)` | `O(VR)` për rezultatet | Planifikuar |
+| Parashikimi për `P` regjistrime resursesh | `O(P)` | `O(P)` për rezultatet | **Implementuar (Faza 4)** |
+| Greedy për resurse (përfshin Dijkstra) | `O(P + Q log Q + T(V+E+P) + K(V+E)log(V+E))`, kufi konservativ | `O(P+V+E+L)` për strukturat dhe rezultatet, pa përfshirë përmbajtjen e çdo rruge të ruajtur | **Implementuar (Faza 4)** |
 | Knapsack DP dydimensional | `O(nB)` | `O(nB)` | **Implementuar** |
 | Greedy për misionet, pa kërkime rrugësh | `O(M log M + MS)` | `O(M + S)` | Planifikuar |
 | Ri-planifikimi selektiv | Varet nga hyrjet e prekura + ekzekutimet e nevojshme të algoritmeve | Varet nga cache dhe indekset | Planifikuar |
 
-`V`: planetë/nyje; `E`: rrugë/skaje; `n`: projekte; `B`: buxhet në njësi të plota; `M`: misione; `S`: anije; `R`: lloje resursesh. Kostot e kërkimeve Dijkstra duhen **shtuar** në analizën e algoritmeve greedy që i thërrasin. Kompleksitetet e pjesëve të planifikuara janë objektiva të projektimit, jo matje të implementimit. Kompleksiteti i Knapsack dhe Dijkstra është analizuar teorikisht, jo nxjerrë nga kohët individuale të ekzekutimit.
+`V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: plane transferimi; `n`: projekte; `B`: buxhet i plotë; `M`: misione; `S`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Kompleksitetet e pjesëve ende të planifikuara janë objektiva projektimi; matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
@@ -235,15 +260,15 @@ Kontributi që do të vlerësohet është **rregulli i identifikimit të vendime
 
 - Rreziku dhe besueshmëria janë në `[0,1]`. Produkti i besueshmërive supozon pavarësi të dështimeve.
 
-- Në Fazën 2 nuk kontrollohen stoku, kapaciteti i lirë i rrugës, karburanti aktual i anijes ose afatet e misionit. **Rruga më e lirë nuk është domosdoshmërisht një dërgesë e realizueshme.**
+- Dijkstra i Fazës 2 optimizon koston e rrugës pa kufizime të stokut ose të anijes. Në Fazën 4 kontrollohen stoku, kapacitetet dhe koha e mbërritjes së **planeve paraprake**; karburanti, pozicioni, kapaciteti dhe afati i anijes mbeten për Fazën 5. **Rruga më e lirë nuk është domosdoshmërisht dërgesë e realizueshme.**
 
-- Modeli fillestar i resurseve përdor `USHQIM` dhe `ENERGJI`; algoritmi i shpërndarjes do të zbatohet për secilin lloj, me kujdes për kapacitetet e përbashkëta.
+- Modeli fillestar i resurseve përdor `USHQIM` dhe `ENERGJI`; shpërndarja e Fazës 4 trajton të dyja llojet dhe i rezervon kapacitetet e përbashkëta të rrugëve pa dyfishim.
 
-- Për parashikimin e ardhshëm do të supozohen prodhim/konsum ditorë konstantë ndërmjet ngjarjeve.
+- Parashikimi i Fazës 4 supozon prodhim/konsum ditorë konstantë ndërmjet ngjarjeve dhe nuk përdor prodhimin e ardhshëm si stok fizik sot. Planet supozojnë nisje në `t=0`, pa anije; rezervimet e stokut dhe të skajeve ekzistojnë vetëm në rezultatet e planifikimit.
 
 - `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
 
-- Versioni aktual nuk ka simulim të plotë të civilizimit, caktim të anijeve ose ri-planifikim dinamik. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
+- Versioni aktual nuk ka simulim të plotë të civilizimit, ekzekutim fizik të transferimeve, caktim të anijeve ose ri-planifikim dinamik. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
 
 ## 9. Formati i të dhënave (aktual)
 **`data/test5/planetet.csv`**
@@ -303,12 +328,32 @@ Të dy algoritmet respektojnë buxhetin. **DP është optimal për këtë model 
 
 Matje individuale me buxhet 100: DP `1.946 ms`, Greedy `11.736 ms`; me buxhet 70: DP `1.937 ms`, Greedy `12.658 ms`. Këto janë **ekzekutime fillestare**, jo provë se DP është përgjithësisht më i shpejtë se Greedy.
 
-### 11.3. Eksperimentet e planifikuara
+### 11.3. Greedy i resurseve — rezultatet funksionale të Fazës 4
+Në `data/test5/` me horizont **7 ditë** dhe rezervë **2 ditë konsumi**, parashikimi identifikoi:
+
+| Planeti | Resursi | Stoku teorik në fund | Rezerva | Mungesa |
+|---|---|---:|---:|---:|
+| 2 | USHQIM | 5 | 150 | 145 |
+| 3 | ENERGJI | 120 | 200 | 80 |
+| 4 | USHQIM | -170 | 140 | 310 |
+| 4 | ENERGJI | -155 | 150 | 305 |
+| **Totali** | | | | **840** |
+
+Vlerat negative të stokut final paraqesin **deficit teorik**. Rezultatet e planeve (jo dërgesave të kryera):
+
+| Varianti | Plane | Sasi e planifikuar | Mungesa e pambuluar | Kërkime Dijkstra |
+|---|---:|---:|---:|---:|
+| `BAZE` | 6 | 575 | 265 | 24 |
+| `URGJENCE` | 7 | 575 | 265 | 27 |
+
+Të dy variantet planifikojnë `575/840 ≈ 68.45%` të mungesave të parashikuara. Urgjenca ndryshon renditjen dhe shpërndarjen sipas planetëve, por **nuk rrit sasinë totale** në këtë dataset. Varianti me urgjencë kryen **3 kërkime Dijkstra më shumë**, pa qenë kjo provë për kohën e përgjithshme. `testo_faza4.bat` kaloi **34/34 teste në Windows**, përfshirë rastet kufitare të stokut, kapacitetit, drejtimit të rrugëve dhe afateve. Këto janë rezultate funksionale, jo eksperimente performance.
+
+### 11.4. Eksperimentet e planifikuara
 1. Dijkstra me/pa ndalim të hershëm: nyje të eksploruara dhe kohë.
 
 2. Knapsack DP kundrejt Greedy në dataset-e më të mëdha: vlera, koha dhe memoria (krahasimi fillestar me 6 projekte është kryer).
 
-3. Shpërndarje greedy me urgjencë kundrejt variantit bazë: mungesa dhe kosto transporti.
+3. Krahasim i Greedy bazë dhe me urgjencë në dataset-e më të mëdha: mungesa sipas planetëve, kosto transporti, numri i kërkimeve Dijkstra, koha dhe memoria (krahasimi funksional në `test5` është kryer).
 
 4. Caktimi i misioneve: përqindja e misioneve të realizueshme dhe koha.
 
@@ -329,11 +374,14 @@ ChronosNexus/
 │   ├── Faza1Main.java
 │   ├── Faza2Main.java
 │   ├── Faza3Main.java
+│   ├── Faza4Main.java
 │   ├── model/
 │   │   ├── Planet.java
 │   │   ├── Rruge.java
 │   │   ├── ResursPlanet.java
-│   │   └── Infrastrukture.java
+│   │   ├── Infrastrukture.java
+│   │   ├── ParashikimResursi.java
+│   │   └── PlanTransferimi.java
 │   ├── graf/
 │   │   ├── Graf.java
 │   │   ├── LexuesIDhenave.java
@@ -344,7 +392,10 @@ ChronosNexus/
 │       ├── LexuesInfrastrukture.java
 │       ├── KnapsackDP.java
 │       ├── KnapsackGreedy.java
-│       └── RezultatKnapsack.java
+│       ├── RezultatKnapsack.java
+│       ├── ParashikimResursesh.java
+│       ├── ShperndarjeGreedy.java
+│       └── RezultatShperndarjeje.java
 ├── data/
 │   └── test5/
 │       ├── planetet.csv
@@ -354,13 +405,17 @@ ChronosNexus/
 ├── tests/
 │   ├── TestFaza1.java
 │   ├── TestFaza2.java
-│   └── TestFaza3.java
+│   ├── TestFaza3.java
+│   └── TestFaza4.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
+├── testo_faza4.bat
+├── docs/
+│   └── Faza4_Udhezime.md
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java`, `Faza2Main.java` dhe `Faza3Main.java` janë programe demonstrimi të pavarura. Dosjet `scripts/`, `docs/`, dataset-et e tjera dhe klasat e ardhshme shtohen sipas fazave.
+`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza4Main.java` janë programe demonstrimi të pavarura. Dosjet `scripts/` dhe dataset-et e tjera shtohen në fazat e ardhshme.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (zhvillimi kryhet me Java 25), Windows për skriptet `.bat`. Në fazat e ardhshme: Python 3 për gjenerimin e të dhënave dhe `matplotlib` për grafikët.
@@ -371,8 +426,9 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_faza1.bat
 .\testo_faza2.bat
 .\testo_faza3.bat
+.\testo_faza4.bat
 ```
-**Rezultati i fundit i raportuar:** Faza 1 `9/9`, Faza 2 `14/14` dhe Faza 3 `22/22` teste të kaluara.
+**Rezultatet e raportuara në Windows:** Faza 1 `9/9`, Faza 2 `14/14`, Faza 3 `22/22`, Faza 4 `34/34`; pra **79 teste të kaluara në total sipas ekzekutimeve të raportuara**. Skripti i Fazës 4 teston Fazën 4 dhe nuk ri-ekzekuton testet e të gjitha fazave të mëparshme.
 
 Pas kompilimit të Fazës 2, kërko rrugë të tjera:
 
@@ -383,7 +439,7 @@ java -cp out Faza2Main 2 4 EMERGJENCE
 ```
 Argumentet janë `[nga] [te] [profili] [dosjaCSV - opsionale]`. Nëse mungon dosja e të dhënave, përdoret `data/test5`.
 
-Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të provosh edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Këto CSV nuk janë ende raporte eksperimentale të grumbulluara.
+Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të provosh edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Këto CSV nuk janë ende raporte eksperimentale të grumbulluara.
 
 ## 14. Plan pune / statusi
 - [x] Faza 1: modeli i planetëve, rrugëve dhe resurseve
@@ -394,7 +450,7 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 
 - [x] Faza 3: Knapsack DP dhe krahasimi me greedy (22/22 teste)
 
-- [ ] Faza 4: parashikimi dhe greedy për shpërndarjen e resurseve
+- [x] Faza 4: parashikimi dhe dy variantet greedy për planet paraprake të resurseve (34/34 teste)
 
 - [ ] Faza 5: anijet, misionet dhe caktimi greedy
 
@@ -405,8 +461,8 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 - [ ] Përfundimi i raportit: provat e korrektësisë, eksperimentet dhe përfundimet
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve, rrugëtimin me Dijkstra dhe zgjedhjen e infrastrukturës me Knapsack DP dhe Greedy në shembuj të vegjël. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
+**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve, rrugëtimin me Dijkstra, zgjedhjen e infrastrukturës me Knapsack DP/Greedy dhe parashikimin e planifikimin paraprak të resurseve me dy variante Greedy në shembuj të vegjël. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
 
-**Vështirësitë e njohura që do të trajtohen:** konsistenca mes rezervimeve të resurseve, kapaciteteve të rrugëve, disponueshmërisë së anijeve dhe anulimit të vendimeve pas ngjarjeve. Në fund do të dokumentohen vetëm gabime, tentativa dhe rezultate që janë provuar realisht.
+**Vështirësitë e njohura që do të trajtohen:** kalimi nga rezervimet paraprake të Fazës 4 te misionet reale të Fazës 5; konsistenca mes resurseve, kapaciteteve të rrugëve, disponueshmërisë së anijeve dhe anulimit të vendimeve pas ngjarjeve. Në fund do të dokumentohen vetëm gabime, tentativa dhe rezultate që janë provuar realisht.
 
 **Objektivi final:** një zgjidhje e kuptueshme, me të paktën tri teknika algoritmike, një mekanizëm të arsyetuar ri-planifikimi, analiza teorike dhe eksperimente të riprodhueshme. Cilësia dhe kufijtë e sistemit do të vlerësohen me matje, jo me pretendime.
