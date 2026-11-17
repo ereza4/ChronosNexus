@@ -1,0 +1,54 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+if not exist "data\test5\planetet.csv" (
+  echo GABIM: Mungon data\test5\planetet.csv
+  exit /b 1
+)
+if not exist "data\test5\anijet.csv" (
+  echo GABIM: Mungon data\test5\anijet.csv
+  exit /b 1
+)
+if not exist out mkdir out
+javac -encoding UTF-8 -d out ^
+  src\model\Anije.java ^
+  src\model\CaktimMisioni.java ^
+  src\model\Infrastrukture.java ^
+  src\model\Mision.java ^
+  src\model\ParashikimResursi.java ^
+  src\model\PlanTransferimi.java ^
+  src\model\Planet.java ^
+  src\model\ResursPlanet.java ^
+  src\model\Rruge.java ^
+  src\graf\Dijkstra.java ^
+  src\graf\Graf.java ^
+  src\graf\LexuesIDhenave.java ^
+  src\graf\RezultatRruge.java ^
+  src\algoritme\KnapsackDP.java ^
+  src\algoritme\KnapsackGreedy.java ^
+  src\algoritme\KostoRruges.java ^
+  src\algoritme\LexuesAnijesh.java ^
+  src\algoritme\LexuesInfrastrukture.java ^
+  src\algoritme\ParashikimResursesh.java ^
+  src\algoritme\PlanifikimMisioneve.java ^
+  src\algoritme\RezultatKnapsack.java ^
+  src\algoritme\RezultatMisioneve.java ^
+  src\algoritme\RezultatShperndarjeje.java ^
+  src\algoritme\ShperndarjeGreedy.java ^
+  src\Faza1Main.java ^
+  src\Faza2Main.java ^
+  src\Faza3Main.java ^
+  src\Faza4Main.java ^
+  src\Faza5Main.java ^
+  src\Main.java ^
+  tests\TestFaza1.java ^
+  tests\TestFaza2.java ^
+  tests\TestFaza3.java ^
+  tests\TestFaza4.java ^
+  tests\TestFaza5.java
+if errorlevel 1 exit /b 1
+java -cp out TestFaza5
+if errorlevel 1 exit /b 1
+java -cp out Faza5Main 7 2
+if errorlevel 1 exit /b 1
+endlocal
