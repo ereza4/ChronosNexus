@@ -1,0 +1,219 @@
+package algoritme;
+
+import graf.Graf;
+import graf.RezultatRruge;
+import java.util.HashMap;
+import java.util.Collections;
+import java.util.TreeSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import model.Anije;
+import model.CaktimMisioni;
+import model.Mision;
+import model.NgjarjeGalaktike;
+import model.PlanTransferimi;
+import model.ResursPlanet;
+import model.Rruge;
+
+/**
+ * Vendimet e pavarura te rrugetimit perdorin cache selektiv. Per resurse/misione,
+ * kur ndryshon nje varesi e perbashket, rillogaritet faza perkatese nga fillimi.
+ * Ky eshte fallback i sigurt: nuk pretendohet riplanifikim i izoluar i anijeve.
+ */
+public final class RiplanifikimSelektiv {
+    public record Raport(String ngjarja, int cacheInvaliduar, boolean invalidimGlobal,
+            boolean resurseRillogaritur, boolean misioneRillogaritur,
+            Set<Integer> misioneNdryshuara, long sasiaPara, long sasiaPas,
+            long sasiaCaktuarPara, long sasiaCaktuarPas) {
+        public Raport { misioneNdryshuara = Collections.unmodifiableSet(new TreeSet<>(misioneNdryshuara)); }
+    }
+
+    private Graf graf;
+    private List<Anije> anijet;
+    private final int horizontDite;
+    private final int diteRezerve;
+    private final CacheRrugesh cache;
+    private RezultatShperndarjeje shperndarja;
+    private RezultatMisioneve misionet;
+
+    public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
+            int horizontDite, int diteRezerve) {
+        Objects.requireNonNull(grafFillestar, "Grafi mungon");
+        Objects.requireNonNull(anijetFillestare, "Flota mungon");
+        if (horizontDite <= 0 || diteRezerve < 0)
+            throw new IllegalArgumentException("Horizonti ose rezerva e pavlefshme");
+        this.graf = kopjo(grafFillestar, null, null);
+        this.anijet = List.copyOf(anijetFillestare);
+        this.horizontDite = horizontDite;
+        this.diteRezerve = diteRezerve;
+        this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
+        this.misionet = PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
+                this.anijet, horizontDite);
+        this.cache = new CacheRrugesh(this.graf);
+    }
+
+    public Graf gjendjaGrafit() { return kopjo(graf, null, null); }
+    public List<Anije> anijet() { return anijet; }
+    public RezultatShperndarjeje shperndarja() { return shperndarja; }
+    public RezultatMisioneve misionet() { return misionet; }
+    public CacheRrugesh.Statistika statistikaCache() { return cache.statistika(); }
+    public RezultatRruge kerkoRrugen(int nga, int te, KostoRruges.Profili profili) {
+        return cache.kerko(nga, te, profili);
+    }
+
+    public Raport perpuno(NgjarjeGalaktike ngjarja) {
+        Objects.requireNonNull(ngjarja, "Ngjarja mungon");
+        Graf grafIRi = graf;
+        List<Anije> flotaRe = anijet;
+        int idSkaji = ngjarja.idRruge();
+        boolean globale = false;
+        boolean rrugaNdryshoi = false;
+        boolean rifreskoResurse = false;
+        boolean rifreskoMisione = false;
+        String pershkrim = ngjarja.tipi().name();
+
+        switch (ngjarja.tipi()) {
+            case BLLOKO_RRUGE, HAP_RRUGE, PERDITESO_RRUGE, SHTO_RRUGE -> {
+                Rruge vjeter = kerkoSkaj(graf, idSkaji);
+                Rruge re;
+                if (ngjarja.tipi() == NgjarjeGalaktike.Tipi.SHTO_RRUGE) {
+                    if (vjeter != null) throw new IllegalArgumentException("ID rruge ekziston");
+                    re = ngjarja.rrugeRe();
+                    globale = re.disponueshme();
+                    rifreskoResurse = globale;
+                } else {
+                    if (vjeter == null) throw new IllegalArgumentException("ID rruge nuk ekziston");
+                    if (ngjarja.tipi() == NgjarjeGalaktike.Tipi.PERDITESO_RRUGE) {
+                        re = ngjarja.rrugeRe();
+                        if (re.nga() != vjeter.nga() || re.te() != vjeter.te())
+                            throw new IllegalArgumentException("Origjina/destinacioni i skajit nuk mund te ndryshoje");
+                    } else {
+                        boolean hapur = ngjarja.tipi() == NgjarjeGalaktike.Tipi.HAP_RRUGE;
+                        if (vjeter.disponueshme() == hapur)
+                            throw new IllegalArgumentException("Rruga e ka tashme kete disponueshmeri");
+                        re = meDisponueshmeri(vjeter, hapur);
+                    }
+                    globale = mundTePermiresohet(vjeter, re);
+                    boolean nePlan = planPerdorSkajin(idSkaji);
+                    // Edhe kur kostoja e peshuar nuk ulet, kohe/karburant
+                    // me te mire mund te krijojne nje transfer me afat te realizueshem.
+                    rifreskoResurse = globale || nePlan
+                            || (re.disponueshme() && vjeter.disponueshme()
+                                    && (re.kapaciteti() > vjeter.kapaciteti()
+                                        || re.koha() < vjeter.koha()
+                                        || re.karburanti() < vjeter.karburanti()));
+                }
+                grafIRi = kopjo(graf, re, null);
+                rrugaNdryshoi = true;
+                rifreskoMisione = rifreskoResurse;
+            }
+            case PRISH_ANIJE -> {
+                int id = ngjarja.idAnije();
+                if (anijet.stream().noneMatch(a -> a.id() == id))
+                    throw new IllegalArgumentException("Anija nuk ekziston ose eshte prishur");
+                flotaRe = anijet.stream().filter(a -> a.id() != id).toList();
+                rifreskoMisione = misionet.caktimet().stream().anyMatch(c -> c.idAnije() == id);
+            }
+            case NDRYSHO_PRODHIM -> {
+                ResursPlanet origjinal = graf.gjejResurs(ngjarja.idPlaneti(), ngjarja.llojiResursi());
+                if (origjinal == null) throw new IllegalArgumentException("Resursi nuk ekziston");
+                ResursPlanet iRi = new ResursPlanet(origjinal.idPlaneti(), origjinal.lloji(),
+                        ngjarja.prodhimIRi(), origjinal.konsumiDitor(),
+                        origjinal.stoku(), origjinal.kapacitetiMagazinimit());
+                grafIRi = kopjo(graf, null, iRi);
+                rifreskoResurse = true;
+                rifreskoMisione = true;
+            }
+        }
+
+        // Llogaritjet behen PARA commit-it. Nese ndodh gabim, gjendja e meparshme ruhet.
+        RezultatShperndarjeje shperndarjaRe = rifreskoResurse
+                ? ShperndarjeGreedy.meUrgjence(grafIRi, horizontDite, diteRezerve)
+                : shperndarja;
+        RezultatMisioneve misioneRe = rifreskoMisione
+                ? PlanifikimMisioneve.mePrioritet(grafIRi, shperndarjaRe, flotaRe, horizontDite)
+                : misionet;
+        Set<Integer> ndryshuar = rifreskoMisione ? ndryshimetMes(misionet, misioneRe) : Set.of();
+        long para = shperndarja.sasiaPlanifikuar();
+        long caktuarPara = misionet.sasiaCaktuar();
+        // Cache ndryshon vetem pas suksesit te te dy fazave.
+        CacheRrugesh.Invalidim invalidim = rrugaNdryshoi
+                ? cache.perditesoGraf(grafIRi, idSkaji, globale)
+                : new CacheRrugesh.Invalidim(0, false);
+        graf = grafIRi;
+        anijet = flotaRe;
+        shperndarja = shperndarjaRe;
+        misionet = misioneRe;
+        return new Raport(pershkrim, invalidim.numri(), invalidim.global(),
+                rifreskoResurse, rifreskoMisione, ndryshuar,
+                para, shperndarja.sasiaPlanifikuar(), caktuarPara, misionet.sasiaCaktuar());
+    }
+
+    private boolean planPerdorSkajin(int id) {
+        for (PlanTransferimi p : shperndarja.planet()) {
+            if (p.idRrugeve().contains(id)) return true;
+        }
+        return false;
+    }
+
+    /** Krahasimi sipas ID-ve te misioneve te gjeneruara; nuk jane ID globale te qendrueshme. */
+    private static Set<Integer> ndryshimetMes(RezultatMisioneve a, RezultatMisioneve b) {
+        Map<Integer, Mision> m1 = new HashMap<>(), m2 = new HashMap<>();
+        Map<Integer, CaktimMisioni> c1 = new HashMap<>(), c2 = new HashMap<>();
+        for (Mision m : a.misionet()) m1.put(m.id(), m);
+        for (Mision m : b.misionet()) m2.put(m.id(), m);
+        for (CaktimMisioni c : a.caktimet()) c1.put(c.mision().id(), c);
+        for (CaktimMisioni c : b.caktimet()) c2.put(c.mision().id(), c);
+        Set<Integer> ids = new LinkedHashSet<>(m1.keySet());
+        ids.addAll(m2.keySet());
+        Set<Integer> ndryshuar = new LinkedHashSet<>();
+        for (int id : ids) {
+            if (!Objects.equals(m1.get(id), m2.get(id))
+                    || !Objects.equals(c1.get(id), c2.get(id))
+                    || !Objects.equals(a.arsyetEShtyrjes().get(id), b.arsyetEShtyrjes().get(id)))
+                ndryshuar.add(id);
+        }
+        return ndryshuar;
+    }
+
+    private static boolean mundTePermiresohet(Rruge vjeter, Rruge re) {
+        if (!vjeter.disponueshme()) return re.disponueshme();
+        if (!re.disponueshme()) return false;
+        for (KostoRruges.Profili p : KostoRruges.Profili.values()) {
+            if (KostoRruges.llogarit(re, p) < KostoRruges.llogarit(vjeter, p))
+                return true;
+        }
+        return false;
+    }
+
+    private static Rruge kerkoSkaj(Graf g, int id) {
+        for (Rruge r : g.rruget()) if (r.id() == id) return r;
+        return null;
+    }
+
+    private static Rruge meDisponueshmeri(Rruge r, boolean hapur) {
+        return new Rruge(r.id(), r.nga(), r.te(), r.distanca(), r.koha(),
+                r.karburanti(), r.rreziku(), r.kapaciteti(), r.besueshmeria(), hapur);
+    }
+
+    /** Nderto graf te ri pa mutuar objektet origjinale. */
+    private static Graf kopjo(Graf origjinal, Rruge skaji, ResursPlanet resursi) {
+        Graf iRi = new Graf();
+        for (var p : origjinal.planetet()) iRi.shtoPlanet(p);
+        boolean zevendesoi = false;
+        for (Rruge r : origjinal.rruget()) {
+            if (skaji != null && skaji.id() == r.id()) {
+                iRi.shtoRruge(skaji);
+                zevendesoi = true;
+            } else iRi.shtoRruge(r);
+        }
+        if (skaji != null && !zevendesoi) iRi.shtoRruge(skaji);
+        for (ResursPlanet r : origjinal.resurset())
+            iRi.shtoResurs(resursi != null && resursi.idPlaneti() == r.idPlaneti()
+                    && resursi.lloji().equals(r.lloji()) ? resursi : r);
+        return iRi;
+    }
+}
