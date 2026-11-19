@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale:** Fazat **1–5** janë implementuar dhe janë testuar. Fazat **6–7** mbeten **plan pune**, jo funksionalitete të përfunduara. Faza 4 krijon plane transferimi, kurse Faza 5 cakton anije dhe orare paraprake; **asnjëra nuk kryen dërgesa fizike**.
+> **Gjendja aktuale:** Fazat **1–6** janë implementuar dhe testuar në Windows me Java 25 (**210/210 teste** në ekzekutimin e regresionit të Fazës 6). **Faza 7** (dataset-e të mëdha, benchmark-e, grafikë dhe integrim përfundimtar) mbetet plan pune. Faza 4 krijon plane transferimi, Faza 5 cakton orare paraprake dhe Faza 6 i rishikon pas ngjarjeve; **nuk kryhen dërgesa fizike**.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -24,7 +24,7 @@ Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**,
 
 6. **Knapsack 0/1 me programim dinamik** zgjedh projektet infrastrukturore brenda buxhetit.
 
-7. Pas ngjarjeve, **ri-planifikimi selektiv** identifikon vendimet e prekura dhe përditëson vetëm pjesët e nevojshme, kur kjo është e sigurt.
+7. Pas ngjarjeve, **cache-i i Fazës 6** invalidon në mënyrë selektive rrugët kur është matematikisht e sigurt; Fazat 4–5 rillogariten plotësisht vetëm kur preken varësitë e tyre të përbashkëta.
 
 8. Rezultatet ruhen në CSV; Python do të përdoret për dataset-e dhe grafikë krahasues.
 
@@ -38,9 +38,9 @@ Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe
 | Shpërndarja e resurseve | Greedy me urgjencë dhe kontrolle kapaciteti | Greedy bazë sipas ID-së së nevojës, pa urgjencë; të dyja zgjedhin furnizues sipas kostos së rrugës | **Implementuar (34/34 teste të Fazës 4)** |
 | Planifikimi i misioneve | Greedy me prioritet/afat dhe kontrolle realizueshmërie | Greedy sipas radhës së planeve të Fazës 4 | **Implementuar (58/58 teste të Fazës 5)** |
 | Infrastruktura | Knapsack 0/1 me programim dinamik | Greedy sipas raportit vlerë/kosto | **Implementuar (22/22 teste)** |
-| Ngjarjet | Ri-planifikim selektiv sipas varësive dhe cache i rrugëve | Rillogaritje e plotë | Planifikuar |
+| Ngjarjet | Cache rrugësh me indeks varësish; invalidim selektiv/global dhe rishikim i Fazave 4–5 | Kërkime Dijkstra nga zero dhe rillogaritje e plotë e fazave të prekura | **Implementuar (73/73 teste të Fazës 6)** |
 
-Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Kontributi që synoj të zhvilloj e të vlerësoj është **ri-planifikimi selektiv sipas ndikimit të ngjarjes**. Nuk pretendoj se cache ose invalidimi selektiv janë shpikje të reja.
+Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Kontributi personal i implementuar për t’u vlerësuar është **politika e invalidimit të cache-it sipas ndikimit të ngjarjes dhe koordinimi i sigurt i Fazave 4–5**. Nuk pretendohet se cache ose invalidimi selektiv janë shpikje të reja. Duhet verifikuar me profesorin nëse ky modifikim përmbush kriterin e algoritmit të projektuar ose modifikuar ndjeshëm nga studenti.
 
 **Vendim për thjeshtim:** A\* dhe Min-Cost Flow nuk janë pjesë e planit bazë; Local Search nuk është i domosdoshëm. Mund të shqyrtohen vetëm si zgjerime pas përfundimit të funksionaliteteve dhe testeve kryesore.
 
@@ -114,13 +114,28 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 
 - Zgjidhet anija me mbërritjen më të hershme; në barazi përdoret kostoja operative më e vogël, besueshmëria më e lartë dhe ID-ja më e vogël. Një anije mund të përdoret në misione pasuese nga destinacioni i fundit, pa mbivendosje dhe pa rigjenerim automatik të karburantit.
 
-- Para caktimit, rishikohen rrugët dhe rezervimet e Fazës 4. Nëse plani nuk është më i vlefshëm, refuzohet; **ri-planifikimi pas ngjarjeve ende nuk është implementuar**. Misionet pa anije të realizueshme shënohen `SHTYRE`, jo të kryera.
+- Para caktimit, rishikohen rrugët dhe rezervimet e Fazës 4. Nëse plani nuk është më i vlefshëm, refuzohet; ri-planifikimi pas ngjarjeve koordinohet tashmë nga Faza 6. Misionet pa anije të realizueshme shënohen `SHTYRE`, jo të kryera.
 
 - `Faza5Main` gjeneron `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Për detajet e implementimit dhe kufizimet shih `docs/Faza5_Udhezime.md`.
 
 - **Rezultati i konfirmuar në Windows me Java 25:** `testo_faza5.bat` kaloi **58/58 teste**. Në dataset-in `test5`, të dy variantet caktuan **5 misione (560 njësi)** dhe shtynë **2 misione (15 njësi)**. Prioritizimi është provuar të ndryshojë caktimin në një test konkurrimi për anije, por **nuk përmirësoi sasinë totale në demonstrim**.
 
 **Kufizimet:** nuk modelohen udhëtimi bosh për të marrë ngarkesë, ndarja e një misioni mes disa anijeve, furnizimi i ndërmjetëm me karburant ose kërkimi i rrugëve alternative për çdo anije. Kontrolli i magazinës është konservativ. Statusi `CAKTUAR` nënkupton **orar të propozuar**, jo transport të realizuar.
+
+### Faza 6 — Ngjarjet dinamike dhe ri-planifikimi selektiv (implementuar)
+- `NgjarjeGalaktike` përfaqëson bllokimin, hapjen, ndryshimin ose shtimin e rrugës, prishjen e anijes dhe ndryshimin e prodhimit të resursit. Ngjarjet aplikohen mbi një **kopje** të gjendjes; grafi dhe flota origjinale nuk ndryshohen.
+
+- `CacheRrugesh` ruan rezultatet e Dijkstra me çelës `(nga, te, profili)` dhe mban indeksin e kundërt `ID skaji → kërkesat që e përdorin`. Ruhet edhe rezultati kur nuk ka rrugë. Një `hit` kthen rezultatin e ruajtur, ndërsa `miss` thërret Dijkstra.
+
+- Kur skaji bllokohet ose shtrenjtohet, invalidohen kërkesat që përdorin atë skaj; kur mund të shfaqet rrugë më e lirë (p.sh. ulje kostoje, hapje ose shtim rruge), cache-i invalidohet globalisht. Kapacitetet dhe ndryshimet e kohës kontrollohen veçmas për realizueshmërinë e transportit.
+
+- `RiplanifikimSelektiv` mban konsistencën e planeve të transferimit dhe misioneve. **Selektiviteti në nivel rruge nuk do të thotë ri-planifikim i izoluar i çdo misioni**: kur ndryshon një varësi e përbashkët, ri-ekzekutohet Faza 4 dhe/ose 5; nëse një anije e caktuar prishet, Faza 4 ruhet dhe Faza 5 rillogaritet.
+
+- `Faza6Main` demonstron katër ngjarje të njëpasnjëshme dhe eksporton `rezultate/faza6_ngjarje.csv`; hollësitë janë në `docs/Faza6_Udhezime.md`.
+
+- **Rezultati i konfirmuar në Windows me Java 25:** `testo_faza6.bat` ekzekutoi regresionin e Fazave 1–6, gjithsej **210/210 teste**; vetë Faza 6 kaloi **73/73**. Në një bllokim rruge u invaliduan **4 nga 10 kërkesa**, me **4 kërkime Dijkstra kundrejt 10** dhe **16 nyje kundrejt 32**. Për 80 skenarë me seed 2026, rezultati i cache-it përputhej me Dijkstra nga zero në 60 kërkesat e testuara për skenar.
+
+**Kufizime:** Nuk ka hyrje të pavarur të misionit urgjent, ekzekutim fizik të dërgesave, simulim të rrjedhës së kohës apo provë të përmirësimit të performancës totale në dataset-e të mëdha. Krahasimet e demonstrimit nuk janë benchmark përfundimtar.
 
 ## 4. Modeli matematik dhe formulat
 ### 4.1. Grafi
@@ -263,27 +278,45 @@ per cdo mision:
 ```
 **Argument për realizueshmërinë lokale:** çdo caktim bëhet vetëm pas kontrolleve për pozicionin, ngarkesën, karburantin, afatin, magazinën dhe mospërplasjen e orareve. Gjendja e simuluar e anijes përditësohet pas çdo caktimi, kështu që caktimet pasuese respektojnë misionet e mëparshme. **Kjo nuk provon optimalitet global dhe nuk nënkupton dërgesë fizike.**
 
-## 6. Ri-planifikimi selektiv — kontributi i planifikuar
-Ideja është të ruhen rrugët e kërkuara shpesh dhe **varësitë** mes skajeve, misioneve dhe anijeve:
+## 6. Ri-planifikimi selektiv — kontributi algoritmik i Fazës 6 (implementuar)
+Qëllimi është të mos përsëriten kërkimet Dijkstra të ruajtura kur një ngjarje **nuk** ndikon në optimalitetin e tyre, duke ruajtur korrektësinë e planeve të resurseve dhe të anijeve.
 
-- `cacheRrugesh`: `(burim, destinacion, profil) → (rrugë, kosto)`;
+**Strukturat kryesore:**
 
-- `perdoruesitESkajit`: `ID e skajit → rrugët/misionet që e përdorin`;
+- `cacheRrugesh`: `(burim, destinacion, profil) → RezultatRruge`, përfshirë përgjigjet pa rrugë.
+- `perdoruesitESkajit`: `ID e skajit → kërkesat e ruajtura që e përdorin`, për identifikim selektiv.
+- Kontrolli i varësive të resurseve, rezervimeve dhe anijeve bëhet te `RiplanifikimSelektiv`, jo me një indeks të pavarur të çdo misioni.
 
-- `misionetEAnijes`: `ID e anijes → misionet e saj`.
+| Ngjarja | Cache-i | Rillogaritja e planit |
+|---|---|---|
+| Rruga bllokohet / kostoja rritet | Invalidim selektiv i kërkesave që përdorin skajin | Fazat 4–5 vetëm nëse preket realizueshmëria / plani |
+| Kostoja ulet, rruga hapet ose shtohet lidhje aktive | Invalidim global | Rishikohen Fazat 4–5 |
+| Ndryshon kapaciteti / koha e skajit | Invalidim sipas rastit; kontroll i veçantë i kufizimeve | Ri-ekzekutohen fazat e prekura sipas realizueshmërisë |
+| Prishet anije e caktuar | Nuk invalidohet rrugëtimi | Rillogaritet Faza 5; ruhet Faza 4 |
+| Ndryshon prodhimi i resursit | Nuk invalidohet rrugëtimi | Rillogariten Fazat 4–5 |
 
-| Ngjarja | Veprimi i planifikuar |
-|---|---|
-| Rruga bllokohet ose shtrenjtohet | Invalidimi i rrugëve që e përdorin dhe riplanifikimi i misioneve të prekura |
-| Rruga bëhet më e lirë ose shtohet skaj | Pastrim më i gjerë i cache-it: rrugët e tjera mund të mos jenë më optimale |
-| Ulet kapaciteti i rrugës | Rikontroll i realizueshmërisë dhe i rezervimeve, edhe kur kostoja s'ndryshon |
-| Anija prishet | Riplanifikim i misioneve të ardhshme të saj |
-| Ndryshon prodhimi/konsumi | Rillogaritje e mungesave dhe e shpërndarjes për resursin përkatës |
-| Shtohet mision urgjent | Rishqyrtim i misioneve të hapura, pa rillogaritur Knapsack pa nevojë |
+**Argument i shkurtër korrektësie:** nëse një skaj bllokohet ose shtrenjtohet dhe rruga optimale e ruajtur nuk e përdorte atë skaj, ajo ruan të njëjtën kosto dhe asnjë alternativë nuk bëhet më e lirë vetëm prej atij ndryshimi. Prandaj mund të mbahet në cache. Në të kundërt, një skaj i shtuar ose me kosto më të ulët mund të krijojë një rrugë më të mirë edhe për kërkesat që nuk e përdornin më parë; ndaj kërkohet invalidim global. Ky arsyetim supozon peshat jonegative të Dijkstra, formulën fikse të kostos dhe ngjarjet e trajtuara njëra pas tjetrës.
 
-**Kufizim i rëndësishëm:** invalidimi selektiv vetëm i rrugëve që përmbajnë skajin është i sigurt për **rritje kostoje/heqje skaji**, nëse kostot e skajeve të tjera nuk ndryshojnë. Kur kostoja ulet, mund të shfaqet rrugë më e lirë dhe duhet invalidim më i gjerë. Për dërgesa me kapacitet, vlefshmëria e rrugës duhet kontrolluar sërish sipas gjendjes aktuale.
+**Pseudokodi:**
 
-Kontributi që do të vlerësohet është **rregulli i identifikimit të vendimeve të prekura, ruajtja e konsistencës dhe krahasimi eksperimental** me rillogaritjen e plotë. Kjo pjesë **nuk është implementuar ende**.
+```text
+per cdo ngjarje:
+    valido ngjarjen dhe krijo kopjen e gjendjes
+    nese ngjarja mund te krijoje rruge me kosto me te ulet:
+        invalido globalisht cache-in
+    ndryshe nese nje skaj ndryshon ne menyre kufizuese:
+        invalido kerkesat e ruajtura qe e perdorin
+
+    nese preken transferimet ose kufizimet e perbashketa:
+        rillogarit Fazen 4 dhe Fazen 5 nga gjendja e re
+    ndryshe nese preket anije e caktuar:
+        rillogarit vetem Fazen 5
+
+    nese llogaritjet kalojne: aktivizo gjendjen e re
+    ndryshe: ruaj gjendjen e meparshme
+```
+
+Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat. Për këto, Fazat 4–5 kontrollohen sërish. Dërgesat mbeten orare të propozuara. Hyrja e një misioni të ri urgjent të pavarur nga transferimet e Fazës 4 **nuk është implementuar**. Ky mekanizëm nuk paraqitet si shpikje shkencore; kriteri i kontributit individual duhet diskutuar me profesorin.
 
 ## 7. Kompleksiteti teorik
 | Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
@@ -294,9 +327,11 @@ Kontributi që do të vlerësohet është **rregulli i identifikimit të vendime
 | Greedy për resurse (përfshin Dijkstra) | `O(P + Q log Q + T(V+E+P) + K(V+E)log(V+E))`, kufi konservativ | `O(P+V+E+L)` për strukturat dhe rezultatet, pa përfshirë përmbajtjen e çdo rruge të ruajtur | **Implementuar (Faza 4)** |
 | Knapsack DP dydimensional | `O(nB)` | `O(nB)` | **Implementuar** |
 | Greedy për misionet (duke përfshirë kontrollin e magazinës) | `O(E + R + M log M + M² A log M)` kufi konservativ | `O(E + R + M + A)` shtesë | **Implementuar (Faza 5)** |
-| Ri-planifikimi selektiv | Varet nga hyrjet e prekura + ekzekutimet e nevojshme të algoritmeve | Varet nga cache dhe indekset | Planifikuar |
+| Cache i Fazës 6: `hit` / `miss` | Mesatarisht `O(1)` / `O((V+E) log(V+E))` + indeksimi i rrugës | `O(C+L_c)` për cache/indeks, plus rezultatet | **Implementuar** |
+| Invalidimi selektiv / global | Mesatarisht `O(k+L_k)` / konservativisht `O(C+L_c)` | Nuk shton hapësirë asimptotike mbi cache-in | **Implementuar** |
+| Ri-planifikimi i Fazës 6 | Kopja `O(V+E+P)`, invalidimi dhe kostoja e plotë e Fazës 4/5 kur thirren | Kopja `O(V+E+P)` + struktura e fazave | **Implementuar** |
 
-`V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për Fazën 4); `R`: shuma e skajeve të rrugëve të planeve (për Fazën 5); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Kontrolli i magazinës në Fazën 5 mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
+`C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për Fazën 4); `R`: shuma e skajeve të rrugëve të planeve (për Fazën 5); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Kontrolli i magazinës në Fazën 5 mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
@@ -315,7 +350,7 @@ Kontributi që do të vlerësohet është **rregulli i identifikimit të vendime
 
 - `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
 
-- Versioni aktual ka caktim paraprak të anijeve, **por jo ekzekutim fizik të transferimeve, simulim të plotë të civilizimit ose ri-planifikim dinamik**. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
+- Versioni aktual ka caktim paraprak të anijeve dhe **ri-planifikim pas ngjarjeve në Fazën 6**, por **jo ekzekutim fizik të transferimeve ose simulim të plotë të civilizimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
 
 ## 9. Formati i të dhënave (aktual)
 **`data/test5/planetet.csv`**
@@ -346,7 +381,7 @@ Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesInfrastruk
 id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpejtesia,eLireNgaOra,besueshmeria,kostoPerOre,resursetLejuara
 ```
 
-Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe rezultatet shkruhen në CSV, por nuk ka ende CSV hyrëse të pavarur për ngjarjet dinamike.
+Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe rezultatet shkruhen në CSV. Ngjarjet e Fazës 6 krijohen në kodin e demonstrimit; **nuk ka CSV hyrëse të pavarur për ngjarjet**.
 
 ## 10. Dataset-et dhe riprodhueshmëria
 | Dataset-i | Planetë | Rrugë | Misione | Statusi |
@@ -416,7 +451,21 @@ Të dyja variantet caktuan **560/575 ≈ 97.39%** të sasisë së planifikuar ng
 
 `testo_faza5.bat` kaloi **58/58 teste në Windows me Java 25**, përfshirë afatet strikte, mungesën e anijes në origjinë, ngarkesën, karburantin, misionet zinxhir, magazinën në orën reale të mbërritjes dhe rastet e pavlefshme CSV. Këto janë **teste funksionale në shembuj të vegjël**, jo benchmark. Statusi `CAKTUAR` është orar i propozuar, jo mision i kryer.
 
-### 11.5. Eksperimentet e planifikuara
+### 11.5. Ngjarjet dhe cache-i — rezultatet funksionale të Fazës 6
+Demonstrimi përdor `data/test5/` dhe **10 kërkesa rrugësh të ruajtura**. Para ngjarjeve, Faza 4 planifikon **575 njësi** dhe Faza 5 cakton anije për **560 njësi**. Ngjarjet më poshtë ekzekutohen **në rendin e dhënë**, prandaj sasitë pas secilës ngjarje nuk janë skenarë të pavarur.
+
+| Ngjarja | Invalidimi | Dijkstra selektiv / nga zero | Nyje selektive / nga zero | Sasi e caktuar para → pas |
+|---|---|---:|---:|---:|
+| Bllokimi i rrugës 5 | Selektiv, 4 nga 10 kërkesa | 4 / 10 | 16 / 32 | 560 → 225 |
+| Hapja e rrugës 4 | Global, 10 nga 10 | 10 / 10 | 34 / 34 | 225 → 405 |
+| Prishja e anijes 1 | Pa invalidim | 0 / 10 | 0 / 34 | 405 → 225 |
+| Ndryshimi i prodhimit | Pa invalidim | 0 / 10 | 0 / 34 | 225 → 235 |
+
+Për bllokimin, janë kryer **60% më pak kërkime Dijkstra** dhe janë eksploruar **50% më pak nyje** në grupin e kërkesave të cache-it. Kjo **nuk** do të thotë ulje 60% e kohës së të gjithë planifikimit, sepse Fazat 4–5 mund të rillogariten plotësisht. Invalidimi global me 10 kërkime tregon një rast ku cache-i nuk kursen kërkime. Në testet automatike, **80 skenarë me seed 2026** verifikuan përputhjen e cache-it me Dijkstra nga zero për **60 kërkesa për skenar**. U verifikua gjithashtu përputhja e planeve të Fazave 4–5 me rillogaritjen e plotë për ngjarjet e testuara.
+
+`testo_faza6.bat` kaloi **73/73 teste të Fazës 6** dhe regresionin për të gjitha Fazat 1–6, **210/210** në Windows me Java 25. Rezultatet ruhen te `rezultate/faza6_ngjarje.csv`; kohët e demonstrimit nuk janë benchmark përfundimtar. Statuset `CAKTUAR` janë orare të propozuara.
+
+### 11.6. Eksperimentet e planifikuara
 1. Dijkstra me/pa ndalim të hershëm: nyje të eksploruara dhe kohë.
 
 2. Knapsack DP kundrejt Greedy në dataset-e më të mëdha: vlera, koha dhe memoria (krahasimi fillestar me 6 projekte është kryer).
@@ -425,7 +474,7 @@ Të dyja variantet caktuan **560/575 ≈ 97.39%** të sasisë së planifikuar ng
 
 4. Caktimi i misioneve: krahasim i dy varianteve në dataset-e më të mëdha, përqindje e realizueshmërisë, kosto operative, kohë, memorie dhe raste ku prioritizimi është më i dobët (demonstrimi funksional në `test5` është kryer).
 
-5. Ri-planifikim selektiv kundrejt rillogaritjes së plotë: kohë, cache hits/misses, ndryshimi i cilësisë së planit.
+5. Ri-planifikim selektiv kundrejt rillogaritjes së plotë në dataset-e më të mëdha: kohë totale, cache hits/misses, nyje të eksploruara, memorie dhe cilësi e planit (krahasimi funksional i Fazës 6 në `test5` u krye).
 
 6. Small/Medium/Large: kohë, memorie, numër nyjesh të eksploruara dhe raste pa zgjidhje.
 
@@ -444,6 +493,7 @@ ChronosNexus/
 │   ├── Faza3Main.java
 │   ├── Faza4Main.java
 │   ├── Faza5Main.java
+│   ├── Faza6Main.java
 │   ├── model/
 │   │   ├── Planet.java
 │   │   ├── Rruge.java
@@ -453,7 +503,8 @@ ChronosNexus/
 │   │   ├── PlanTransferimi.java
 │   │   ├── Anije.java
 │   │   ├── Mision.java
-│   │   └── CaktimMisioni.java
+│   │   ├── CaktimMisioni.java
+│   │   └── NgjarjeGalaktike.java
 │   ├── graf/
 │   │   ├── Graf.java
 │   │   ├── LexuesIDhenave.java
@@ -470,7 +521,9 @@ ChronosNexus/
 │       ├── RezultatShperndarjeje.java
 │       ├── LexuesAnijesh.java
 │       ├── PlanifikimMisioneve.java
-│       └── RezultatMisioneve.java
+│       ├── RezultatMisioneve.java
+│       ├── CacheRrugesh.java
+│       └── RiplanifikimSelektiv.java
 ├── data/
 │   └── test5/
 │       ├── planetet.csv
@@ -483,18 +536,21 @@ ChronosNexus/
 │   ├── TestFaza2.java
 │   ├── TestFaza3.java
 │   ├── TestFaza4.java
-│   └── TestFaza5.java
+│   ├── TestFaza5.java
+│   └── TestFaza6.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
 ├── testo_faza4.bat
 ├── testo_faza5.bat
+├── testo_faza6.bat
 ├── docs/
 │   ├── Faza4_Udhezime.md
-│   └── Faza5_Udhezime.md
+│   ├── Faza5_Udhezime.md
+│   └── Faza6_Udhezime.md
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza5Main.java` janë programe demonstrimi të pavarura. Dosjet `scripts/` dhe dataset-et e tjera shtohen në fazat e ardhshme.
+`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi të pavarura. Dosjet `scripts/` dhe dataset-et e tjera shtohen në fazat e ardhshme.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (zhvillimi kryhet me Java 25), Windows për skriptet `.bat`. Në fazat e ardhshme: Python 3 për gjenerimin e të dhënave dhe `matplotlib` për grafikët.
@@ -507,8 +563,9 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_faza3.bat
 .\testo_faza4.bat
 .\testo_faza5.bat
+.\testo_faza6.bat
 ```
-**Rezultatet e raportuara në Windows:** Faza 1 `9/9`, Faza 2 `14/14`, Faza 3 `22/22`, Faza 4 `34/34`, Faza 5 `58/58`; pra **137 teste të kaluara në total sipas ekzekutimeve të raportuara**. `testo_faza5.bat` kompilion kodin dhe testet e të gjitha fazave, por ekzekuton **vetëm `TestFaza5`** dhe demonstrimin `Faza5Main` (jo të gjitha testet e mëparshme).
+**Rezultatet e regresionit të raportuara në Windows me Java 25 (`testo_faza6.bat`):** Faza 1 `9/9`, Faza 2 `14/14`, Faza 3 `22/22`, Faza 4 `34/34`, Faza 5 `58/58`, Faza 6 `73/73`; pra **210/210 teste të kaluara në një ekzekutim**. Skripti i Fazës 6 kompilion kodin Java, ekzekuton testet e të gjashtë fazave dhe nis demonstrimin e ngjarjeve.
 
 Pas kompilimit të Fazës 2, kërko rrugë të tjera:
 
@@ -519,7 +576,7 @@ java -cp out Faza2Main 2 4 EMERGJENCE
 ```
 Argumentet janë `[nga] [te] [profili] [dosjaCSV - opsionale]`. Nëse mungon dosja e të dhënave, përdoret `data/test5`.
 
-Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të provosh edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Këto CSV nuk janë ende raporte eksperimentale të grumbulluara.
+Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të provosh edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Faza 6 demonstrohet me `java -cp out Faza6Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza6_ngjarje.csv`. Këto CSV nuk janë ende raporte eksperimentale të grumbulluara.
 
 ## 14. Plan pune / statusi
 - [x] Faza 1: modeli i planetëve, rrugëve dhe resurseve
@@ -534,15 +591,15 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 
 - [x] Faza 5: anijet, misionet dhe dy variante caktimi greedy (58/58 teste)
 
-- [ ] Faza 6: ngjarjet, cache dhe ri-planifikimi selektiv
+- [x] Faza 6: ngjarjet, cache i rrugëve, invalidimi selektiv/global dhe koordinimi i Fazave 4–5 (73/73 teste)
 
 - [ ] Faza 7: dataset-et në rritje, benchmark-et, grafikët dhe integrimi në `Main.java`
 
 - [ ] Përfundimi i raportit: provat e korrektësisë, eksperimentet dhe përfundimet
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve, rrugëtimin me Dijkstra, zgjedhjen e infrastrukturës me Knapsack DP/Greedy, parashikimin dhe planifikimin paraprak të resurseve, si dhe caktimin Greedy të anijeve për misionet në shembuj të vegjël. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
+**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve, rrugëtimin me Dijkstra, zgjedhjen e infrastrukturës me Knapsack DP/Greedy, parashikimin dhe planifikimin paraprak të resurseve, caktimin Greedy të anijeve dhe trajtimin e ngjarjeve me cache rrugësh. Në një bllokim rrugësh, 4 kërkime Dijkstra zëvendësuan 10 kërkime nga zero, duke ruajtur korrektësinë në skenarin e testuar. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
 
-**Vështirësitë e njohura që do të trajtohen:** caktimet e Fazës 5 janë plane, jo misione të realizuara; anulimi i caktimeve të pavlefshme dhe lirimi/rialokimi i rezervimeve pas ngjarjeve kërkojnë mekanizmin e Fazës 6. Duhet ruajtur konsistenca mes resurseve, kapaciteteve të rrugëve dhe disponueshmërisë së anijeve. Në fund do të dokumentohen vetëm gabime, tentativa dhe rezultate që janë provuar realisht.
+**Vështirësitë dhe kufizimet e njohura:** caktimet e Fazës 5 janë plane, jo misione të realizuara. Faza 6 i rillogarit planet e prekura në një kopje të gjendjes, por invalidimi selektiv i cache-it nuk e shmang rillogaritjen e plotë të Fazave 4–5 kur ka varësi të përbashkëta. Nuk është implementuar futja e një misioni urgjent të jashtëm. Faza 7 duhet të masë kohën totale, memorien, cilësinë e planit dhe shkallëzueshmërinë. Në dokumentacion do të raportohen vetëm rezultate të provuara realisht.
 
 **Objektivi final:** një zgjidhje e kuptueshme, me të paktën tri teknika algoritmike, një mekanizëm të arsyetuar ri-planifikimi, analiza teorike dhe eksperimente të riprodhueshme. Cilësia dhe kufijtë e sistemit do të vlerësohen me matje, jo me pretendime.
