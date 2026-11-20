@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale:** Fazat **1–6** janë implementuar dhe testuar në Windows me Java 25 (**210/210 teste** në ekzekutimin e regresionit të Fazës 6). **Faza 7** (dataset-e të mëdha, benchmark-e, grafikë dhe integrim përfundimtar) mbetet plan pune. Faza 4 krijon plane transferimi, Faza 5 cakton orare paraprake dhe Faza 6 i rishikon pas ngjarjeve; **nuk kryhen dërgesa fizike**.
+> **Gjendja aktuale (20.11.2026):** Fazat **1–7** kanë kaluar testimin funksional dhe regresionin në Windows me Java 25 (**233/233 teste**: 226 Java dhe 7 Python). Janë ekzekutuar eksperimente me seed `2026` për dataset-et **Small (100 planetë, 500 rrugë)** dhe **Medium (1,000 planetë, 10,000 rrugë)**, si dhe integrimi i Fazave 4–5 në `test5` dhe Small. Janë gjeneruar 10 grafikë dhe 20 grupe përmbledhëse. **Large/Extreme dhe integrimi përfundimtar në `Main.java` nuk janë ende të verifikuar.** Planet e transferimit dhe oraret e anijeve **nuk janë dërgesa fizike të realizuara**.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -26,7 +26,7 @@ Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**,
 
 7. Pas ngjarjeve, **cache-i i Fazës 6** invalidon në mënyrë selektive rrugët kur është matematikisht e sigurt; Fazat 4–5 rillogariten plotësisht vetëm kur preken varësitë e tyre të përbashkëta.
 
-8. Rezultatet ruhen në CSV; Python do të përdoret për dataset-e dhe grafikë krahasues.
+8. Rezultatet ruhen në CSV; Python gjeneron dataset-e të riprodhueshme, përmbledh medianat dhe krijon grafikë krahasues (Faza 7).
 
 Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe Knapsack zgjidhin saktë nënprobleme të përcaktuara; greedy jep zgjidhje heuristike.
 
@@ -40,9 +40,9 @@ Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe
 | Infrastruktura | Knapsack 0/1 me programim dinamik | Greedy sipas raportit vlerë/kosto | **Implementuar (22/22 teste)** |
 | Ngjarjet | Cache rrugësh me indeks varësish; invalidim selektiv/global dhe rishikim i Fazave 4–5 | Kërkime Dijkstra nga zero dhe rillogaritje e plotë e fazave të prekura | **Implementuar (73/73 teste të Fazës 6)** |
 
-Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Kontributi personal i implementuar për t’u vlerësuar është **politika e invalidimit të cache-it sipas ndikimit të ngjarjes dhe koordinimi i sigurt i Fazave 4–5**. Nuk pretendohet se cache ose invalidimi selektiv janë shpikje të reja. Duhet verifikuar me profesorin nëse ky modifikim përmbush kriterin e algoritmit të projektuar ose modifikuar ndjeshëm nga studenti.
+Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Komponenti dallues i implementimit është **politika e invalidimit të cache-it sipas llojit të ngjarjes dhe varësive të rrugëve**, e koordinuar me rillogaritjen e planeve të resurseve dhe misioneve. Cache-i dhe invalidimi selektiv janë teknika të njohura; në këtë projekt ato përshtaten me kufizimet e grafit dinamik dhe të planifikimit.
 
-**Vendim për thjeshtim:** A\* dhe Min-Cost Flow nuk janë pjesë e planit bazë; Local Search nuk është i domosdoshëm. Mund të shqyrtohen vetëm si zgjerime pas përfundimit të funksionaliteteve dhe testeve kryesore.
+**Kufijtë e zgjidhjes:** Versioni i implementuar përdor Dijkstra, programim dinamik dhe algoritme greedy. A\*, Min-Cost Flow dhe Local Search nuk përfshihen në arkitekturën aktuale; kjo zgjedhje kufizon kompleksitetin e zbatimit dhe lehtëson verifikimin e algoritmeve.
 
 ## 3. Çfarë është implementuar deri tani?
 ### Faza 1 — Modeli, grafi dhe leximi i CSV-ve
@@ -56,7 +56,7 @@ Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe 
 
 - Dataset-i fillestar përmban **5 planetë, 8 rrugë (7 aktive, 1 e bllokuar) dhe 10 regjistrime resursesh**.
 
-- **Rezultat i verifikuar në kompjuterin tim: 9/9 teste kaluan.**
+- **Rezultat i testimit: 9/9 teste të kaluara.**
 
 ### Faza 2 — Dijkstra dhe kostoja e rrugës
 - `KostoRruges` përcakton koston sipas profilit `EMERGJENCE`, `FURNIZIM` ose `NORMAL`.
@@ -67,12 +67,12 @@ Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe 
 
 - `Faza2Main` mat kohën e një kërkimi dhe e shkruan rezultatin në `rezultate/faza2_rruge.csv`.
 
-- **Rezultat i verifikuar në kompjuterin tim: 14/14 teste kaluan.**
+- **Rezultat i testimit: 14/14 teste të kaluara.**
 
 Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e njëjtë me destinacionin, rrugët e pamundura dhe ndryshimin e zgjedhjes sipas profilit të misionit.
 
 ### Faza 3 — Infrastruktura me Knapsack 0/1 (implementuar)
-- Shtova modelin `Infrastrukture` dhe lexuesin e `data/test5/infrastruktura.csv`, me validim të ID-së së planetit ndaj `planetet.csv`, kostos, ndikimeve dhe ID-ve të projekteve.
+- Modeli `Infrastrukture` dhe lexuesi i `data/test5/infrastruktura.csv` përfshijnë validimin e ID-së së planetit ndaj `planetet.csv`, kostos, ndikimeve dhe ID-ve të projekteve.
 
 - **Knapsack 0/1 (DP)** gjen kombinimin me vlerën më të lartë brenda buxhetit, me tabelë dydimensionale dhe rikonstruktim të projekteve.
 
@@ -136,6 +136,13 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 - **Rezultati i konfirmuar në Windows me Java 25:** `testo_faza6.bat` ekzekutoi regresionin e Fazave 1–6, gjithsej **210/210 teste**; vetë Faza 6 kaloi **73/73**. Në një bllokim rruge u invaliduan **4 nga 10 kërkesa**, me **4 kërkime Dijkstra kundrejt 10** dhe **16 nyje kundrejt 32**. Për 80 skenarë me seed 2026, rezultati i cache-it përputhej me Dijkstra nga zero në 60 kërkesat e testuara për skenar.
 
 **Kufizime:** Nuk ka hyrje të pavarur të misionit urgjent, ekzekutim fizik të dërgesave, simulim të rrjedhës së kohës apo provë të përmirësimit të performancës totale në dataset-e të mëdha. Krahasimet e demonstrimit nuk janë benchmark përfundimtar.
+
+### Faza 7 — Dataset-et dhe eksperimentet e përsëritura (testuar)
+- `DijkstraEksperimental` krahason të njëjtën logjikë Dijkstra me dhe pa ndalim të hershëm, duke verifikuar përputhjen me Fazën 2.
+- `Faza7Main` mat `rruge`, `knapsack`, `cache` dhe `integrim`, me ngrohje JVM dhe pesë përsëritje për variant.
+- `scripts/gjenero_dataset.py` gjeneron dataset-e deterministe (seed `2026`); `scripts/grafike_faza7.py` shkruan medianat CSV dhe 10 grafikë PNG.
+- `testo_faza7.bat` kaloi regresionin 1–7: **233/233 teste** në Windows, ku **16/16** janë Java të Fazës 7 dhe **7/7** Python të Fazës 7.
+- `eksperimente_faza7.bat` u ekzekutua në Windows për Small, Medium dhe integrimet e përmendura më poshtë. CSV-të e matjeve, grafikët dhe përmbledhjet janë prodhuar. Rezultatet e dokumentuara janë vetëm ato që shfaqen në logun e këtij ekzekutimi.
 
 ## 4. Modeli matematik dhe formulat
 ### 4.1. Grafi
@@ -278,7 +285,7 @@ per cdo mision:
 ```
 **Argument për realizueshmërinë lokale:** çdo caktim bëhet vetëm pas kontrolleve për pozicionin, ngarkesën, karburantin, afatin, magazinën dhe mospërplasjen e orareve. Gjendja e simuluar e anijes përditësohet pas çdo caktimi, kështu që caktimet pasuese respektojnë misionet e mëparshme. **Kjo nuk provon optimalitet global dhe nuk nënkupton dërgesë fizike.**
 
-## 6. Ri-planifikimi selektiv — kontributi algoritmik i Fazës 6 (implementuar)
+## 6. Ri-planifikimi selektiv dhe politika e invalidimit (Faza 6)
 Qëllimi është të mos përsëriten kërkimet Dijkstra të ruajtura kur një ngjarje **nuk** ndikon në optimalitetin e tyre, duke ruajtur korrektësinë e planeve të resurseve dhe të anijeve.
 
 **Strukturat kryesore:**
@@ -316,7 +323,7 @@ per cdo ngjarje:
     ndryshe: ruaj gjendjen e meparshme
 ```
 
-Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat. Për këto, Fazat 4–5 kontrollohen sërish. Dërgesat mbeten orare të propozuara. Hyrja e një misioni të ri urgjent të pavarur nga transferimet e Fazës 4 **nuk është implementuar**. Ky mekanizëm nuk paraqitet si shpikje shkencore; kriteri i kontributit individual duhet diskutuar me profesorin.
+Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat. Për këto, Fazat 4–5 kontrollohen sërish. Dërgesat mbeten orare të propozuara. Hyrja e një misioni të ri urgjent të pavarur nga transferimet e Fazës 4 **nuk është implementuar**.
 
 ## 7. Kompleksiteti teorik
 | Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
@@ -384,14 +391,24 @@ id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpe
 Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe rezultatet shkruhen në CSV. Ngjarjet e Fazës 6 krijohen në kodin e demonstrimit; **nuk ka CSV hyrëse të pavarur për ngjarjet**.
 
 ## 10. Dataset-et dhe riprodhueshmëria
-| Dataset-i | Planetë | Rrugë | Misione | Statusi |
-|---|---:|---:|---:|---|
-| `test5` | 5 | 8 | 7 misione të gjeneruara nga Faza 4 (demonstrim Faza 5) | **Ekziston dhe përdoret për teste** |
-| Small | 100 | 500 | 50 | Planifikuar |
-| Medium | 1,000 | 10,000 | 500 | Planifikuar |
-| Large | 10,000 | 100,000 | 5,000 | Planifikuar |
+| Dataset-i | Planetë | Rrugë | Kërkesa sintetike misioni | Anije | Projekte | Statusi |
+|---|---:|---:|---:|---:|---:|---|
+| `test5` | 5 | 8 | 7 plane misioni nga Faza 4 | 7 | 6 | Teste dhe integrim |
+| Small | 100 | 500 | 50 | 40 | 30 | **Gjeneruar dhe matur** |
+| Medium | 1,000 | 10,000 | 500 | 200 | 100 | **Gjeneruar dhe matur** (rrugë, Knapsack, cache) |
+| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | Gjeneratori ekziston; **nuk është ekzekutuar në këtë seri** |
+| Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | Opsional; **nuk është ekzekutuar në këtë seri** |
 
-Gjeneratori Python me **seed fiks**, klasterë dhe hub-e do të shtohet më vonë. Dataset-et e mëdha nuk janë krijuar ose testuar ende. Në çdo eksperiment të ardhshëm do të ruhen seed-i, përmasat, parametrat, mjedisi i ekzekutimit dhe rezultatet.
+Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike**, të cilat **nuk lexohen drejtpërdrejt nga Faza 5**. Integrimi i Fazave 4–5 matet në `data/test5` dhe `data/small`, jo në `data/medium` (kufiri i implementimit: deri në 200 planetë).
+
+Komandat për gjenerimin opsional të dataset-eve të tjera:
+
+```bat
+python scripts\gjenero_dataset.py large --seed 2026
+python scripts\gjenero_dataset.py extreme --seed 2026
+```
+
+Këto komanda janë të disponueshme, por **nuk është raportuar ekzekutimi i tyre në kompjuterin e përdoruesit**.
 
 ## 11. Eksperimentet
 ### 11.1. Rezultate funksionale që janë verifikuar
@@ -403,7 +420,7 @@ Gjeneratori Python me **seed fiks**, klasterë dhe hub-e do të shtohet më von�
 
 Rruga direkte **2 → 4** është e bllokuar, prandaj Dijkstra zgjedh një rrugë alternative. Për kërkesën **1 → 5**, distanca totale është `12`, koha `14` orë, karburanti `19` njësi dhe besueshmëria e llogaritur `0.8460` nën supozimin e pavarësisë.
 
-Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kërkim**, por këto janë **matje individuale**, jo krahasime statistikore ose prova të shkallëzueshmërisë. Benchmark-et do të kryhen më vonë, me përsëritje dhe ngrohje të JVM-së.
+Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kërkim**, por këto janë **matje individuale**, jo krahasime statistikore ose prova të shkallëzueshmërisë. Benchmark-et e Fazës 7 janë kryer më pas në seri të përsëritura; shih seksionin 11.6. Matjet individuale të mëparshme ruhen vetëm si referencë historike.
 
 ### 11.2. Knapsack DP kundrejt Greedy — rezultatet e Fazës 3
 
@@ -465,20 +482,49 @@ Për bllokimin, janë kryer **60% më pak kërkime Dijkstra** dhe janë eksploru
 
 `testo_faza6.bat` kaloi **73/73 teste të Fazës 6** dhe regresionin për të gjitha Fazat 1–6, **210/210** në Windows me Java 25. Rezultatet ruhen te `rezultate/faza6_ngjarje.csv`; kohët e demonstrimit nuk janë benchmark përfundimtar. Statuset `CAKTUAR` janë orare të propozuara.
 
-### 11.6. Eksperimentet e planifikuara
-1. Dijkstra me/pa ndalim të hershëm: nyje të eksploruara dhe kohë.
+### 11.6. Matjet e Fazës 7 – rezultate reale në Windows (20.11.2026)
 
-2. Knapsack DP kundrejt Greedy në dataset-e më të mëdha: vlera, koha dhe memoria (krahasimi fillestar me 6 projekte është kryer).
+Metoda: seed fiks **2026**, **2 ngrohje JVM** dhe **5 përsëritje** për variant. Tabelat japin **medianën** e kohës në milisekonda, të nxjerrë nga rezultati i terminalit. Leximi i CSV-së dhe ndërtimi i grafit **nuk përfshihen** në kohën e matur. Për Dijkstra, Knapsack dhe integrim rendi i varianteve alternohet; te cache-i rendi i matjeve është gjithmonë selektiv, pastaj nga zero. Kjo është një seri matjesh, jo një studim statistikor i mjaftueshëm për përgjithësime në të gjitha makinat.
 
-3. Krahasim i Greedy bazë dhe me urgjencë në dataset-e më të mëdha: mungesa sipas planetëve, kosto transporti, numri i kërkimeve Dijkstra, koha dhe memoria (krahasimi funksional në `test5` është kryer).
+**Dijkstra – 80 kërkesa në Small, 100 kërkesa në Medium**
 
-4. Caktimi i misioneve: krahasim i dy varianteve në dataset-e më të mëdha, përqindje e realizueshmërisë, kosto operative, kohë, memorie dhe raste ku prioritizimi është më i dobët (demonstrimi funksional në `test5` është kryer).
+| Dataset | Me ndalim të hershëm | Pa ndalim | Përshpejtim i raportit të medianave |
+|---|---:|---:|---:|
+| Small | 2.963 ms | 10.012 ms | 3.38× |
+| Medium | 41.410 ms | 70.662 ms | 1.71× |
 
-5. Ri-planifikim selektiv kundrejt rillogaritjes së plotë në dataset-e më të mëdha: kohë totale, cache hits/misses, nyje të eksploruara, memorie dhe cilësi e planit (krahasimi funksional i Fazës 6 në `test5` u krye).
+Rezultatet e rrugëve ishin identike për të dy variantet. Ndalimi i hershëm përmirësoi kohën në këto grupe kërkesash, por **nuk ndryshon kompleksitetin e rastit më të keq** të Dijkstra.
 
-6. Small/Medium/Large: kohë, memorie, numër nyjesh të eksploruara dhe raste pa zgjidhje.
+**Knapsack DP kundrejt Greedy**
 
-Do të dokumentohen edhe rastet kur qasja e përmirësuar **nuk** është më e shpejtë ose nuk jep plan më të mirë.
+| Dataset | Projekte / buxhet | Mediana DP | Mediana Greedy | Vlera DP | Vlera Greedy |
+|---|---:|---:|---:|---:|---:|
+| Small | 30 / 500 | 0.378 ms | 0.106 ms | 858.5 | 858.5 |
+| Medium | 100 / 1500 | 1.544 ms | 0.187 ms | 2689.0 | 2688.6 |
+
+Greedy ishte më i shpejtë në këtë eksperiment. Në Small të dy arritën vlerë të barabartë; në Medium DP ishte **0.4 pikë** më i mirë. DP është optimal për modelin e këtij nënproblemi, ndërsa Greedy nuk e garanton këtë.
+
+**Cache selektiv kundrejt Dijkstra nga zero pas bllokimit**
+
+| Dataset | Mediana selektive | Mediana nga zero | Kërkime selektive / nga zero | Përshpejtim i raportit të medianave |
+|---|---:|---:|---:|---:|
+| Small | 1.499 ms | 4.199 ms | 11 / 80 | 2.80× |
+| Medium | 2.474 ms | 39.417 ms | 5 / 100 | 15.93× |
+
+Në Small u bllokua skaji `269` (11/80 kërkesa të invaliduara); në Medium skaji `1623` (5/100). Matjet përfshijnë **invalidimin dhe rillogaritjen pas ngjarjes** me një **cache të ngrohtë**; **nuk përfshijnë mbushjen fillestare të cache-it** dhe nuk matin ri-planifikimin e plotë të resurseve dhe anijeve. Korrektësia e rrugëve u krahasua me Dijkstra nga zero **jashtë pjesës së matur**. Kolona `rezultat` në CSV për eksperimentin `cache` është numërimi i kërkesave të invaliduara (selektiv) ose të gjitha kërkesave (nga zero), **jo vlerësimi i cilësisë së rrugëve**. Përfitimi i matur nuk duhet të paraqitet si përshpejtim i gjithë civilizimit.
+
+**Integrimi Faza 4 dhe Faza 5**
+
+| Dataset | Resurse bazë | Resurse me urgjencë | Njësi të planifikuara (të dyja) | Misione sipas radhës | Misione me prioritet | Njësi të caktuara: radhë / prioritet |
+|---|---:|---:|---:|---:|---:|---:|
+| `test5` | 1.193 ms | 1.303 ms | 575 | 0.337 ms | 0.378 ms | 560 / 560 |
+| Small | 68.916 ms | 66.339 ms | 2998 | 0.821 ms | 1.002 ms | 787 / 886 |
+
+Në Small, prioritizimi i misioneve caktoi **99 njësi më shumë** se renditja bazë (886 kundrejt 787, rreth **12.6%** mbi variantin bazë). Të dy Greedy të resurseve planifikuan të njëjtën sasi totale (2998), edhe pse renditja mund të ndikojë shpërndarjen. Këto janë **plane dhe orare paraprake**, jo dërgesa fizike. Në `test5` rezultati i misioneve ishte 560 njësi për të dy variantet; prandaj nuk ka garanci për përmirësim në çdo dataset.
+
+**Artefaktet e krijuara:** `rezultate/faza7_matje.csv` (matje të veçanta), `docs/rezultate/faza7_permbledhje.csv` (20 grupe medianash), `docs/grafike/faza7_*.png` (10 grafikë). Skripti `eksperimente_faza7.bat` e fshin CSV-n e matjeve para serisë së re. `heapPerdorurByte` paraqet memorien e përdorur në çastin e regjistrimit, **jo memorien pik**; nga logu i terminalit nuk mund të nxirren përfundime të verifikuara për pikun e memories.
+
+**Kufijtë e kësaj serie:** Large/Extreme ende nuk janë matur; misionet sintetike të dataset-eve nuk trajtohen si misione të ekzekutuara; nuk matet kostoja totale e ndërtimit të cache-it ose e sistemit të plotë. Për analizën përfundimtare të memories dhe mjedisit duhen ruajtur CSV-të origjinale dhe specifikimet e CPU/RAM/JVM. Shih `docs/Faza7_Udhezime.md` për komandat dhe metodologjinë.
 
 ## 12. Struktura aktuale e projektit
 
@@ -494,6 +540,7 @@ ChronosNexus/
 │   ├── Faza4Main.java
 │   ├── Faza5Main.java
 │   ├── Faza6Main.java
+│   ├── Faza7Main.java
 │   ├── model/
 │   │   ├── Planet.java
 │   │   ├── Rruge.java
@@ -523,7 +570,8 @@ ChronosNexus/
 │       ├── PlanifikimMisioneve.java
 │       ├── RezultatMisioneve.java
 │       ├── CacheRrugesh.java
-│       └── RiplanifikimSelektiv.java
+│       ├── RiplanifikimSelektiv.java
+│       └── DijkstraEksperimental.java
 ├── data/
 │   └── test5/
 │       ├── planetet.csv
@@ -537,23 +585,33 @@ ChronosNexus/
 │   ├── TestFaza3.java
 │   ├── TestFaza4.java
 │   ├── TestFaza5.java
-│   └── TestFaza6.java
+│   ├── TestFaza6.java
+│   └── TestFaza7.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
 ├── testo_faza4.bat
 ├── testo_faza5.bat
 ├── testo_faza6.bat
+├── testo_faza7.bat
+├── eksperimente_faza7.bat
+├── scripts/
+│   ├── gjenero_dataset.py
+│   ├── grafike_faza7.py
+│   └── testo_gjenerim.py
 ├── docs/
 │   ├── Faza4_Udhezime.md
 │   ├── Faza5_Udhezime.md
-│   └── Faza6_Udhezime.md
+│   ├── Faza6_Udhezime.md
+│   ├── Faza7_Udhezime.md
+│   ├── grafike/                # 10 grafikë të Fazës 7
+│   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi të pavarura. Dosjet `scripts/` dhe dataset-et e tjera shtohen në fazat e ardhshme.
+`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. Dosjet `data/small/` dhe `data/medium/` krijohen nga gjeneratori, ndërsa Large/Extreme vetëm sipas kërkesës.
 
 ## 13. Ekzekutimi dhe testet
-**Kërkesat:** JDK 17 ose më i ri (zhvillimi kryhet me Java 25), Windows për skriptet `.bat`. Në fazat e ardhshme: Python 3 për gjenerimin e të dhënave dhe `matplotlib` për grafikët.
+**Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
 
 Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 
@@ -564,10 +622,12 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_faza4.bat
 .\testo_faza5.bat
 .\testo_faza6.bat
+.\testo_faza7.bat
+.\eksperimente_faza7.bat
 ```
-**Rezultatet e regresionit të raportuara në Windows me Java 25 (`testo_faza6.bat`):** Faza 1 `9/9`, Faza 2 `14/14`, Faza 3 `22/22`, Faza 4 `34/34`, Faza 5 `58/58`, Faza 6 `73/73`; pra **210/210 teste të kaluara në një ekzekutim**. Skripti i Fazës 6 kompilion kodin Java, ekzekuton testet e të gjashtë fazave dhe nis demonstrimin e ngjarjeve.
+**Rezultatet e regresionit të raportuara në Windows me Java 25 (`testo_faza7.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`: **233/233 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
 
-Pas kompilimit të Fazës 2, kërko rrugë të tjera:
+Pas kompilimit të Fazës 2, kërkimet e rrugëve mund të ekzekutohen me:
 
 ```bat
 java -cp out Faza2Main 1 5 FURNIZIM
@@ -576,30 +636,26 @@ java -cp out Faza2Main 2 4 EMERGJENCE
 ```
 Argumentet janë `[nga] [te] [profili] [dosjaCSV - opsionale]`. Nëse mungon dosja e të dhënave, përdoret `data/test5`.
 
-Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të provosh edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Faza 6 demonstrohet me `java -cp out Faza6Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza6_ngjarje.csv`. Këto CSV nuk janë ende raporte eksperimentale të grumbulluara.
+Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të ekzekutohen edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Faza 6 demonstrohet me `java -cp out Faza6Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza6_ngjarje.csv`. Këto CSV të Fazave 1–6 janë demonstrime. **Matjet eksperimentale të grumbulluara** janë në `rezultate/faza7_matje.csv`, `docs/rezultate/faza7_permbledhje.csv` dhe `docs/grafike/`.
 
-## 14. Plan pune / statusi
-- [x] Faza 1: modeli i planetëve, rrugëve dhe resurseve
+## 14. Statusi i implementimit
 
-- [x] Faza 1: CSV, grafi dhe validimi (9/9 teste)
+| Faza | Funksionaliteti kryesor | Testet |
+|---|---|---:|
+| 1 | Modelet e të dhënave, grafi i drejtuar, CSV dhe validimi | 9/9 |
+| 2 | Kostoja e peshuar e rrugës dhe Dijkstra | 14/14 |
+| 3 | Knapsack 0/1 me DP dhe krahasimi Greedy | 22/22 |
+| 4 | Parashikimi dhe shpërndarja Greedy e resurseve | 34/34 |
+| 5 | Misionet, anijet dhe caktimi Greedy | 58/58 |
+| 6 | Ngjarjet dinamike, cache-i dhe ri-planifikimi selektiv | 73/73 |
+| 7 | Testet Java/Python, dataset-et Small/Medium dhe benchmark-et | 23/23 |
+| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **233/233** |
 
-- [x] Faza 2: kosto e peshuar, Dijkstra dhe eksport CSV (14/14 teste)
-
-- [x] Faza 3: Knapsack DP dhe krahasimi me greedy (22/22 teste)
-
-- [x] Faza 4: parashikimi dhe dy variantet greedy për planet paraprake të resurseve (34/34 teste)
-
-- [x] Faza 5: anijet, misionet dhe dy variante caktimi greedy (58/58 teste)
-
-- [x] Faza 6: ngjarjet, cache i rrugëve, invalidimi selektiv/global dhe koordinimi i Fazave 4–5 (73/73 teste)
-
-- [ ] Faza 7: dataset-et në rritje, benchmark-et, grafikët dhe integrimi në `Main.java`
-
-- [ ] Përfundimi i raportit: provat e korrektësisë, eksperimentet dhe përfundimet
+Faza 7 përfshin 10 grafikë dhe 20 grupe përmbledhëse matjesh. **Punë e pambuluar nga testimi aktual:** shkallëzimi në Large/Extreme, matja e pikut të memories dhe integrimi i plotë i rrjedhës së sistemit në `Main.java`. Këto nuk raportohen si funksionalitete të përfunduara.
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Deri tani:** Testet funksionale konfirmojnë leximin e CSV-ve, rrugëtimin me Dijkstra, zgjedhjen e infrastrukturës me Knapsack DP/Greedy, parashikimin dhe planifikimin paraprak të resurseve, caktimin Greedy të anijeve dhe trajtimin e ngjarjeve me cache rrugësh. Në një bllokim rrugësh, 4 kërkime Dijkstra zëvendësuan 10 kërkime nga zero, duke ruajtur korrektësinë në skenarin e testuar. Nuk janë kryer ende eksperimente krahasuese në shkallë të madhe, ndaj nuk mund të nxirren përfundime për performancën e sistemit të plotë.
+**Rezultatet e konfirmuara:** Testet e regresionit 1–7 kaluan **233/233** në Windows me Java 25. Dataset-et Small/Medium u krijuan me seed `2026`, u kryen benchmark-e me 2 ngrohje dhe 5 përsëritje për variant, dhe u gjeneruan 10 grafikë e 20 grupe përmbledhëse. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv i ngrohtë arriti 2.474 ms kundrejt 39.417 ms nga zero pas një bllokimi (5 nga 100 kërkesa të invaliduara). Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës.
 
-**Vështirësitë dhe kufizimet e njohura:** caktimet e Fazës 5 janë plane, jo misione të realizuara. Faza 6 i rillogarit planet e prekura në një kopje të gjendjes, por invalidimi selektiv i cache-it nuk e shmang rillogaritjen e plotë të Fazave 4–5 kur ka varësi të përbashkëta. Nuk është implementuar futja e një misioni urgjent të jashtëm. Faza 7 duhet të masë kohën totale, memorien, cilësinë e planit dhe shkallëzueshmërinë. Në dokumentacion do të raportohen vetëm rezultate të provuara realisht.
+**Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer.
 
-**Objektivi final:** një zgjidhje e kuptueshme, me të paktën tri teknika algoritmike, një mekanizëm të arsyetuar ri-planifikimi, analiza teorike dhe eksperimente të riprodhueshme. Cilësia dhe kufijtë e sistemit do të vlerësohen me matje, jo me pretendime.
+**Vështirësitë dhe kufizimet:** Nuk janë matur ende Large/Extreme. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria e raportuar në CSV është e çastit dhe nuk provon pikun e përdorimit. Matjet janë nga një seri me pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. `Main.java` nuk është integruar ende në një program të vetëm final.
