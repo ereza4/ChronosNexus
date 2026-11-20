@@ -3,14 +3,14 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale (20.11.2026):** Fazat **1–7** kanë kaluar testimin funksional dhe regresionin në Windows me Java 25 (**233/233 teste**: 226 Java dhe 7 Python). Janë ekzekutuar eksperimente me seed `2026` për dataset-et **Small (100 planetë, 500 rrugë)** dhe **Medium (1,000 planetë, 10,000 rrugë)**, si dhe integrimi i Fazave 4–5 në `test5` dhe Small. Janë gjeneruar 10 grafikë dhe 20 grupe përmbledhëse. **Large/Extreme dhe integrimi përfundimtar në `Main.java` nuk janë ende të verifikuar.** Planet e transferimit dhe oraret e anijeve **nuk janë dërgesa fizike të realizuara**.
+> **Gjendja aktuale (20.11.2026):** Fazat **1–7** dhe integrimi i sistemit në **`Main.java`** janë testuar në Windows me Java 25: **269/269 teste të kaluara** (262 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë dataset-et **Small (100 planetë, 500 rrugë)** dhe **Medium (1,000 planetë, 10,000 rrugë)**, si dhe integrimin e resurseve dhe misioneve në `test5` dhe Small. Janë gjeneruar 10 grafikë dhe 20 grupe përmbledhëse. **Large/Extreme dhe memoria pik nuk janë verifikuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
 
 Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**, ul kostot e transportit dhe shmang mungesat e resurseve, pa bërë rillogaritje të panevojshme. Projekti fokusohet tek algoritmet, analiza e kompleksitetit dhe eksperimentet, jo tek simulimi grafik.
 
-**Rrjedha e planifikuar e sistemit:**
+**Rrjedha e implementuar e sistemit:**
 
 1. Lexohen të dhënat nga CSV dhe ndërtohet grafi.
 
@@ -143,6 +143,14 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 - `scripts/gjenero_dataset.py` gjeneron dataset-e deterministe (seed `2026`); `scripts/grafike_faza7.py` shkruan medianat CSV dhe 10 grafikë PNG.
 - `testo_faza7.bat` kaloi regresionin 1–7: **233/233 teste** në Windows, ku **16/16** janë Java të Fazës 7 dhe **7/7** Python të Fazës 7.
 - `eksperimente_faza7.bat` u ekzekutua në Windows për Small, Medium dhe integrimet e përmendura më poshtë. CSV-të e matjeve, grafikët dhe përmbledhjet janë prodhuar. Rezultatet e dokumentuara janë vetëm ato që shfaqen në logun e këtij ekzekutimi.
+
+### Integrimi i sistemit — `Main.java` (testuar)
+- `src/Main.java` është pika e përbashkët e hyrjes. Ai lexon pesë skedarët CSV të dataset-it (`planetet`, `rruget`, `resurset`, `anijet`, `infrastruktura`), ndërton grafin, ekzekuton Dijkstra, krahason Knapsack DP me Greedy, parashikon mungesat, planifikon transferimet dhe cakton anijet.
+- Për ngjarjet dinamike përdor `RiplanifikimSelektiv` të Fazës 6. Rrugët nga cache verifikohen kundrejt Dijkstra; planet e reja të resurseve dhe misioneve kontrollohen me rillogaritjen nga zero në testet e integrimit.
+- Demonstrimi përdor si standard `data/test5`, horizont 7 ditë, rezervë 2 ditë, buxhet 100 dhe një ngjarje `demo`. Pas ngjarjes, ruhet përmbledhja në `rezultate/integrim_final.csv`.
+- `tests/TestIntegrimFinal.java` kontrollon konsistencën midis fazave, ruajtjen e të dhënave origjinale, rezultatet pas ngjarjeve dhe hyrjet e pavlefshme. Në Windows me Java 25 kaluan **36/36 testet e reja**, ndërsa regresioni i Fazave 1–7 kaloi **233/233**; gjithsej **269/269**.
+- Në `test5`, gjendja fillestare ka **5 planetë, 8 rrugë, 10 regjistrime resursesh dhe 7 anije**. Knapsack DP jep **148.0 pikë** (kosto 100), parashikimi identifikon **840 njësi mungesash**, Faza 4 planifikon **575 njësi**, ndërsa Faza 5 cakton anije për **560 njësi**. Në ngjarjen demonstrative `BLLOKO_RRUGE`, plani i ri përmban **507 njësi transferimesh** dhe **257 njësi të caktuara për transport**.
+- `Main` demonstron integrimin funksional dhe nuk është benchmark; koha e një ekzekutimi demonstrues nuk përdoret për krahasime të përgjithshme performance. Algoritmet nuk janë kopjuar ose rishkruar në `Main`.
 
 ## 4. Modeli matematik dhe formulat
 ### 4.1. Grafi
@@ -533,7 +541,7 @@ ChronosNexus/
 ├── README.md
 ├── .gitignore
 ├── src/
-│   ├── Main.java                 # për integrimin e ardhshëm
+│   ├── Main.java                 # pika hyrëse e integruar
 │   ├── Faza1Main.java
 │   ├── Faza2Main.java
 │   ├── Faza3Main.java
@@ -586,7 +594,8 @@ ChronosNexus/
 │   ├── TestFaza4.java
 │   ├── TestFaza5.java
 │   ├── TestFaza6.java
-│   └── TestFaza7.java
+│   ├── TestFaza7.java
+│   └── TestIntegrimFinal.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
@@ -595,6 +604,7 @@ ChronosNexus/
 ├── testo_faza6.bat
 ├── testo_faza7.bat
 ├── eksperimente_faza7.bat
+├── testo_integrim_final.bat
 ├── scripts/
 │   ├── gjenero_dataset.py
 │   ├── grafike_faza7.py
@@ -604,11 +614,12 @@ ChronosNexus/
 │   ├── Faza5_Udhezime.md
 │   ├── Faza6_Udhezime.md
 │   ├── Faza7_Udhezime.md
+│   ├── IntegrimFinal_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` ruhet për integrimin përfundimtar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. Dosjet `data/small/` dhe `data/medium/` krijohen nga gjeneratori, ndërsa Large/Extreme vetëm sipas kërkesës.
+`Main.java` është pika hyrëse e integruar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. Dosjet `data/small/` dhe `data/medium/` krijohen nga gjeneratori, ndërsa Large/Extreme vetëm sipas kërkesës.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
@@ -624,8 +635,20 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_faza6.bat
 .\testo_faza7.bat
 .\eksperimente_faza7.bat
+.\testo_integrim_final.bat
 ```
-**Rezultatet e regresionit të raportuara në Windows me Java 25 (`testo_faza7.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`: **233/233 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
+**Rezultatet e testimit në Windows me Java 25 (`testo_integrim_final.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`: **269/269 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
+
+`testo_integrim_final.bat` ekzekuton testet ekzistuese, testet e integrimit dhe demonstrimin e `Main.java`. Për ekzekutimin manual pas kompilimit:
+
+```bat
+java -cp out Main
+java -cp out Main data\test5 7 2 100 pa
+java -cp out Main data\test5 7 2 100 blloko:5
+java -cp out Main data\test5 7 2 100 prish:1
+```
+
+Argumentet janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`; ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. Shih `docs/IntegrimFinal_Udhezime.md` për formatin e plotë. Raporti gjenerohet në `rezultate/integrim_final.csv` dhe nuk paraqet dërgesa të realizuara.
 
 Pas kompilimit të Fazës 2, kërkimet e rrugëve mund të ekzekutohen me:
 
@@ -649,13 +672,14 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | 5 | Misionet, anijet dhe caktimi Greedy | 58/58 |
 | 6 | Ngjarjet dinamike, cache-i dhe ri-planifikimi selektiv | 73/73 |
 | 7 | Testet Java/Python, dataset-et Small/Medium dhe benchmark-et | 23/23 |
-| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **233/233** |
+| Integrimi final | `Main.java`, lidhja e fazave dhe ngjarjet dinamike | 36/36 |
+| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **269/269** |
 
-Faza 7 përfshin 10 grafikë dhe 20 grupe përmbledhëse matjesh. **Punë e pambuluar nga testimi aktual:** shkallëzimi në Large/Extreme, matja e pikut të memories dhe integrimi i plotë i rrjedhës së sistemit në `Main.java`. Këto nuk raportohen si funksionalitete të përfunduara.
+Faza 7 përfshin 10 grafikë dhe 20 grupe përmbledhëse matjesh. **Punë e pambuluar nga testimi aktual:** shkallëzimi në Large/Extreme dhe matja e pikut të memories. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Rezultatet e konfirmuara:** Testet e regresionit 1–7 kaluan **233/233** në Windows me Java 25. Dataset-et Small/Medium u krijuan me seed `2026`, u kryen benchmark-e me 2 ngrohje dhe 5 përsëritje për variant, dhe u gjeneruan 10 grafikë e 20 grupe përmbledhëse. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv i ngrohtë arriti 2.474 ms kundrejt 39.417 ms nga zero pas një bllokimi (5 nga 100 kërkesa të invaliduara). Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës.
+**Rezultatet e konfirmuara:** Fazat 1–7 dhe integrimi final kaluan **269/269 teste** në Windows me Java 25 (përfshirë **36 teste të integrimit**). Dataset-et Small/Medium u krijuan me seed `2026`, u kryen benchmark-e me 2 ngrohje dhe 5 përsëritje për variant, dhe u gjeneruan 10 grafikë e 20 grupe përmbledhëse. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv i ngrohtë arriti 2.474 ms kundrejt 39.417 ms nga zero pas një bllokimi (5 nga 100 kërkesa të invaliduara). Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës. Demonstrimi i `Main.java` në `test5` kaloi nga 560 njësi me anije të caktuara në 257 pas bllokimit të një rruge.
 
 **Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer.
 
-**Vështirësitë dhe kufizimet:** Nuk janë matur ende Large/Extreme. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria e raportuar në CSV është e çastit dhe nuk provon pikun e përdorimit. Matjet janë nga një seri me pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. `Main.java` nuk është integruar ende në një program të vetëm final.
+**Vështirësitë dhe kufizimet:** Nuk janë matur ende Large/Extreme. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria e raportuar në CSV është e çastit dhe nuk provon pikun e përdorimit. Matjet janë nga një seri me pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
