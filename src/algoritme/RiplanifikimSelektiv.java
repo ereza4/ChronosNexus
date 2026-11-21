@@ -7,12 +7,14 @@ import java.util.Collections;
 import java.util.TreeSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import model.Anije;
 import model.CaktimMisioni;
 import model.Mision;
+import model.KerkeseMisioni;
 import model.NgjarjeGalaktike;
 import model.PlanTransferimi;
 import model.ResursPlanet;
@@ -38,21 +40,42 @@ public final class RiplanifikimSelektiv {
     private final CacheRrugesh cache;
     private RezultatShperndarjeje shperndarja;
     private RezultatMisioneve misionet;
+    private List<KerkeseMisioni> kerkesatJashtme;
 
     public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
             int horizontDite, int diteRezerve) {
+        this(grafFillestar, anijetFillestare, horizontDite, diteRezerve, List.of());
+    }
+
+    public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
+            int horizontDite, int diteRezerve, List<KerkeseMisioni> kerkesat) {
         Objects.requireNonNull(grafFillestar, "Grafi mungon");
         Objects.requireNonNull(anijetFillestare, "Flota mungon");
         if (horizontDite <= 0 || diteRezerve < 0)
             throw new IllegalArgumentException("Horizonti ose rezerva e pavlefshme");
         this.graf = kopjo(grafFillestar, null, null);
         this.anijet = List.copyOf(anijetFillestare);
+        this.kerkesatJashtme = List.copyOf(kerkesat);
         this.horizontDite = horizontDite;
         this.diteRezerve = diteRezerve;
         this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
         this.misionet = PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
-                this.anijet, horizontDite);
+                this.anijet, horizontDite, kerkesatJashtme);
         this.cache = new CacheRrugesh(this.graf);
+    }
+
+    /** Mision urgjent i ri: riplanifikon misionet dhe anijet, jo parashikimet/rruget. */
+    public RezultatMisioneve shtoMisionUrgjent(KerkeseMisioni kerkesa) {
+        Objects.requireNonNull(kerkesa);
+        if (kerkesatJashtme.stream().anyMatch(k -> k.id() == kerkesa.id()))
+            throw new IllegalArgumentException("ID e misionit urgjent ekziston");
+        List<KerkeseMisioni> teReja = new ArrayList<>(kerkesatJashtme);
+        teReja.add(kerkesa);
+        RezultatMisioneve rezultat = PlanifikimMisioneve.mePrioritet(
+                graf, shperndarja, anijet, horizontDite, teReja);
+        kerkesatJashtme = List.copyOf(teReja);
+        misionet = rezultat;
+        return rezultat;
     }
 
     public Graf gjendjaGrafit() { return kopjo(graf, null, null); }
@@ -134,7 +157,8 @@ public final class RiplanifikimSelektiv {
                 ? ShperndarjeGreedy.meUrgjence(grafIRi, horizontDite, diteRezerve)
                 : shperndarja;
         RezultatMisioneve misioneRe = rifreskoMisione
-                ? PlanifikimMisioneve.mePrioritet(grafIRi, shperndarjaRe, flotaRe, horizontDite)
+                ? PlanifikimMisioneve.mePrioritet(grafIRi, shperndarjaRe, flotaRe,
+                        horizontDite, kerkesatJashtme)
                 : misionet;
         Set<Integer> ndryshuar = rifreskoMisione ? ndryshimetMes(misionet, misioneRe) : Set.of();
         long para = shperndarja.sasiaPlanifikuar();

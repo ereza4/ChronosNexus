@@ -2,6 +2,7 @@ import algoritme.KnapsackDP;
 import algoritme.KnapsackGreedy;
 import algoritme.KostoRruges;
 import algoritme.LexuesAnijesh;
+import algoritme.LexuesKerkesashMisioni;
 import algoritme.LexuesInfrastrukture;
 import algoritme.ParashikimResursesh;
 import algoritme.RezultatKnapsack;
@@ -85,8 +86,11 @@ public final class Main {
 
         // Konstruktorit i takon lidhja e Fazes 4 me Fazen 5. Keshtu nuk i
         // llogarisim dy here te njejtat plane gjate integrimit.
+        Path csvMisione = dosja.resolve("kerkesat_misioneve.csv");
+        var kerkesatJashtme = Files.exists(csvMisione)
+                ? LexuesKerkesashMisioni.lexo(csvMisione, graf) : List.<model.KerkeseMisioni>of();
         RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(
-                graf, anijet, horizontDite, diteRezerve);
+                graf, anijet, horizontDite, diteRezerve, kerkesatJashtme);
         RezultatShperndarjeje shperndarja = kontrollues.shperndarja();
         RezultatMisioneve misionet = kontrollues.misionet();
         RezultatCivilizimi scoreFillestar = VleresimCivilizimi.llogarit(

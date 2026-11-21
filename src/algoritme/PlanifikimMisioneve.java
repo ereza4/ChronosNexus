@@ -1,6 +1,8 @@
 package algoritme;
 
 import graf.Graf;
+import graf.Dijkstra;
+import graf.RezultatRruge;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -11,6 +13,7 @@ import java.util.Objects;
 import model.Anije;
 import model.CaktimMisioni;
 import model.Mision;
+import model.KerkeseMisioni;
 import model.ParashikimResursi;
 import model.PlanTransferimi;
 import model.Rruge;
@@ -46,22 +49,32 @@ public final class PlanifikimMisioneve {
 
     public static RezultatMisioneve sipasRadhes(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, false);
+        return planifiko(graf, plani, anijet, horizontDite, false, List.of());
     }
 
     public static RezultatMisioneve mePrioritet(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, true);
+        return planifiko(graf, plani, anijet, horizontDite, true, List.of());
+    }
+
+    /** Bashkon kerkesat nga CSV me transferimet ekzistuese pa dyfishuar rezervimet. */
+    public static RezultatMisioneve mePrioritet(Graf graf, RezultatShperndarjeje plani,
+            List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat) {
+        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat);
     }
 
     private static RezultatMisioneve planifiko(Graf graf, RezultatShperndarjeje plani,
-            List<Anije> anijet, int horizontDite, boolean mePrioritet) {
+            List<Anije> anijet, int horizontDite, boolean mePrioritet,
+            List<KerkeseMisioni> kerkesat) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(plani, "Plani i Fazes 4 nuk mund te jete null");
         Objects.requireNonNull(anijet, "Anijet nuk mund te jene null");
         if (horizontDite <= 0) throw new IllegalArgumentException("Horizonti duhet te jete pozitiv");
 
-        List<Mision> misionet = krijoMisionet(graf, plani, horizontDite);
+        Objects.requireNonNull(kerkesat, "Kerkesat nuk mund te jene null");
+        List<Mision> misionet = new ArrayList<>(krijoMisionet(graf, plani, horizontDite));
+        Map<Integer, String> refuzime = new LinkedHashMap<>();
+        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime);
         Map<Integer, GjendjeAnije> gjendjet = new LinkedHashMap<>();
         for (Anije a : anijet) {
             if (a == null || graf.gjejPlanet(a.planetiAktual()) == null
@@ -76,19 +89,28 @@ public final class PlanifikimMisioneve {
                     .thenComparingDouble(Mision::afatiOre)
                     .thenComparingInt(Mision::id));
         }
-        Map<Integer, String> shtyra = new LinkedHashMap<>();
+        Map<Integer, String> shtyra = new LinkedHashMap<>(refuzime);
         List<CaktimMisioni> caktimet = new ArrayList<>();
         Map<Integer, Rruge> rruget = new HashMap<>();
         for (Rruge r : graf.rruget()) rruget.put(r.id(), r);
 
         for (Mision m : rendi) {
+            if (shtyra.containsKey(m.id())) continue;
             PlanTransferimi t = m.transferimi();
             double karburant = 0;
             double koheBaze = 0;
             for (int id : t.idRrugeve()) {
                 Rruge r = rruget.get(id);
+                if (r == null || !r.disponueshme()) {
+                    karburant = Double.POSITIVE_INFINITY;
+                    break;
+                }
                 karburant += r.karburanti();
                 koheBaze += r.koha();
+            }
+            if (!Double.isFinite(karburant)) {
+                shtyra.put(m.id(), "Rruga e bllokuar ose e pavlefshme");
+                continue;
             }
             Kandidat meIMiri = null;
             for (GjendjeAnije g : gjendjet.values()) {
@@ -126,6 +148,68 @@ public final class PlanifikimMisioneve {
      * jo vetem ne castin e misionit te ri. Daljet nga magazina nuk zbriten:
      * kjo mund te refuzoje nje mision te mundshem, por nuk krijon mbushje te tepert.
      */
+
+    /** ID-te e jashtme marrin hapesire te vecante, per te mos ndryshuar ID-te e Fazes 4. */
+    private static void shtoMisionetJashtme(Graf graf, RezultatShperndarjeje plani,
+            List<KerkeseMisioni> kerkesat, List<Mision> misionet,
+            Map<Integer, String> shtyra) {
+        Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
+        Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
+        Map<Integer, Rruge> sipasId = new HashMap<>();
+        for (Rruge r : graf.rruget()) sipasId.put(r.id(), r);
+        java.util.Set<Integer> idTe = new java.util.HashSet<>();
+        for (KerkeseMisioni k : kerkesat) {
+            if (k == null || !idTe.add(k.id()) || graf.gjejPlanet(k.nga()) == null
+                    || graf.gjejPlanet(k.te()) == null
+                    || graf.gjejResurs(k.nga(), k.lloji()) == null
+                    || graf.gjejResurs(k.te(), k.lloji()) == null)
+                throw new IllegalArgumentException("Kerkese e perseritur ose e panjohur");
+            int id;
+            try { id = Math.addExact(1_000_000, k.id()); }
+            catch (ArithmeticException e) { throw new IllegalArgumentException("ID jashte intervalit", e); }
+            if (id <= misionet.size() || id <= 0)
+                throw new IllegalArgumentException("Perplasje ID-je");
+            RezultatRruge gjetur = Dijkstra.gjejRrugen(graf, k.nga(), k.te(),
+                    KostoRruges.Profili.FURNIZIM);
+            // Nje mision i parealizueshem ruhet si i shtyre, jo zhduket.
+            if (!gjetur.uGjet()) {
+                // Plan sintetik vetem per raportim: pa skaje, por me dy nyje.
+                // Nuk i dergohet planifikuesit pasi eshte shenuar si i shtyre.
+                PlanTransferimi bosh = new PlanTransferimi(k.nga(), k.te(), k.lloji(),
+                        k.sasia(), List.of(k.nga(), k.te()), List.of(0),
+                        0, 0, 0);
+                misionet.add(new Mision(id, bosh, k.rendesia(), k.afatiOre(), false));
+                shtyra.put(id, "Nuk ekziston rruge aktive");
+                continue;
+            }
+            PlanTransferimi transfer = new PlanTransferimi(k.nga(), k.te(), k.lloji(),
+                    k.sasia(), gjetur.planetet(), gjetur.idRrugeve(),
+                    gjetur.kosto(), gjetur.koha(), gjetur.besueshmeria());
+            Mision m = new Mision(id, transfer, k.rendesia(), k.afatiOre(), false);
+            misionet.add(m);
+            String celes = k.nga() + ":" + k.lloji();
+            long rezervuar = stok.getOrDefault(celes, 0L);
+            long stoku = graf.gjejResurs(k.nga(), k.lloji()).stoku();
+            if (k.sasia() > stoku - rezervuar) {
+                shtyra.put(id, "Stok i pamjaftueshem pas rezervimeve te Fazes 4");
+                continue;
+            }
+            boolean kaKapacitet = true;
+            for (int skaj : transfer.idRrugeve()) {
+                long zene = rruge.getOrDefault(skaj, 0L);
+                if (k.sasia() > sipasId.get(skaj).kapaciteti() - zene)
+                    kaKapacitet = false;
+            }
+            if (!kaKapacitet) {
+                shtyra.put(id, "Kapacitet i pamjaftueshem pas rezervimeve te Fazes 4");
+                continue;
+            }
+            stok.merge(celes, k.sasia(), Math::addExact);
+            for (int skaj : transfer.idRrugeve())
+                rruge.merge(skaj, k.sasia(), Math::addExact);
+        }
+    }
+
     private static boolean kaVendNeMagazine(Graf graf, List<CaktimMisioni> caktimet,
             Mision mision, double oraRe) {
         PlanTransferimi t = mision.transferimi();

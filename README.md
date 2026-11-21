@@ -125,6 +125,16 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 
 **Kufizimet:** nuk modelohen udhëtimi bosh për të marrë ngarkesë, ndarja e një misioni mes disa anijeve, furnizimi i ndërmjetëm me karburant ose kërkimi i rrugëve alternative për çdo anije. Kontrolli i magazinës është konservativ. Statusi `CAKTUAR` nënkupton **orar të propozuar**, jo transport të realizuar.
 
+### Shtesa — Misionet e jashtme dhe urgjente nga CSV (testuar)
+- `LexuesKerkesashMisioni` importon kërkesa nga `kerkesat_misioneve.csv` me gjashtë kolona dhe kontrollon ID-të, planetët, llojin e resursit, sasinë dhe afatin. `KerkeseMisioni` ruan kërkesën si të dhënë të pavarur nga transferimet e Fazës 4.
+- Për çdo kërkesë, kontrollohet **stoku ekzistues në planetin e nisjes**, pasi zbriten rezervimet e Fazës 4 dhe rezervimet e kërkesave të mëparshme. Kontrollohen edhe kapacitetet e rrugëve. Kërkesat pa stok ose rrugë të realizueshme shtyhen; nuk krijohen resurse imagjinare.
+- Kërkesat e jashtme shndërrohen në misione me ID `1_000_000 + id` dhe bashkohen me misionet e Fazës 4 në **të njëjtën planifikim Greedy të anijeve**. Ato konkurrojnë për pozicionin, kohën, karburantin dhe kapacitetin e njëjtë të flotës. Rëndësia fillestare merret nga `rendesiaStrategjike` e planetit pritës, sepse CSV-ja nuk përmban kolonë prioriteti.
+- `Main.java` lexon CSV-në nëse ajo ndodhet në dosjen e dataset-it; mungesa e saj ruan sjelljen e mëparshme për `data/test5`.
+- `RiplanifikimSelektiv.shtoMisionUrgjent(KerkeseMisioni)` pranon mision të ri gjatë ekzekutimit dhe rillogarit caktimet Greedy të flotës, pa ribërë Fazën 4 ose invalidimin e cache-it të rrugëve vetëm për këtë shtim. Kjo **nuk nënkupton ri-planifikim selektiv të çdo caktimi individual**.
+- **Rezultati i konfirmuar në Windows:** `testo_misionet_jashtme.bat` kaloi **14/14 teste të reja** dhe **208/208 teste regresioni** të Fazave 5–6, integrimit final dhe `CivilizationScore`: **222/222 teste të ekzekutuara**. Totali i pritshëm i paketës së testeve të projektit është **324** (310 të mëparshme + 14 të reja); të gjitha 324 nuk janë riekzekutuar bashkë në këtë skript.
+
+**Semantika dhe kufizimet:** Rezervimet e jashtme janë konservative dhe mund të mbeten të zëna në plan kur një mision shtyhet për mungesë anijeje. Një itinerar shënues për kërkesën pa rrugë shërben vetëm për raportim, jo si rrugë e ekzekutueshme. Nuk ka ende CSV të përgjithshme të ngjarjeve me kohë, simulim të përfundimit/dështimit fizik të misioneve ose benchmark të plotë të 5,000 misioneve në Large. `CAKTUAR` nuk do të thotë `PERFUNDUAR`. Dokumentacioni shtesë gjendet te `docs/MisionetJashtme_Udhezime.md`.
+
 ### Faza 6 — Ngjarjet dinamike dhe ri-planifikimi selektiv (implementuar)
 - `NgjarjeGalaktike` përfaqëson bllokimin, hapjen, ndryshimin ose shtimin e rrugës, prishjen e anijes dhe ndryshimin e prodhimit të resursit. Ngjarjet aplikohen mbi një **kopje** të gjendjes; grafi dhe flota origjinale nuk ndryshohen.
 
@@ -221,7 +231,16 @@ OperatingCost(a,m)=T(a,m)\cdot costPerHour(a)
 $$
 Karburanti i kërkuar është **shuma e karburantit të skajeve** dhe nuk ndryshon me shpejtësinë në këtë model. Besueshmëria e raportuar është produkti i besueshmërisë së rrugës me atë të anijes, duke supozuar pavarësi. Anija duhet të ndodhet në origjinën e misionit kur është e lirë; pas një caktimi, pozicioni dhe karburanti përditësohen vetëm në gjendjen e brendshme të planifikuesit.
 
-### 4.6. `CivilizationScore` — cilësia e planit (**implementuar**)
+### 4.6. Rezervimi dhe planifikimi i misioneve të jashtme — **implementuar**
+Për secilin resurs dhe planet burimor, kërkesa e jashtme pranohet për planifikim vetëm nëse:
+
+\[
+q_{k} \le S_{\text{real}}(p,r)-R_{\text{Faza4}}(p,r)-R_{\text{jashtme}}(p,r)
+\]
+
+Ku `q_k` është sasia e kërkesës, `S_real` stoku i regjistruar dhe `R` rezervimet e planit. Po ashtu kontrollohet kapaciteti i mbetur i çdo skaji të itinerarit. Kërkesat e rezervuara dërgohen te planifikuesi Greedy ekzistues, i cili merr vendimet për anije dhe afatet; rezervimi nuk përbën kryerje fizike. Ky proces është heuristik dhe varet nga rendi i kërkesave.
+
+### 4.7. `CivilizationScore` — cilësia e planit (**implementuar**)
 Funksioni `VleresimCivilizimi` vlerëson **planin e propozuar**, jo përfundimin real të dërgesave. Rezultati është tregues krahasues i përkufizuar për këtë projekt; **nuk është formulë zyrtare e profesorit** dhe nuk garanton optimum global:
 
 $$
@@ -323,6 +342,19 @@ per cdo mision:
 ```
 **Argument për realizueshmërinë lokale:** çdo caktim bëhet vetëm pas kontrolleve për pozicionin, ngarkesën, karburantin, afatin, magazinën dhe mospërplasjen e orareve. Gjendja e simuluar e anijes përditësohet pas çdo caktimi, kështu që caktimet pasuese respektojnë misionet e mëparshme. **Kjo nuk provon optimalitet global dhe nuk nënkupton dërgesë fizike.**
 
+### Kërkesat e jashtme — rezervimi pa dyfishim (**implementuar**)
+```text
+lexo kerkesat_misioneve.csv dhe valido secilën kërkesë
+ruaj rezervimet e Fazës 4 për stokun dhe skajet
+për çdo kërkesë të jashtme, sipas rendit të hyrjes:
+    nëse nuk ka stok të lirë ose itinerar: shty kërkesën
+    përndryshe nëse kapaciteti i rrugës nuk mjafton: shty kërkesën
+    përndryshe: rezervo stokun dhe skajet; krijo mision të jashtëm
+bashko misionet e jashtme me misionet e Fazës 4
+ekzekuto Greedy ekzistues për caktimin e anijeve
+```
+Korrektësia e rezervimeve mbështetet te invariantet: sasia totale e rezervuar nga i njëjti stok nuk e tejkalon stokun e regjistruar dhe skajet nuk marrin rezervime mbi kapacitetin; kjo **nuk** garanton një renditje optimale të misioneve.
+
 ### `CivilizationScore` — vlerësimi i planit (**implementuar**)
 
 ```text
@@ -396,7 +428,11 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | Cache i Fazës 6: `hit` / `miss` | Mesatarisht `O(1)` / `O((V+E) log(V+E))` + indeksimi i rrugës | `O(C+L_c)` për cache/indeks, plus rezultatet | **Implementuar** |
 | Invalidimi selektiv / global | Mesatarisht `O(k+L_k)` / konservativisht `O(C+L_c)` | Nuk shton hapësirë asimptotike mbi cache-in | **Implementuar** |
 | Ri-planifikimi i Fazës 6 | Kopja `O(V+E+P)`, invalidimi dhe kostoja e plotë e Fazës 4/5 kur thirren | Kopja `O(V+E+P)` + struktura e fazave | **Implementuar** |
+| Leximi i `K` kërkesave të jashtme nga CSV | `O(K)` me kërkime mesatare në harta hash | `O(K)` për kërkesat dhe ID-të | **Implementuar** |
+| Rezervimi i misioneve të jashtme | Deri `O(K(V+E)log(V+E) + K(E+P))` si kufi konservativ për Dijkstra dhe kontrollin e rezervimeve; plus planifikimi Greedy i misioneve | `O(K+V+E+P)` pa numëruar rrugët e ruajtura dhe strukturat e Greedy | **Implementuar; matje Large ende mungojnë** |
 | `CivilizationScore` (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | **Implementuar** |
+
+`K` në rreshtin e rezervimeve të jashtme nënkupton numrin e kërkesave CSV; kompleksiteti është një kufi i sipërm konservativ dhe nuk përfshin në mënyrë të fshehur koston e Greedy të anijeve. Në rreshtin për Fazën 4, `K` nënkupton kërkimet Dijkstra, siç përkufizohet më poshtë.
 
 `C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për Fazën 4); `R`: shuma e skajeve të rrugëve të planeve (për Fazën 5); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore`, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në Fazën 5 mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
@@ -417,11 +453,21 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 
 - `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
 
+- Kërkesat e jashtme kërkojnë stok ekzistues dhe rezervohen në mënyrë konservative; nuk ka rifreskim dinamik të rezervimeve pas shtyrjes, ose kolonë eksplicite prioriteti në CSV. Misionet urgjente të shtuara përmes API-së rishqyrtojnë flotën e përbashkët, pa rivlerësuar Fazën 4.
+
 - `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
 
 - Versioni aktual ka caktim paraprak të anijeve dhe **ri-planifikim pas ngjarjeve në Fazën 6**, por **jo ekzekutim fizik të transferimeve ose simulim të plotë të civilizimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
 
 ## 9. Formati i të dhënave (aktual)
+**`data/small/kerkesat_misioneve.csv`** (edhe në dataset-et e tjera sintetike ku është gjeneruar)
+
+```csv
+id,nga,te,lloji,sasia,afatiOre
+```
+
+`id` identifikon kërkesën; `nga` dhe `te` janë ID planetësh; `lloji` është resursi, `sasia` është sasia që kërkohet të transportohet, ndërsa `afatiOre` është afati në orë. Nuk ka kolonë të veçantë për prioritetin ose aftësitë speciale të anijes. `LexuesKerkesashMisioni` përdor validimet dhe rëndësinë strategjike të destinacionit si rëndësi fillestare.
+
 **`data/test5/planetet.csv`**
 
 ```csv
@@ -450,7 +496,7 @@ Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesInfrastruk
 id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpejtesia,eLireNgaOra,besueshmeria,kostoPerOre,resursetLejuara
 ```
 
-Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe rezultatet shkruhen në CSV. Ngjarjet e Fazës 6 krijohen në kodin e demonstrimit; **nuk ka CSV hyrëse të pavarur për ngjarjet**.
+Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet e Fazës 6 krijohen në kodin e demonstrimit; **nuk ka CSV hyrëse të pavarur për ngjarjet**.
 
 ## 10. Dataset-et dhe riprodhueshmëria
 | Dataset-i | Planetë | Rrugë | Kërkesa sintetike misioni | Anije | Projekte | Statusi |
@@ -461,7 +507,7 @@ Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `
 | Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur për Dijkstra, cache dhe Java heap**; jo integrim i plotë |
 | Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | Opsional; **nuk është ekzekutuar në këtë seri** |
 
-Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike**, të cilat **nuk lexohen drejtpërdrejt nga Faza 5**. Integrimi i Fazave 4–5 matet në `data/test5` dhe `data/small`, jo në `data/medium` (kufiri i implementimit: deri në 200 planetë).
+Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesKerkesashMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi i Fazave 4–5 matet në `data/test5` dhe `data/small`, jo në `data/medium` (kufiri i implementimit: deri në 200 planetë).
 
 Komandat për gjenerimin opsional të dataset-eve të tjera:
 
@@ -470,7 +516,7 @@ python scripts\gjenero_dataset.py large --seed 2026
 python scripts\gjenero_dataset.py extreme --seed 2026
 ```
 
-Dataset-i **Large** është gjeneruar dhe testuar në Windows me seed `2026` për 40 kërkesa rrugësh; **Extreme** mbetet i paekzekutuar. Gjenerimi i kërkesave sintetike të misioneve nuk nënkupton që ato importohen ose përmbushen nga Faza 5.
+Dataset-i **Large** është gjeneruar dhe testuar në Windows me seed `2026` për 40 kërkesa rrugësh; **Extreme** mbetet i paekzekutuar. Gjenerimi i kërkesave sintetike nuk nënkupton se ato janë përmbushur: leximi dhe planifikimi janë implementuar, por ekzekutimi fizik dhe matjet e plota në Large/Extreme mungojnë.
 
 ## 11. Eksperimentet
 ### 11.1. Rezultate funksionale që janë verifikuar
@@ -674,6 +720,7 @@ ChronosNexus/
 │   │   ├── PlanTransferimi.java
 │   │   ├── Anije.java
 │   │   ├── Mision.java
+│   │   ├── KerkeseMisioni.java
 │   │   ├── CaktimMisioni.java
 │   │   └── NgjarjeGalaktike.java
 │   ├── graf/
@@ -691,6 +738,7 @@ ChronosNexus/
 │       ├── ShperndarjeGreedy.java
 │       ├── RezultatShperndarjeje.java
 │       ├── LexuesAnijesh.java
+│       ├── LexuesKerkesashMisioni.java
 │       ├── PlanifikimMisioneve.java
 │       ├── RezultatMisioneve.java
 │       ├── VleresimCivilizimi.java
@@ -714,7 +762,8 @@ ChronosNexus/
 │   ├── TestFaza6.java
 │   ├── TestFaza7.java
 │   ├── TestIntegrimFinal.java
-│   └── TestCivilizationScore.java
+│   ├── TestCivilizationScore.java
+│   └── TestMisioneJashtme.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
@@ -726,6 +775,7 @@ ChronosNexus/
 ├── eksperimente_large.bat
 ├── testo_integrim_final.bat
 ├── testo_civilization_score.bat
+├── testo_misionet_jashtme.bat
 ├── scripts/
 │   ├── gjenero_dataset.py
 │   ├── grafike_faza7.py
@@ -739,6 +789,7 @@ ChronosNexus/
 │   ├── IntegrimFinal_Udhezime.md
 │   ├── Large_Memorie_Udhezime.md
 │   ├── CivilizationScore_Udhezime.md
+│   ├── MisionetJashtme_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
@@ -762,8 +813,11 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\eksperimente_large.bat
 .\testo_integrim_final.bat
 .\testo_civilization_score.bat
+.\testo_misionet_jashtme.bat
 ```
-**Rezultatet e testimit në Windows me Java 25 (`testo_civilization_score.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`, `CivilizationScore` `41/41`: **310/310 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
+**Rezultatet e paketës së mëparshme në Windows me Java 25 (`testo_civilization_score.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`, `CivilizationScore` `41/41`: **310/310 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
+
+**Testimi i shtesës së misioneve të jashtme në Windows (`testo_misionet_jashtme.bat`):** **14/14 teste të reja**, plus **58/58** për Fazën 5, **73/73** për Fazën 6, **36/36** për integrimin dhe **41/41** për `CivilizationScore`, pra **222/222 të ekzekutuara**. Historikisht ishin **310/310** teste; tani totali i pritshëm është **324**, por skripti i shtesës nuk i ekzekuton testet e Fazave 1–4 dhe Fazës 7. Ky dallim duhet ruajtur në interpretimin e raportit.
 
 `testo_integrim_final.bat` ekzekuton testet e mëparshme, testet e integrimit dhe demonstrimin e `Main.java`. `testo_civilization_score.bat` ekzekuton të njëjtat teste, më pas **41 testet shtesë** të pikëzimit; `Main.java` raporton `CivilizationScore` para dhe pas ngjarjes dhe shton statistikat e planit në `rezultate/integrim_final.csv`. Për ekzekutimin manual pas kompilimit:
 
@@ -800,7 +854,8 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | 7 | Testet Java/Python; benchmark-et Small, Medium dhe Large (rrugë/cache/memorie) | 23/23 |
 | Integrimi final | `Main.java`, lidhja e fazave dhe ngjarjet dinamike | 36/36 |
 | `CivilizationScore` | Pikëzimi i planit, statistikat dhe validimi i rezultateve | 41/41 |
-| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **310/310** |
+| Misionet e jashtme | Leximi CSV, rezervimet, integrimi me Greedy dhe misionet urgjente | 14/14 |
+| **Gjithsej i pritshëm** | **310 teste historike + 14 të reja; jo të gjitha të riekzekutuara së bashku** | **324** |
 
 Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse; Large ka dy grafikë dhe një raport të veçantë të memories. **Punë e pambuluar nga testimi aktual:** dataset-i Extreme, integrimi i plotë i resurseve/anijeve në Large dhe matja e maksimumit absolut/RSS të procesit. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
@@ -809,4 +864,6 @@ Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse;
 
 **Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer. `CivilizationScore` është vlerësim i planit me pesha të përcaktuara në projekt; nuk është rezultat empirik i një simulimi ose pikëzim zyrtar i profesorit.
 
-**Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
+**Shtesa e misioneve të jashtme:** leximi i CSV-së, rezervimet pa dyfishim dhe integrimi me Greedy janë testuar në Windows: **14/14 teste të reja** dhe **222/222 në ekzekutimin e skriptit përkatës me regresion**. Kjo shtesë nuk është matur ende në ngarkesën e plotë Large ose Extreme dhe nuk simulon përfundimin fizik të misioneve.
+
+**Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike lexohet nga shtesa e misioneve të jashtme dhe integrohet me planifikuesin ekzistues. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; futja e misioneve urgjente ekziston përmes API-së së re, por jo përmes një mekanizmi të përgjithshëm të ngjarjeve me kohë. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
