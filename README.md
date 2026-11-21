@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale (21.11.2026):** Fazat **1–7** dhe integrimi i sistemit në **`Main.java`** janë testuar në Windows me Java 25: **269/269 teste të kaluara** (262 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë **Small (100 planetë, 500 rrugë)**, **Medium (1,000 planetë, 10,000 rrugë)** dhe, për Dijkstra/cache, **Large (10,000 planetë, 100,000 rrugë)**. Në Large u matën kohët, nyjet e eksploruara dhe memoria Java heap me kampionim. Eksperimentet standarde Small/Medium kanë prodhuar 10 grafikë dhe 20 grupe medianash; Large ka dy grafikë dhe përmbledhje të veçantë. **Extreme nuk është ekzekutuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht.
+> **Gjendja aktuale:** Fazat **1–7**, integrimi në **`Main.java`** dhe komponenti **`CivilizationScore`** janë testuar në Windows me Java 25: **310/310 teste të kaluara** (303 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë **Small (100 planetë, 500 rrugë)**, **Medium (1,000 planetë, 10,000 rrugë)** dhe, për Dijkstra/cache, **Large (10,000 planetë, 100,000 rrugë)**. Në Large u matën kohët, nyjet e eksploruara dhe memoria Java heap me kampionim. Eksperimentet standarde Small/Medium kanë prodhuar 10 grafikë dhe 20 grupe medianash; Large ka dy grafikë dhe përmbledhje të veçantë. **Extreme nuk është ekzekutuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht. `CivilizationScore` është tregues i **cilësisë së planit**, jo rezultat i dërgesave të përfunduara.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -26,7 +26,9 @@ Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**,
 
 7. Pas ngjarjeve, **cache-i i Fazës 6** invalidon në mënyrë selektive rrugët kur është matematikisht e sigurt; Fazat 4–5 rillogariten plotësisht vetëm kur preken varësitë e tyre të përbashkëta.
 
-8. Rezultatet ruhen në CSV; Python gjeneron dataset-e të riprodhueshme, përmbledh medianat dhe krijon grafikë krahasues (Faza 7).
+8. `VleresimCivilizimi` raporton një `CivilizationScore` të normalizuar në shkallën 0–100 për cilësinë e planit, duke dalluar treguesit e planifikuar nga rezultatet faktike.
+
+9. Rezultatet ruhen në CSV; Python gjeneron dataset-e të riprodhueshme, përmbledh medianat dhe krijon grafikë krahasues (Faza 7).
 
 Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe Knapsack zgjidhin saktë nënprobleme të përcaktuara; greedy jep zgjidhje heuristike.
 
@@ -39,6 +41,7 @@ Sistemi **nuk premton optimum global** të të gjithë civilizimit. Dijkstra dhe
 | Planifikimi i misioneve | Greedy me prioritet/afat dhe kontrolle realizueshmërie | Greedy sipas radhës së planeve të Fazës 4 | **Implementuar (58/58 teste të Fazës 5)** |
 | Infrastruktura | Knapsack 0/1 me programim dinamik | Greedy sipas raportit vlerë/kosto | **Implementuar (22/22 teste)** |
 | Ngjarjet | Cache rrugësh me indeks varësish; invalidim selektiv/global dhe rishikim i Fazave 4–5 | Kërkime Dijkstra nga zero dhe rillogaritje e plotë e fazave të prekura | **Implementuar (73/73 teste të Fazës 6)** |
+| Vlerësimi i planit | `CivilizationScore` me tregues të normalizuar dhe penalitete | Krahasimi para/pas ngjarjes | **Implementuar (41/41 teste)** |
 
 Tri teknikat kryesore janë **algoritmet në graf**, **programimi dinamik** dhe **greedy**. Komponenti dallues i implementimit është **politika e invalidimit të cache-it sipas llojit të ngjarjes dhe varësive të rrugëve**, e koordinuar me rillogaritjen e planeve të resurseve dhe misioneve. Cache-i dhe invalidimi selektiv janë teknika të njohura; në këtë projekt ato përshtaten me kufizimet e grafit dinamik dhe të planifikimit.
 
@@ -152,6 +155,13 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 - Në `test5`, gjendja fillestare ka **5 planetë, 8 rrugë, 10 regjistrime resursesh dhe 7 anije**. Knapsack DP jep **148.0 pikë** (kosto 100), parashikimi identifikon **840 njësi mungesash**, Faza 4 planifikon **575 njësi**, ndërsa Faza 5 cakton anije për **560 njësi**. Në ngjarjen demonstrative `BLLOKO_RRUGE`, plani i ri përmban **507 njësi transferimesh** dhe **257 njësi të caktuara për transport**.
 - `Main` demonstron integrimin funksional dhe nuk është benchmark; koha e një ekzekutimi demonstrues nuk përdoret për krahasime të përgjithshme performance. Algoritmet nuk janë kopjuar ose rishkruar në `Main`.
 
+### Vlerësimi i planit — `CivilizationScore` (testuar)
+- `VleresimCivilizimi` llogarit një **tregues të cilësisë së planit** në `[0,100]` nga mbulimi i mungesave, mbulimi i nevojave të peshuara me popullsinë, potenciali i investimeve, realizueshmëria e misioneve dhe penalitetet e riskut, kostos e karburantit.
+- `RezultatCivilizimi` ruan mungesat e parashikuara, sasitë e planifikuara, sasitë me anije të caktuara, mungesat që mbeten pas caktimeve, numrin e misioneve të caktuara/shtyra, distancën, karburantin, koston dhe riskun **e planifikuar**. Transferimet pa anije nuk njihen si mbulim i realizueshëm i mungesave.
+- Pikëzimi integrohet në `Main.java` dhe në `rezultate/integrim_final.csv` **para dhe pas ngjarjes**. Formula dhe supozimet shpjegohen në seksionin 4.6 dhe në `docs/CivilizationScore_Udhezime.md`.
+- **Rezultati i konfirmuar në Windows me Java 25:** `testo_civilization_score.bat` kaloi **310/310 teste** (269 teste ekzistuese + **41/41** teste të këtij komponenti). Në `test5`, rezultati ishte **69.02/100** fillimisht dhe **40.76/100** pas ngjarjes demonstrative të bllokimit të rrugës.
+- Nuk simulohet përfundimi fizik i misioneve apo ndërtimi i infrastrukturës. Shkenca dhe zgjerimi territorial janë **të pamatshme** në modelin aktual; nuk raportohen si arritje.
+
 ## 4. Modeli matematik dhe formulat
 ### 4.1. Grafi
 $$
@@ -211,8 +221,28 @@ OperatingCost(a,m)=T(a,m)\cdot costPerHour(a)
 $$
 Karburanti i kërkuar është **shuma e karburantit të skajeve** dhe nuk ndryshon me shpejtësinë në këtë model. Besueshmëria e raportuar është produkti i besueshmërisë së rrugës me atë të anijes, duke supozuar pavarësi. Anija duhet të ndodhet në origjinën e misionit kur është e lirë; pas një caktimi, pozicioni dhe karburanti përditësohen vetëm në gjendjen e brendshme të planifikuesit.
 
-### 4.6. Piketimi global i civilizimit — **i paimplementuar**
-Eksperimentet raportojnë veçmas koston dhe kohën e rrugëve, sasitë e planifikuara, caktimet e anijeve dhe vlerën e projekteve infrastrukturore. Nuk është përkufizuar apo implementuar një funksion unik pikëzimi i civilizimit; për këtë arsye **nuk pretendohet optimizim global** dhe nuk raportohet një rezultat i tillë në benchmark-e.
+### 4.6. `CivilizationScore` — cilësia e planit (**implementuar**)
+Funksioni `VleresimCivilizimi` vlerëson **planin e propozuar**, jo përfundimin real të dërgesave. Rezultati është tregues krahasues i përkufizuar për këtë projekt; **nuk është formulë zyrtare e profesorit** dhe nuk garanton optimum global:
+
+$$
+\operatorname{CivilizationPlanScore}=100\cdot\operatorname{clip}_{[0,1]}\left(
+0.25P+0.30R+0.15I+0.20M+0.05S+0.05X
+-0.04Risk-0.03K-0.03F\right)
+$$
+
+Ku të gjithë komponentët janë normalizuar në `[0,1]`:
+
+- **`P`** — mbulimi i nevojave të parashikuara, i ponderuar sipas popullsisë së planetëve me të dhëna resursesh; **nuk është normë faktike mbijetese**. Për çdo planet mbulimi është `1` nëse s'ka mungesë, përndryshe raporti i mungesës së mbuluar nga misione me anije ndaj mungesës së parashikuar, i kufizuar në `1`.
+- **`R`** — siguria e resurseve sipas planit: `min(mungesa, sasia me anije të caktuar)` e përmbledhur sipas planetit/llojit të resursit, pjesëtuar me mungesën totale. Nëse ka të dhëna dhe s'ka mungesa, `R=1`; pa të dhëna, `R=0`.
+- **`I`** — potenciali i investimeve: raporti i vlerës së projekteve të zgjedhura nga Knapsack ndaj vlerës së të gjithë kandidatëve; **nuk mat rritje ekonomike të realizuar**.
+- **`M`** — realizueshmëria e misioneve sipas ngarkesës: njësitë me anije të caktuara ndaj njësive të kërkuara. Misionet e shtyra mbeten të pambuluara.
+- **`S` dhe `X`** — progresi shkencor dhe zgjerimi territorial: aktualisht të pamatshme dhe prandaj kanë kontribut `0` në formulë; kjo **nuk nënkupton** se progresi real i tyre është zero.
+- **`Risk`** — probabiliteti mesatar i dështimit `1 - besueshmeriaTotale`, i ponderuar sipas ngarkesës së caktuar.
+- **`K`** — `min(1, kosto operative e planifikuar / (njësi të caktuara × 1.0))`; **`F`** — `min(1, karburant i planifikuar / (njësi të caktuara × 1.0))`. Kur nuk ka caktime, këta penalitete janë `0`.
+
+Peshat e përfitimit bëjnë shumën `1.00` dhe janë zgjedhur për t'i dhënë përparësi sigurisë së resurseve (`0.30`), nevojave të popullsisë (`0.25`) dhe misioneve (`0.20`). Kostot e transportit, karburanti dhe risku trajtohen si penalitete; referencat `1.0` janë parametra fiksë modelimi, jo standarde universale. Me `S=X=0`, kufiri teorik i pikëve të modelit aktual është **90/100** para penaliteteve.
+
+**Shembulli i verifikuar (`data/test5`, Java 25):** `69.02/100` para ngjarjes dhe `40.76/100` pas bllokimit të rrugës. Mungesa teorike ishte `840` njësi; para ngjarjes u planifikuan `575` dhe iu caktuan anije `560` njësive, ndërsa pas ngjarjes u planifikuan `507` dhe iu caktuan anije `257` njësive. Këto janë **kapacitete të planifikuara**, jo dërgesa të kryera. Shih `docs/CivilizationScore_Udhezime.md` për formulat e detajuara dhe pseudokodin.
 
 ## 5. Pseudokodi
 ### Dijkstra — **implementuar**
@@ -293,6 +323,27 @@ per cdo mision:
 ```
 **Argument për realizueshmërinë lokale:** çdo caktim bëhet vetëm pas kontrolleve për pozicionin, ngarkesën, karburantin, afatin, magazinën dhe mospërplasjen e orareve. Gjendja e simuluar e anijes përditësohet pas çdo caktimi, kështu që caktimet pasuese respektojnë misionet e mëparshme. **Kjo nuk provon optimalitet global dhe nuk nënkupton dërgesë fizike.**
 
+### `CivilizationScore` — vlerësimi i planit (**implementuar**)
+
+```text
+VleresimCivilizimi(graf, kandidatet, investimet, shperndarja, misionet):
+    per cdo parashikim: regjistro mungesen sipas planetit dhe resursit
+    per cdo transferim: regjistro sasine e planifikuar (jo te derguar)
+    per cdo mision me anije te caktuar:
+        regjistro sasine, distancen, karburantin, koston dhe riskun
+        nese misioni i perket planeve te Fazes 4:
+            regjistro sasine e caktuar per planetin dhe resursin
+    per cdo planet dhe resurs:
+        mbulim = min(mungesa, sasiaMeAnije)
+    llogarit P, R, I, M dhe penalitetet Risk, K, F
+    S = 0; X = 0  # te pamatshme ne modelin aktual
+    score = 100 * clamp(0.25*P + 0.30*R + 0.15*I + 0.20*M
+                        + 0.05*S + 0.05*X - 0.04*Risk - 0.03*K - 0.03*F, 0, 1)
+    kthe statistikat dhe score te planit
+```
+
+Kufizimi i mbulimit sipas mungesës shmang numërimin e tepërt; vetëm misionet me anije kontribuojnë në sigurinë e resurseve. Formula nuk zëvendëson një simulim të realizimit fizik.
+
 ## 6. Ri-planifikimi selektiv dhe politika e invalidimit (Faza 6)
 Qëllimi është të mos përsëriten kërkimet Dijkstra të ruajtura kur një ngjarje **nuk** ndikon në optimalitetin e tyre, duke ruajtur korrektësinë e planeve të resurseve dhe të anijeve.
 
@@ -345,8 +396,9 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | Cache i Fazës 6: `hit` / `miss` | Mesatarisht `O(1)` / `O((V+E) log(V+E))` + indeksimi i rrugës | `O(C+L_c)` për cache/indeks, plus rezultatet | **Implementuar** |
 | Invalidimi selektiv / global | Mesatarisht `O(k+L_k)` / konservativisht `O(C+L_c)` | Nuk shton hapësirë asimptotike mbi cache-in | **Implementuar** |
 | Ri-planifikimi i Fazës 6 | Kopja `O(V+E+P)`, invalidimi dhe kostoja e plotë e Fazës 4/5 kur thirren | Kopja `O(V+E+P)` + struktura e fazave | **Implementuar** |
+| `CivilizationScore` (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | **Implementuar** |
 
-`C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për Fazën 4); `R`: shuma e skajeve të rrugëve të planeve (për Fazën 5); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Kontrolli i magazinës në Fazën 5 mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
+`C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për Fazën 4); `R`: shuma e skajeve të rrugëve të planeve (për Fazën 5); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore`, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në Fazën 5 mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
@@ -364,6 +416,8 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 - Parashikimi i Fazës 4 supozon prodhim/konsum ditorë konstantë ndërmjet ngjarjeve dhe nuk përdor prodhimin e ardhshëm si stok fizik sot. Planet e Fazës 4 supozojnë nisje në `t=0`; Faza 5 llogarit nisjet dhe mbërritjet e anijeve, pa ndryshuar stokun fizik ose rezervimet e Fazës 4.
 
 - `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
+
+- `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
 
 - Versioni aktual ka caktim paraprak të anijeve dhe **ri-planifikim pas ngjarjeve në Fazën 6**, por **jo ekzekutim fizik të transferimeve ose simulim të plotë të civilizimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
 
@@ -573,6 +627,28 @@ Piku është marrë nga **kampionimi i heap-it afërsisht çdo 5 ms**, në një 
 
 **Kufizime:** Në Large janë matur Dijkstra, cache-i dhe Java heap, **jo** planifikimi i plotë i resurseve, misioneve dhe infrastrukturës. Dataset-i Extreme nuk është testuar. Rezultatet varen nga grafi dhe grupi i kërkesave të gjeneruara; pesë përsëritje nuk justifikojnë një garanci universale performance.
 
+### 11.8. `CivilizationScore` — demonstrim i cilësisë së planit (21.11.2026)
+
+Në Windows me **Java 25**, skripti `testo_civilization_score.bat` kaloi **310/310 teste** (41 teste të reja për komponentin e pikëzimit). Në `data/test5` u krahasua plani fillestar me planin pas ngjarjes demonstrative `BLLOKO_RRUGE`.
+
+| Treguesi i planit | Fillimisht | Pas ngjarjes |
+|---|---:|---:|
+| `CivilizationScore` | **69.02/100** | **40.76/100** |
+| Siguria e resurseve sipas caktimeve | 66.7% | 30.6% |
+| Mbulimi i nevojave sipas popullsisë | 93.6% | 58.1% |
+| Realizueshmëria e misioneve sipas njësive | 97.4% | 50.7% |
+| Potenciali i infrastrukturës | 53.0% | 53.0% |
+| Mungesat e parashikuara | 840 | 840 |
+| Transferimet e planifikuara | 575 | 507 |
+| Njësitë me anije të caktuara | 560 | 257 |
+| Mungesat pas caktimeve | 280 | 583 |
+| Distanca e planifikuar | 24.00 | 7.00 |
+| Karburanti i planifikuar | 40.00 | 12.00 |
+| Kostoja operative e planifikuar | 242.30 | 58.17 |
+| Risku mesatar i ponderuar | 0.0726 | 0.0579 |
+
+Rënia prej **28.26 pikësh** pasqyron përkeqësimin e planit të furnizimit dhe caktimit pas bllokimit, sipas formulës dhe peshave të përcaktuara. Distanca, karburanti dhe kostoja më të ulëta pas ngjarjes nuk duhen interpretuar si përmirësim global: ka më pak misione të caktuara. **Asnjë statistikë nuk përfaqëson dërgesa të kryera fizikisht.** Nuk është kryer ende kalibrim eksperimental i peshave dhe nuk është testuar rezultati global i këtij modeli në Large/Extreme.
+
 ## 12. Struktura aktuale e projektit
 
 ```text
@@ -617,6 +693,8 @@ ChronosNexus/
 │       ├── LexuesAnijesh.java
 │       ├── PlanifikimMisioneve.java
 │       ├── RezultatMisioneve.java
+│       ├── VleresimCivilizimi.java
+│       ├── RezultatCivilizimi.java
 │       ├── CacheRrugesh.java
 │       ├── RiplanifikimSelektiv.java
 │       └── DijkstraEksperimental.java
@@ -635,7 +713,8 @@ ChronosNexus/
 │   ├── TestFaza5.java
 │   ├── TestFaza6.java
 │   ├── TestFaza7.java
-│   └── TestIntegrimFinal.java
+│   ├── TestIntegrimFinal.java
+│   └── TestCivilizationScore.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
@@ -646,6 +725,7 @@ ChronosNexus/
 ├── eksperimente_faza7.bat
 ├── eksperimente_large.bat
 ├── testo_integrim_final.bat
+├── testo_civilization_score.bat
 ├── scripts/
 │   ├── gjenero_dataset.py
 │   ├── grafike_faza7.py
@@ -658,11 +738,12 @@ ChronosNexus/
 │   ├── Faza7_Udhezime.md
 │   ├── IntegrimFinal_Udhezime.md
 │   ├── Large_Memorie_Udhezime.md
+│   ├── CivilizationScore_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` është pika hyrëse e integruar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet opsional dhe i paekzekutuar.
+`Main.java` është pika hyrëse e integruar dhe përfshin vlerësimin e planit; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet opsional dhe i paekzekutuar.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
@@ -680,10 +761,11 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\eksperimente_faza7.bat
 .\eksperimente_large.bat
 .\testo_integrim_final.bat
+.\testo_civilization_score.bat
 ```
-**Rezultatet e testimit në Windows me Java 25 (`testo_integrim_final.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`: **269/269 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
+**Rezultatet e testimit në Windows me Java 25 (`testo_civilization_score.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`, `CivilizationScore` `41/41`: **310/310 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
 
-`testo_integrim_final.bat` ekzekuton testet ekzistuese, testet e integrimit dhe demonstrimin e `Main.java`. Për ekzekutimin manual pas kompilimit:
+`testo_integrim_final.bat` ekzekuton testet e mëparshme, testet e integrimit dhe demonstrimin e `Main.java`. `testo_civilization_score.bat` ekzekuton të njëjtat teste, më pas **41 testet shtesë** të pikëzimit; `Main.java` raporton `CivilizationScore` para dhe pas ngjarjes dhe shton statistikat e planit në `rezultate/integrim_final.csv`. Për ekzekutimin manual pas kompilimit:
 
 ```bat
 java -cp out Main
@@ -717,13 +799,14 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | 6 | Ngjarjet dinamike, cache-i dhe ri-planifikimi selektiv | 73/73 |
 | 7 | Testet Java/Python; benchmark-et Small, Medium dhe Large (rrugë/cache/memorie) | 23/23 |
 | Integrimi final | `Main.java`, lidhja e fazave dhe ngjarjet dinamike | 36/36 |
-| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **269/269** |
+| `CivilizationScore` | Pikëzimi i planit, statistikat dhe validimi i rezultateve | 41/41 |
+| **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **310/310** |
 
 Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse; Large ka dy grafikë dhe një raport të veçantë të memories. **Punë e pambuluar nga testimi aktual:** dataset-i Extreme, integrimi i plotë i resurseve/anijeve në Large dhe matja e maksimumit absolut/RSS të procesit. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Rezultatet e konfirmuara:** Fazat 1–7 dhe integrimi final kaluan **269/269 teste** në Windows me Java 25 (përfshirë **36 teste të integrimit**). Dataset-et Small, Medium dhe Large u gjeneruan me seed `2026`. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv 2.474 ms kundrejt 39.417 ms nga zero. Në **Large**, Dijkstra me ndalim arriti **475.3304 ms** kundrejt **921.7208 ms** (1.94×), ndërsa cache-i selektiv **32.0952 ms** kundrejt **433.5051 ms** (13.51×) pas invalidimit të 2 nga 40 kërkesat e ruajtura. Piku i kampionuar i Java heap ishte **176.05 MiB**, me kufi të konfiguruar 2,048 MiB. Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës. Demonstrimi i `Main.java` në `test5` kaloi nga 560 njësi me anije të caktuara në 257 pas bllokimit të një rruge.
+**Rezultatet e konfirmuara:** Fazat 1–7, integrimi final dhe `CivilizationScore` kaluan **310/310 teste** në Windows me Java 25 (përfshirë **36 teste të integrimit**). Dataset-et Small, Medium dhe Large u gjeneruan me seed `2026`. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv 2.474 ms kundrejt 39.417 ms nga zero. Në **Large**, Dijkstra me ndalim arriti **475.3304 ms** kundrejt **921.7208 ms** (1.94×), ndërsa cache-i selektiv **32.0952 ms** kundrejt **433.5051 ms** (13.51×) pas invalidimit të 2 nga 40 kërkesat e ruajtura. Piku i kampionuar i Java heap ishte **176.05 MiB**, me kufi të konfiguruar 2,048 MiB. Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës. Demonstrimi i `Main.java` në `test5` kaloi nga 560 njësi me anije të caktuara në 257 pas bllokimit të një rruge. `CivilizationScore` i planit zbriti nga **69.02/100** në **40.76/100**, pa numëruar asnjë dërgesë si të realizuar.
 
-**Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer.
+**Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer. `CivilizationScore` është vlerësim i planit me pesha të përcaktuara në projekt; nuk është rezultat empirik i një simulimi ose pikëzim zyrtar i profesorit.
 
 **Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
