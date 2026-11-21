@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale (20.11.2026):** Fazat **1–7** dhe integrimi i sistemit në **`Main.java`** janë testuar në Windows me Java 25: **269/269 teste të kaluara** (262 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë dataset-et **Small (100 planetë, 500 rrugë)** dhe **Medium (1,000 planetë, 10,000 rrugë)**, si dhe integrimin e resurseve dhe misioneve në `test5` dhe Small. Janë gjeneruar 10 grafikë dhe 20 grupe përmbledhëse. **Large/Extreme dhe memoria pik nuk janë verifikuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht.
+> **Gjendja aktuale (21.11.2026):** Fazat **1–7** dhe integrimi i sistemit në **`Main.java`** janë testuar në Windows me Java 25: **269/269 teste të kaluara** (262 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë **Small (100 planetë, 500 rrugë)**, **Medium (1,000 planetë, 10,000 rrugë)** dhe, për Dijkstra/cache, **Large (10,000 planetë, 100,000 rrugë)**. Në Large u matën kohët, nyjet e eksploruara dhe memoria Java heap me kampionim. Eksperimentet standarde Small/Medium kanë prodhuar 10 grafikë dhe 20 grupe medianash; Large ka dy grafikë dhe përmbledhje të veçantë. **Extreme nuk është ekzekutuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -135,14 +135,14 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 
 - **Rezultati i konfirmuar në Windows me Java 25:** `testo_faza6.bat` ekzekutoi regresionin e Fazave 1–6, gjithsej **210/210 teste**; vetë Faza 6 kaloi **73/73**. Në një bllokim rruge u invaliduan **4 nga 10 kërkesa**, me **4 kërkime Dijkstra kundrejt 10** dhe **16 nyje kundrejt 32**. Për 80 skenarë me seed 2026, rezultati i cache-it përputhej me Dijkstra nga zero në 60 kërkesat e testuara për skenar.
 
-**Kufizime:** Nuk ka hyrje të pavarur të misionit urgjent, ekzekutim fizik të dërgesave, simulim të rrjedhës së kohës apo provë të përmirësimit të performancës totale në dataset-e të mëdha. Krahasimet e demonstrimit nuk janë benchmark përfundimtar.
+**Kufizime:** Nuk ka hyrje të pavarur të misionit urgjent, ekzekutim fizik të dërgesave ose simulim të rrjedhës së kohës. Testimi Large mat rrugëtimin dhe cache-in, **jo** përmirësimin e performancës totale të planifikimit të resurseve dhe misioneve. Krahasimet e demonstrimit të Fazës 6 nuk janë benchmark përfundimtar.
 
 ### Faza 7 — Dataset-et dhe eksperimentet e përsëritura (testuar)
 - `DijkstraEksperimental` krahason të njëjtën logjikë Dijkstra me dhe pa ndalim të hershëm, duke verifikuar përputhjen me Fazën 2.
 - `Faza7Main` mat `rruge`, `knapsack`, `cache` dhe `integrim`, me ngrohje JVM dhe pesë përsëritje për variant.
 - `scripts/gjenero_dataset.py` gjeneron dataset-e deterministe (seed `2026`); `scripts/grafike_faza7.py` shkruan medianat CSV dhe 10 grafikë PNG.
 - `testo_faza7.bat` kaloi regresionin 1–7: **233/233 teste** në Windows, ku **16/16** janë Java të Fazës 7 dhe **7/7** Python të Fazës 7.
-- `eksperimente_faza7.bat` u ekzekutua në Windows për Small, Medium dhe integrimet e përmendura më poshtë. CSV-të e matjeve, grafikët dhe përmbledhjet janë prodhuar. Rezultatet e dokumentuara janë vetëm ato që shfaqen në logun e këtij ekzekutimi.
+- `eksperimente_faza7.bat` u ekzekutua në Windows për Small, Medium dhe integrimet e përmendura më poshtë. `eksperimente_large.bat` u ekzekutua veçmas për Dijkstra, cache-in dhe memorien në Large, me Java **25.0.2**. CSV-të, grafikët dhe përmbledhjet përkatëse u prodhuan.
 
 ### Integrimi i sistemit — `Main.java` (testuar)
 - `src/Main.java` është pika e përbashkët e hyrjes. Ai lexon pesë skedarët CSV të dataset-it (`planetet`, `rruget`, `resurset`, `anijet`, `infrastruktura`), ndërton grafin, ekzekuton Dijkstra, krahason Knapsack DP me Greedy, parashikon mungesat, planifikon transferimet dhe cakton anijet.
@@ -211,8 +211,8 @@ OperatingCost(a,m)=T(a,m)\cdot costPerHour(a)
 $$
 Karburanti i kërkuar është **shuma e karburantit të skajeve** dhe nuk ndryshon me shpejtësinë në këtë model. Besueshmëria e raportuar është produkti i besueshmërisë së rrugës me atë të anijes, duke supozuar pavarësi. Anija duhet të ndodhet në origjinën e misionit kur është e lirë; pas një caktimi, pozicioni dhe karburanti përditësohen vetëm në gjendjen e brendshme të planifikuesit.
 
-### 4.6. Piketimi i civilizimit — **ende për t'u përcaktuar përfundimisht**
-Do të maten veçmas: nevojat e mbuluara, misionet e përfunduara në afat, kostoja e transportit, rreziku, humbjet e resurseve dhe infrastruktura e zgjedhur. Një formulë e përbashkët do të fiksohet **para eksperimenteve përfundimtare**, me çdo komponent të normalizuar dhe me trajtim të qartë të rasteve me emërues zero. Nuk ka ende pikëzim global të implementuar.
+### 4.6. Piketimi global i civilizimit — **i paimplementuar**
+Eksperimentet raportojnë veçmas koston dhe kohën e rrugëve, sasitë e planifikuara, caktimet e anijeve dhe vlerën e projekteve infrastrukturore. Nuk është përkufizuar apo implementuar një funksion unik pikëzimi i civilizimit; për këtë arsye **nuk pretendohet optimizim global** dhe nuk raportohet një rezultat i tillë në benchmark-e.
 
 ## 5. Pseudokodi
 ### Dijkstra — **implementuar**
@@ -404,7 +404,7 @@ Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `
 | `test5` | 5 | 8 | 7 plane misioni nga Faza 4 | 7 | 6 | Teste dhe integrim |
 | Small | 100 | 500 | 50 | 40 | 30 | **Gjeneruar dhe matur** |
 | Medium | 1,000 | 10,000 | 500 | 200 | 100 | **Gjeneruar dhe matur** (rrugë, Knapsack, cache) |
-| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | Gjeneratori ekziston; **nuk është ekzekutuar në këtë seri** |
+| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur për Dijkstra, cache dhe Java heap**; jo integrim i plotë |
 | Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | Opsional; **nuk është ekzekutuar në këtë seri** |
 
 Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike**, të cilat **nuk lexohen drejtpërdrejt nga Faza 5**. Integrimi i Fazave 4–5 matet në `data/test5` dhe `data/small`, jo në `data/medium` (kufiri i implementimit: deri në 200 planetë).
@@ -416,7 +416,7 @@ python scripts\gjenero_dataset.py large --seed 2026
 python scripts\gjenero_dataset.py extreme --seed 2026
 ```
 
-Këto komanda janë të disponueshme, por **nuk është raportuar ekzekutimi i tyre në kompjuterin e përdoruesit**.
+Dataset-i **Large** është gjeneruar dhe testuar në Windows me seed `2026` për 40 kërkesa rrugësh; **Extreme** mbetet i paekzekutuar. Gjenerimi i kërkesave sintetike të misioneve nuk nënkupton që ato importohen ose përmbushen nga Faza 5.
 
 ## 11. Eksperimentet
 ### 11.1. Rezultate funksionale që janë verifikuar
@@ -532,7 +532,46 @@ Në Small, prioritizimi i misioneve caktoi **99 njësi më shumë** se renditja 
 
 **Artefaktet e krijuara:** `rezultate/faza7_matje.csv` (matje të veçanta), `docs/rezultate/faza7_permbledhje.csv` (20 grupe medianash), `docs/grafike/faza7_*.png` (10 grafikë). Skripti `eksperimente_faza7.bat` e fshin CSV-n e matjeve para serisë së re. `heapPerdorurByte` paraqet memorien e përdorur në çastin e regjistrimit, **jo memorien pik**; nga logu i terminalit nuk mund të nxirren përfundime të verifikuara për pikun e memories.
 
-**Kufijtë e kësaj serie:** Large/Extreme ende nuk janë matur; misionet sintetike të dataset-eve nuk trajtohen si misione të ekzekutuara; nuk matet kostoja totale e ndërtimit të cache-it ose e sistemit të plotë. Për analizën përfundimtare të memories dhe mjedisit duhen ruajtur CSV-të origjinale dhe specifikimet e CPU/RAM/JVM. Shih `docs/Faza7_Udhezime.md` për komandat dhe metodologjinë.
+**Kufijtë e kësaj serie Small/Medium:** rezultatet e mësipërme nuk përfshijnë Large; testimi Large është dokumentuar veçmas në seksionin 11.7. Misionet sintetike nuk trajtohen si misione të ekzekutuara; nuk matet kostoja totale e mbushjes fillestare të cache-it ose e sistemit të plotë. Për riprodhueshmërinë duhen ruajtur CSV-të dhe specifikimet e CPU/RAM/JVM. Shih `docs/Faza7_Udhezime.md`.
+
+### 11.7. Eksperimentet Large dhe memoria Java heap – rezultate në Windows (21.11.2026)
+
+Dataset-i **Large** u gjenerua me seed `2026`: **10,000 planetë, 100,000 rrugë**, 5,000 kërkesa sintetike misioni, 500 anije dhe 200 projekte. Për benchmark-et u përdorën **40 kërkesa rrugësh**. Matjet u kryen me **Java 25.0.2**, me kufi maksimal të heap-it `-Xmx2g`, **2 përsëritje ngrohjeje** dhe **5 përsëritje të matura** për variant. Koha e leximit të CSV-ve nuk përfshihet; në eksperimentin e cache-it nuk përfshihet as mbushja fillestare e cache-it. Tabelat paraqesin medianën e pesë matjeve, jo një ekzekutim të vetëm.
+
+**Dijkstra me dhe pa ndalim të hershëm (40 kërkesa)**
+
+| Varianti | Koha mediane | Nyje të eksploruara | Kërkime Dijkstra | Shuma e kostove |
+|---|---:|---:|---:|---:|
+| Me ndalim të hershëm | 475.3304 ms | 207,181 | 40 | 190.232915 |
+| Pa ndalim | 921.7208 ms | 400,000 | 40 | 190.232915 |
+
+Ndalimi i hershëm arriti **1.94×** përshpejtim (raporti i medianave) dhe **48.2%** më pak nyje të eksploruara në këtë grup kërkesash. Kostot e gjetura ishin të njëjta; ndalimi i hershëm nuk ndryshon kompleksitetin e rastit më të keq të Dijkstra.
+
+**Invalidimi selektiv i cache-it kundrejt kërkimit nga zero**
+
+| Varianti | Koha mediane | Nyje të eksploruara | Kërkime Dijkstra |
+|---|---:|---:|---:|
+| Cache selektiv | 32.0952 ms | 16,294 | 2 |
+| Nga zero | 433.5051 ms | 207,111 | 40 |
+
+U bllokua skaji me ID `97312`; **2 nga 40** kërkesat e ruajtura u invaliduan. Për këtë ngjarje, cache-i selektiv arriti **13.51×** përshpejtim, **95%** më pak kërkime Dijkstra dhe rreth **92.1%** më pak nyje të eksploruara. Rezultatet e rrugëve pas ngjarjes u kontrolluan kundrejt Dijkstra nga zero. Këto shifra përfaqësojnë vetëm **invalidimin dhe kërkimet pas ngjarjes me cache të ngrohtë**, jo kohën totale të ri-planifikimit të misioneve apo ndërtimin fillestar të cache-it.
+
+**Matja e memories Java heap**
+
+| Treguesi | Matja |
+|---|---:|
+| Heap pas leximit të grafit | 55.85 MiB |
+| Heap pas mbushjes së cache-it | 92.05 MiB |
+| Heap pas kopjimit të grafit | 112.05 MiB |
+| Heap pas rillogaritjes | 59.95 MiB |
+| Piku maksimal i kampionuar | **176.05 MiB** |
+| Kufiri i konfiguruar i Java heap (`-Xmx2g`) | 2,048 MiB |
+
+Piku është marrë nga **kampionimi i heap-it afërsisht çdo 5 ms**, në një ekzekutim të veçantë nga benchmark-et e kohës. Ai **nuk është maksimumi absolut** dhe **nuk mat RAM-in total të procesit (RSS)**. Snapshot-et e heap-it ndikohen edhe nga pastrimi automatik i memories (Garbage Collector). Kufiri prej 2,048 MiB është kufi i konfiguruar, jo konsum real.
+
+**Artefaktet e krijuara:** `rezultate/large_matje.csv`, `rezultate/large_memorie.csv`, `docs/rezultate/large_permbledhje.csv`, `docs/grafike/large_rruge_koha.png` dhe `docs/grafike/large_cache_koha.png`. Ekzekutimi riprodhohet me `.\eksperimente_large.bat` në Windows; hollësitë metodologjike janë në `docs/Large_Memorie_Udhezime.md`.
+
+**Kufizime:** Në Large janë matur Dijkstra, cache-i dhe Java heap, **jo** planifikimi i plotë i resurseve, misioneve dhe infrastrukturës. Dataset-i Extreme nuk është testuar. Rezultatet varen nga grafi dhe grupi i kërkesave të gjeneruara; pesë përsëritje nuk justifikojnë një garanci universale performance.
 
 ## 12. Struktura aktuale e projektit
 
@@ -549,6 +588,7 @@ ChronosNexus/
 │   ├── Faza5Main.java
 │   ├── Faza6Main.java
 │   ├── Faza7Main.java
+│   ├── MatjeMemorieLarge.java
 │   ├── model/
 │   │   ├── Planet.java
 │   │   ├── Rruge.java
@@ -604,10 +644,12 @@ ChronosNexus/
 ├── testo_faza6.bat
 ├── testo_faza7.bat
 ├── eksperimente_faza7.bat
+├── eksperimente_large.bat
 ├── testo_integrim_final.bat
 ├── scripts/
 │   ├── gjenero_dataset.py
 │   ├── grafike_faza7.py
+│   ├── permbledh_large.py
 │   └── testo_gjenerim.py
 ├── docs/
 │   ├── Faza4_Udhezime.md
@@ -615,11 +657,12 @@ ChronosNexus/
 │   ├── Faza6_Udhezime.md
 │   ├── Faza7_Udhezime.md
 │   ├── IntegrimFinal_Udhezime.md
+│   ├── Large_Memorie_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` është pika hyrëse e integruar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. Dosjet `data/small/` dhe `data/medium/` krijohen nga gjeneratori, ndërsa Large/Extreme vetëm sipas kërkesës.
+`Main.java` është pika hyrëse e integruar; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet opsional dhe i paekzekutuar.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
@@ -635,6 +678,7 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_faza6.bat
 .\testo_faza7.bat
 .\eksperimente_faza7.bat
+.\eksperimente_large.bat
 .\testo_integrim_final.bat
 ```
 **Rezultatet e testimit në Windows me Java 25 (`testo_integrim_final.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`: **269/269 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
@@ -659,7 +703,7 @@ java -cp out Faza2Main 2 4 EMERGJENCE
 ```
 Argumentet janë `[nga] [te] [profili] [dosjaCSV - opsionale]`. Nëse mungon dosja e të dhënave, përdoret `data/test5`.
 
-Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të ekzekutohen edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Faza 6 demonstrohet me `java -cp out Faza6Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza6_ngjarje.csv`. Këto CSV të Fazave 1–6 janë demonstrime. **Matjet eksperimentale të grumbulluara** janë në `rezultate/faza7_matje.csv`, `docs/rezultate/faza7_permbledhje.csv` dhe `docs/grafike/`.
+Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmban vetëm rezultatin e fundit. Pas Fazës 3 mund të ekzekutohen edhe `java -cp out Faza3Main 100` ose `java -cp out Faza3Main 70`; krahasimi ruhet te `rezultate/faza3_knapsack.csv`. Faza 4 demonstrohet me `java -cp out Faza4Main 7 2 data\test5` pas kompilimit; `rezultate/` merr edhe katër CSV të Fazës 4 (parashikimi, dy variantet e planeve dhe mungesat). Faza 5 demonstrohet me `java -cp out Faza5Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza5_misione_radhe.csv` dhe `rezultate/faza5_misione_prioritet.csv`. Faza 6 demonstrohet me `java -cp out Faza6Main 7 2 data\test5` pas kompilimit; shton `rezultate/faza6_ngjarje.csv`. Këto CSV të Fazave 1–6 janë demonstrime. **Matjet eksperimentale** janë në `rezultate/faza7_matje.csv`, `docs/rezultate/faza7_permbledhje.csv` dhe `docs/grafike/`. Për Large, skripti `eksperimente_large.bat` gjeneron `rezultate/large_matje.csv`, `rezultate/large_memorie.csv`, `docs/rezultate/large_permbledhje.csv` dhe dy grafikë të veçantë; koha e rrugëve dhe cache-it nuk përfshin leximin e CSV-ve.
 
 ## 14. Statusi i implementimit
 
@@ -671,15 +715,15 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | 4 | Parashikimi dhe shpërndarja Greedy e resurseve | 34/34 |
 | 5 | Misionet, anijet dhe caktimi Greedy | 58/58 |
 | 6 | Ngjarjet dinamike, cache-i dhe ri-planifikimi selektiv | 73/73 |
-| 7 | Testet Java/Python, dataset-et Small/Medium dhe benchmark-et | 23/23 |
+| 7 | Testet Java/Python; benchmark-et Small, Medium dhe Large (rrugë/cache/memorie) | 23/23 |
 | Integrimi final | `Main.java`, lidhja e fazave dhe ngjarjet dinamike | 36/36 |
 | **Gjithsej** | **Testet e kaluara në Windows me Java 25** | **269/269** |
 
-Faza 7 përfshin 10 grafikë dhe 20 grupe përmbledhëse matjesh. **Punë e pambuluar nga testimi aktual:** shkallëzimi në Large/Extreme dhe matja e pikut të memories. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
+Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse; Large ka dy grafikë dhe një raport të veçantë të memories. **Punë e pambuluar nga testimi aktual:** dataset-i Extreme, integrimi i plotë i resurseve/anijeve në Large dhe matja e maksimumit absolut/RSS të procesit. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
 ## 15. Rezultatet, vështirësitë dhe përfundimet
-**Rezultatet e konfirmuara:** Fazat 1–7 dhe integrimi final kaluan **269/269 teste** në Windows me Java 25 (përfshirë **36 teste të integrimit**). Dataset-et Small/Medium u krijuan me seed `2026`, u kryen benchmark-e me 2 ngrohje dhe 5 përsëritje për variant, dhe u gjeneruan 10 grafikë e 20 grupe përmbledhëse. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv i ngrohtë arriti 2.474 ms kundrejt 39.417 ms nga zero pas një bllokimi (5 nga 100 kërkesa të invaliduara). Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës. Demonstrimi i `Main.java` në `test5` kaloi nga 560 njësi me anije të caktuara në 257 pas bllokimit të një rruge.
+**Rezultatet e konfirmuara:** Fazat 1–7 dhe integrimi final kaluan **269/269 teste** në Windows me Java 25 (përfshirë **36 teste të integrimit**). Dataset-et Small, Medium dhe Large u gjeneruan me seed `2026`. Në Medium, Dijkstra me ndalim të hershëm arriti medianë 41.410 ms kundrejt 70.662 ms pa ndalim; cache-i selektiv 2.474 ms kundrejt 39.417 ms nga zero. Në **Large**, Dijkstra me ndalim arriti **475.3304 ms** kundrejt **921.7208 ms** (1.94×), ndërsa cache-i selektiv **32.0952 ms** kundrejt **433.5051 ms** (13.51×) pas invalidimit të 2 nga 40 kërkesat e ruajtura. Piku i kampionuar i Java heap ishte **176.05 MiB**, me kufi të konfiguruar 2,048 MiB. Në Knapsack Medium, DP fitoi 2689.0 pikë kundrejt 2688.6 për Greedy, por mori më shumë kohë. Në integrimin Small, variantet e resurseve planifikuan nga 2998 njësi; prioriteti i misioneve caktoi 886 kundrejt 787 njësive sipas radhës. Demonstrimi i `Main.java` në `test5` kaloi nga 560 njësi me anije të caktuara në 257 pas bllokimit të një rruge.
 
 **Interpretimi:** Përfitimi i cache-it vlen për ngjarjen dhe grupin e kërkesave të testuar me cache të ngrohtë, **jo** për kohën totale të ri-planifikimit të gjithë civilizimit. Knapsack DP është optimal vetëm për nënproblemin e projekteve të pavarura me buxhet të plotë; Greedy dhe koordinimi i misioneve nuk garantojnë optimum global. `CAKTUAR` është orar i propozuar, **jo** dërgesë e kryer.
 
-**Vështirësitë dhe kufizimet:** Nuk janë matur ende Large/Extreme. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria e raportuar në CSV është e çastit dhe nuk provon pikun e përdorimit. Matjet janë nga një seri me pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
+**Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike nuk lexohet drejtpërdrejt nga Faza 5. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; mbetet pa implementuar futja e pavarur e misioneve urgjente të jashtme. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
