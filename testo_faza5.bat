@@ -15,6 +15,7 @@ javac -encoding UTF-8 -d out ^
   src\model\CaktimMisioni.java ^
   src\model\Infrastrukture.java ^
   src\model\Mision.java ^
+  src\model\NgjarjeGalaktike.java ^
   src\model\ParashikimResursi.java ^
   src\model\PlanTransferimi.java ^
   src\model\Planet.java ^
@@ -24,6 +25,7 @@ javac -encoding UTF-8 -d out ^
   src\graf\Graf.java ^
   src\graf\LexuesIDhenave.java ^
   src\graf\RezultatRruge.java ^
+  src\algoritme\CacheRrugesh.java ^
   src\algoritme\KnapsackDP.java ^
   src\algoritme\KnapsackGreedy.java ^
   src\algoritme\KostoRruges.java ^
@@ -34,6 +36,9 @@ javac -encoding UTF-8 -d out ^
   src\algoritme\RezultatKnapsack.java ^
   src\algoritme\RezultatMisioneve.java ^
   src\algoritme\RezultatShperndarjeje.java ^
+  src\algoritme\RiplanifikimSelektiv.java ^
+  src\algoritme\RezultatCivilizimi.java ^
+  src\algoritme\VleresimCivilizimi.java ^
   src\algoritme\ShperndarjeGreedy.java ^
   src\Faza1Main.java ^
   src\Faza2Main.java ^

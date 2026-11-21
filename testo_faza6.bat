@@ -36,6 +36,8 @@ javac -encoding UTF-8 -d out ^
   src\algoritme\RezultatKnapsack.java ^
   src\algoritme\RezultatMisioneve.java ^
   src\algoritme\RezultatShperndarjeje.java ^
+  src\algoritme\RezultatCivilizimi.java ^
+  src\algoritme\VleresimCivilizimi.java ^
   src\algoritme\RiplanifikimSelektiv.java ^
   src\algoritme\ShperndarjeGreedy.java ^
   src\Faza1Main.java ^

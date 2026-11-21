@@ -7,6 +7,8 @@ import algoritme.ParashikimResursesh;
 import algoritme.RezultatKnapsack;
 import algoritme.RezultatMisioneve;
 import algoritme.RezultatShperndarjeje;
+import algoritme.RezultatCivilizimi;
+import algoritme.VleresimCivilizimi;
 import algoritme.RiplanifikimSelektiv;
 import graf.Dijkstra;
 import graf.Graf;
@@ -46,7 +48,9 @@ public final class Main {
             RezultatMisioneve misionetFillestare,
             NgjarjeGalaktike ngjarja, RiplanifikimSelektiv.Raport raportNgjarjeje,
             RezultatShperndarjeje shperndarjaPasNgjarjes,
-            RezultatMisioneve misionetPasNgjarjes) {
+            RezultatMisioneve misionetPasNgjarjes,
+            RezultatCivilizimi vleresimiFillestar,
+            RezultatCivilizimi vleresimiPasNgjarjes) {
         public RezultatIntegrimi {
             parashikimet = List.copyOf(parashikimet);
         }
@@ -85,6 +89,8 @@ public final class Main {
                 graf, anijet, horizontDite, diteRezerve);
         RezultatShperndarjeje shperndarja = kontrollues.shperndarja();
         RezultatMisioneve misionet = kontrollues.misionet();
+        RezultatCivilizimi scoreFillestar = VleresimCivilizimi.llogarit(
+                graf, projektet, dp, shperndarja, misionet);
 
         // Kerkimi demonstrues lidhet me nje transferim real nese ekziston.
         // Per dataset pa transferime, perdoren dy planetet e pare.
@@ -113,11 +119,16 @@ public final class Main {
         kontrolloRruget(rrugaPas,
                 Dijkstra.gjejRrugen(grafPas, nga, te, KostoRruges.Profili.FURNIZIM));
 
+        RezultatCivilizimi scorePas = ngjarja == null ? scoreFillestar
+                : VleresimCivilizimi.llogarit(grafPas, projektet, dp,
+                        kontrollues.shperndarja(), kontrollues.misionet());
+
         return new RezultatIntegrimi(graf, grafPas, anijet.size(),
                 kontrollues.anijet().size(), projektet.size(),
                 horizontDite, diteRezerve, buxheti, parashikimet,
                 rruga, rrugaPas, dp, greedy, shperndarja, misionet,
-                ngjarja, raport, kontrollues.shperndarja(), kontrollues.misionet());
+                ngjarja, raport, kontrollues.shperndarja(), kontrollues.misionet(),
+                scoreFillestar, scorePas);
     }
 
     private static NgjarjeGalaktike lexoNgjarjen(String specifikimi, Graf graf,
@@ -213,7 +224,30 @@ public final class Main {
             System.out.println("Plani i ri i misioneve:");
             shtypMisionet(r.misionetPasNgjarjes());
         }
+        System.out.println("\n7. CivilizationScore - CILESIA E PLANIT (jo rezultat i realizuar)");
+        shtypScore("Fillestar", r.vleresimiFillestar());
+        if (r.ngjarja() != null) shtypScore("Pas ngjarjes", r.vleresimiPasNgjarjes());
+        System.out.println("Shkenca dhe zgjerimi territorial: te pamatshme (0 pike ne kete model).");
+        System.out.println("Asnje mision nuk shenohet si i perfunduar; rezultati vlereson vetem planin.");
+
         System.out.println("\nSHENIM: Transferimet dhe misionet jane PLANE / ORARE TE PROPOZUARA, jo dergesa reale.");
+    }
+
+    private static void shtypScore(String gjendja, RezultatCivilizimi score) {
+        System.out.printf(Locale.US,
+                "%s: %.2f / 100 | siguria resurseve %.1f%% | mbulimi popullsise %.1f%% "
+                + "| misionet %.1f%% | potencial infrastrukture %.1f%%%n",
+                gjendja, score.civilizationScore(), 100 * score.siguriaEResurseve(),
+                100 * score.mbulimiIPopullsise(), 100 * score.realizueshmeriaEMisioneve(),
+                100 * score.potencialiIInfrastruktures());
+        System.out.printf(Locale.US,
+                "Mungesa: %d | pas transferimeve: %d | pas caktimeve: %d "
+                + "| distance e planifikuar: %.2f | karburant: %.2f | kosto: %.2f "
+                + "| risk mesatar: %.4f%n",
+                score.mungesaParashikuar(), score.mungesaPasPlaneve(),
+                score.mungesaPasCaktimeve(), score.distancaEPlanifikuar(),
+                score.karburantiIPlanifikuar(), score.kostoOperativeEPlanifikuar(),
+                score.riskMesatarIPonderuar());
     }
 
     private static void shtypRrugen(RezultatRruge r) {
@@ -236,7 +270,7 @@ public final class Main {
 
     private static void ruajRaport(RezultatIntegrimi r, Path skedari) throws IOException {
         Files.createDirectories(skedari.getParent());
-        StringBuilder csv = new StringBuilder("gjendja,planetet,rruget,resurset,anije,projekte,buxheti,pikeDP,pikeGreedy,planeTransferimi,sasiaPlanifikuar,mungesaPaMbuluar,misioneCaktuar,sasiaCaktuar,misioneShtyra,sasiaShtyre,ngjarja\n");
+        StringBuilder csv = new StringBuilder("gjendja,planetet,rruget,resurset,anije,projekte,buxheti,pikeDP,pikeGreedy,planeTransferimi,sasiaPlanifikuar,mungesaPaMbuluar,misioneCaktuar,sasiaCaktuar,misioneShtyra,sasiaShtyre,ngjarja,scorePlani,mbulimResursesh,mbulimPopullsie,realizueshmeriMisionesh,potencialInfrastrukture,shkencePaModel,territorPaModel,mungesaPasCaktimeve,distancaPlan,kostoOperativePlan,karburantPlan,riskMesatarPlan\n");
         shtoRresht(csv, "FILLESTAR", r.grafFillestar(), r, r.shperndarjaFillestare(),
                 r.misionetFillestare(), r.nrAnijesh(), "PA");
         if (r.ngjarja() != null) {
@@ -250,13 +284,22 @@ public final class Main {
     private static void shtoRresht(StringBuilder csv, String etiketa, Graf g,
             RezultatIntegrimi r, RezultatShperndarjeje s, RezultatMisioneve m,
             int numriAnijeve, String ngjarja) {
+        RezultatCivilizimi sc = etiketa.equals("FILLESTAR")
+                ? r.vleresimiFillestar() : r.vleresimiPasNgjarjes();
         csv.append(String.format(Locale.US,
-                "%s,%d,%d,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%s%n",
+                "%s,%d,%d,%d,%d,%d,%d,%.1f,%.1f,%d,%d,%d,%d,%d,%d,%d,%s,"
+                + "%.4f,%.6f,%.6f,%.6f,%.6f,%.1f,%.1f,%d,%.4f,%.4f,%.4f,%.6f%n",
                 etiketa, g.numriPlanetave(), g.numriRrugeve(), g.numriResurseve(),
                 numriAnijeve, r.nrProjektesh(), r.buxheti(), r.dp().pike(), r.greedy().pike(),
                 s.planet().size(), s.sasiaPlanifikuar(), s.mungesaTotale(),
                 m.caktimet().size(), m.sasiaCaktuar(), m.arsyetEShtyrjes().size(),
-                m.sasiaShtyre(), ngjarja));
+                m.sasiaShtyre(), ngjarja, sc.civilizationScore(),
+                sc.siguriaEResurseve(), sc.mbulimiIPopullsise(),
+                sc.realizueshmeriaEMisioneve(), sc.potencialiIInfrastruktures(),
+                sc.progresiShkencor(), sc.zgjerimiTerritorial(),
+                sc.mungesaPasCaktimeve(), sc.distancaEPlanifikuar(),
+                sc.kostoOperativeEPlanifikuar(), sc.karburantiIPlanifikuar(),
+                sc.riskMesatarIPonderuar()));
     }
 
     public static void main(String[] args) {
