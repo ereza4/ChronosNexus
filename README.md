@@ -3,7 +3,7 @@
 
 Projekt individual për lëndën **Dizajni dhe Analiza e Algoritmeve**.
 
-> **Gjendja aktuale:** Fazat **1–7**, integrimi në **`Main.java`** dhe komponenti **`CivilizationScore`** janë testuar në Windows me Java 25: **310/310 teste të kaluara** (303 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë **Small (100 planetë, 500 rrugë)**, **Medium (1,000 planetë, 10,000 rrugë)** dhe, për Dijkstra/cache, **Large (10,000 planetë, 100,000 rrugë)**. Në Large u matën kohët, nyjet e eksploruara dhe memoria Java heap me kampionim. Eksperimentet standarde Small/Medium kanë prodhuar 10 grafikë dhe 20 grupe medianash; Large ka dy grafikë dhe përmbledhje të veçantë. **Extreme nuk është ekzekutuar.** Transferimet, caktimet e anijeve dhe investimet mbeten **plane**, jo veprime të realizuara fizikisht. `CivilizationScore` është tregues i **cilësisë së planit**, jo rezultat i dërgesave të përfunduara.
+> **Gjendja aktuale:** Fazat **1–7**, integrimi në **`Main.java`** dhe komponenti **`CivilizationScore`** janë testuar në Windows me Java 25: **310/310 teste të kaluara** (303 Java dhe 7 Python). Eksperimentet me seed `2026` mbulojnë **Small (100 planetë, 500 rrugë)**, **Medium (1,000 planetë, 10,000 rrugë)** dhe, për Dijkstra/cache, **Large (10,000 planetë, 100,000 rrugë)**. Në Large u matën kohët, nyjet e eksploruara dhe memoria Java heap me kampionim. Eksperimentet standarde Small/Medium kanë prodhuar 10 grafikë dhe 20 grupe medianash; Large ka dy grafikë dhe përmbledhje të veçantë. **Extreme nuk është ekzekutuar.** Fazat 4–5 dhe investimet prodhojnë **plane**; Faza 9 ka një **simulim determinist të veçantë të ekzekutimit** me rezultate të dorëzuara/të humbura, por pa integrim me ngjarjet gjatë udhëtimit. `CivilizationScore` mbetet tregues i **cilësisë së planit**, jo pikëzim i rezultateve faktike.
 
 ## 1. Ideja dhe qëllimi
 Chronos Nexus modelon një civilizim ndëryjor si **graf të drejtuar me pesha**: planetët janë nyje dhe rrugët e udhëtimit janë skaje. Planetët prodhojnë, konsumojnë dhe ruajnë resurse; anijet planifikohen për transportin e furnizimeve; ngjarjet mund të bllokojnë rrugë ose të ndryshojnë nevojat e planetëve.
@@ -26,7 +26,9 @@ Qëllimi është të krijohet një sistem që merr **vendime të realizueshme**,
 
 7. Pas ngjarjeve, **cache-i i Fazës 6** invalidon në mënyrë selektive rrugët kur është matematikisht e sigurt; Fazat 4–5 rillogariten plotësisht vetëm kur preken varësitë e tyre të përbashkëta.
 
-8. `VleresimCivilizimi` raporton një `CivilizationScore` të normalizuar në shkallën 0–100 për cilësinë e planit, duke dalluar treguesit e planifikuar nga rezultatet faktike.
+8. `VleresimCivilizimi` raporton një `CivilizationScore` të normalizuar në shkallën 0–100 për cilësinë e planit.
+
+9. `SimulimEkzekutimi` (Faza 9, demonstrim i pavarur) përpunon nisjet dhe mbërritjet sipas kohës, përditëson kopjen e gjendjes dhe raporton veçmas rezultatet faktike të simuluara.
 
 9. Rezultatet ruhen në CSV; Python gjeneron dataset-e të riprodhueshme, përmbledh medianat dhe krijon grafikë krahasues (Faza 7).
 
@@ -131,7 +133,7 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 - Kërkesat e jashtme shndërrohen në misione me ID `1_000_000 + id` dhe bashkohen me misionet e Fazës 4 në **të njëjtën planifikim Greedy të anijeve**. Ato konkurrojnë për pozicionin, kohën, karburantin dhe kapacitetin e njëjtë të flotës. Rëndësia fillestare merret nga `rendesiaStrategjike` e planetit pritës, sepse CSV-ja nuk përmban kolonë prioriteti.
 - `Main.java` lexon CSV-në nëse ajo ndodhet në dosjen e dataset-it; mungesa e saj ruan sjelljen e mëparshme për `data/test5`.
 - `RiplanifikimSelektiv.shtoMisionUrgjent(KerkeseMisioni)` pranon mision të ri gjatë ekzekutimit dhe rillogarit caktimet Greedy të flotës, pa ribërë Fazën 4 ose invalidimin e cache-it të rrugëve vetëm për këtë shtim. Kjo **nuk nënkupton ri-planifikim selektiv të çdo caktimi individual**.
-- **Rezultati i konfirmuar në Windows:** `testo_misionet_jashtme.bat` kaloi **14/14 teste të reja** dhe **208/208 teste regresioni** të Fazave 5–6, integrimit final dhe `CivilizationScore`: **222/222 teste të ekzekutuara**. Në kohën e kësaj shtese, totali i pritshëm ishte **324** (310 historike + 14 të reja); me 19 testet e Fazës 8, totali aktual i pritshëm është **343**. Këto teste nuk janë riekzekutuar të gjitha bashkë.
+- **Rezultati i konfirmuar në Windows:** `testo_misionet_jashtme.bat` kaloi **14/14 teste të reja** dhe **208/208 teste regresioni** të Fazave 5–6, integrimit final dhe `CivilizationScore`: **222/222 teste të ekzekutuara**. Në kohën e kësaj shtese, totali i pritshëm ishte **324** (310 historike + 14 të reja); me 19 testet e Fazës 8, totali atëherë ishte **343** (tani **368** pas Fazës 9). Këto teste nuk janë riekzekutuar të gjitha bashkë.
 
 **Semantika dhe kufizimet:** Rezervimet e jashtme janë konservative dhe mund të mbeten të zëna në plan kur një mision shtyhet për mungesë anijeje. Një itinerar shënues për kërkesën pa rrugë shërben vetëm për raportim, jo si rrugë e ekzekutueshme. CSV-ja e ngjarjeve me kohë është shtuar në Fazën 8, por nuk ka ende simulim të përfundimit/dështimit fizik të misioneve ose benchmark të plotë të 5,000 misioneve në Large. `CAKTUAR` nuk do të thotë `PERFUNDUAR`. Dokumentacioni shtesë gjendet te `docs/MisionetJashtme_Udhezime.md`.
 
@@ -166,6 +168,30 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 | 6 | `MISION_URGJENT` | Jo | Po | 0 | 193 |
 
 **Kufizimi kryesor:** ora shërben për renditjen e ngjarjeve, jo për avancimin fizik të simulimit. Misionet mbeten plane; në këtë fazë nuk ka dorëzime reale, karburant të shpenzuar fizikisht ose statistika misionesh të përfunduara/dështuara. Afatet e misioneve mbeten të lidhura me bazën kohore të planifikuesit, jo me një orë të simuluar që avancon. Nuk trajtohen ende nga CSV ndryshimet e popullsisë, kolonitë e reja ose ashpërsia e ngjarjeve. Për hollësi dhe kufizime të tjera shih `docs/NgjarjetKohore_Udhezime.md`.
+
+### Faza 9 — Simulimi determinist i ekzekutimit të misioneve (testuar)
+- `SimulimEkzekutimi` merr caktimet e Fazës 5 dhe përpunon **nisjet dhe mbërritjet sipas orës**, pa ndryshuar grafikun ose flotën origjinale. `RezultatEkzekutimi` ruan statuset, arsyet, stokun final dhe statistikat faktike të simulimit.
+- Statuset janë `CAKTUAR` (ende pa nisur), `NE_UDHETIM`, `PERFUNDUAR`, `DESHTUAR` dhe `SHTYRE`. Një mision i caktuar nuk raportohet si i përfunduar para dorëzimit.
+- Në nisje kontrollohen pozicioni, koha e disponueshmërisë, karburanti dhe stoku. Vetëm nisja reale në simulim zbrit ngarkesën dhe karburantin dhe regjistron koston operative. Në mbërritje, ngarkesa dorëzohet nëse magazina ka hapësirë.
+- **Supozim i modelit:** nëse magazina është e mbushur në mbërritje, misioni konsiderohet i dështuar dhe e gjithë ngarkesa e tij shënohet e humbur; nuk aplikohet pritje apo ridrejtim. Për mbërritje dhe nisje me të njëjtën orë, mbërritjet përpunohen të parat.
+- `Faza9Main.java` është demonstrim i veçantë. `Main.java`, `PlanifikimMisioneve.java`, `RiplanifikimSelektiv.java` dhe `CivilizationScore` nuk ndryshohen nga kjo shtesë. **Simulimi nuk është i integruar ende me ngjarjet e Fazës 8 gjatë udhëtimit.**
+- **Verifikimi në Windows me Java 25:** 25/25 teste të reja dhe 266/266 teste të ekzekutuara nga `testo_simulim_ekzekutimi.bat`, bashkë me regresionet e Fazës 8, misioneve të jashtme, Fazave 5–6, integrimit dhe `CivilizationScore`.
+
+**Demonstrimi i konfirmuar në `data/test5`:**
+
+| Matja | Deri në orën 1 | Deri në orën 168 |
+|---|---:|---:|
+| Misione të caktuara në plan | 5 | 5 |
+| Misione të shtyra | 2 | 2 |
+| Misione në udhëtim | 5 | 0 |
+| Misione të përfunduara | 0 | 4 |
+| Misione të dështuara | 0 | 1 |
+| Njësi të dorëzuara | 0 | 337 |
+| Njësi të humbura | 0 | 223 |
+| Karburant i shpenzuar në simulim | 40.00 | 40.00 |
+| Kosto operative e regjistruar | 242.30 | 242.30 |
+
+Në orën 1 të pesë anijet kanë nisur; për këtë arsye karburanti dhe kostoja e regjistruar janë të njëjta në të dy horizontet. Këto rezultate janë **të simuluara**, jo transport fizik i kryer jashtë programit; asnjë dështim probabilistik nuk është gjeneruar. Shih `docs/SimulimEkzekutimi_Udhezime.md`.
 
 ### Faza 7 — Dataset-et dhe eksperimentet e përsëritura (testuar)
 - `DijkstraEksperimental` krahason të njëjtën logjikë Dijkstra me dhe pa ndalim të hershëm, duke verifikuar përputhjen me Fazën 2.
@@ -457,6 +483,8 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 
 **Faza 8 — përpunimi kronologjik:** Për `N` ngjarje, leximi dhe renditja stabile kërkojnë `O(N log N)` kohë dhe `O(N)` hapësirë. Përpunimi i ngjarjeve shton koston e algoritmeve ekzistuese të ri-planifikimit; kjo kosto nuk është konstante dhe varet nga ndryshimet, grafi, resurset, anijet dhe misionet.
 
+**Faza 9 — simulimi i ekzekutimit:** Për `M` caktime, `R` regjistrime resursesh dhe `A` anije, ndërtimi i gjendjes kërkon `O(R+A+M)`, renditja e deri `2M` veprimeve kërkon `O(M log M)`, ndërsa përpunimi `O(M)` në rastin mesatar me `HashMap`. Gjithsej: **`O(R+A+M log M)` kohë** dhe **`O(R+A+M)` hapësirë**. Operacionet hash konsiderohen `O(1)` mesatarisht, jo në rastin më të keq.
+
 ## 8. Supozimet dhe kufizimet
 - Grafi është i drejtuar. Rrugët e bllokuara ruhen në të dhëna, por nuk përdoren nga Dijkstra.
 
@@ -476,7 +504,7 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 
 - `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
 
-- Versioni aktual ka caktim paraprak të anijeve dhe **ri-planifikim pas ngjarjeve në Fazën 6**, por **jo ekzekutim fizik të transferimeve ose simulim të plotë të civilizimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
+- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve në Fazën 6** dhe **simulim determinist të një plani statik në Fazën 9**, por **jo simulim të integruar të gjithë civilizimit me ngjarje gjatë ekzekutimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
 
 ## 9. Formati i të dhënave (aktual)
 **`data/small/kerkesat_misioneve.csv`** (edhe në dataset-et e tjera sintetike ku është gjeneruar)
@@ -741,6 +769,7 @@ ChronosNexus/
 │   ├── Faza6Main.java
 │   ├── Faza7Main.java
 │   ├── Faza8Main.java
+│   ├── Faza9Main.java
 │   ├── MatjeMemorieLarge.java
 │   ├── model/
 │   │   ├── Planet.java
@@ -777,6 +806,8 @@ ChronosNexus/
 │       ├── RezultatMisioneve.java
 │       ├── VleresimCivilizimi.java
 │       ├── RezultatCivilizimi.java
+│       ├── SimulimEkzekutimi.java
+│       ├── RezultatEkzekutimi.java
 │       ├── CacheRrugesh.java
 │       ├── RiplanifikimSelektiv.java
 │       └── DijkstraEksperimental.java
@@ -829,11 +860,12 @@ ChronosNexus/
 │   ├── CivilizationScore_Udhezime.md
 │   ├── MisionetJashtme_Udhezime.md
 │   ├── NgjarjetKohore_Udhezime.md
+│   ├── SimulimEkzekutimi_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` është pika hyrëse e integruar dhe përfshin vlerësimin e planit; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi; `Faza7Main.java` shërben për benchmark-et, ndërsa `Faza8Main.java` demonstron ngjarjet e renditura kronologjikisht. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet i paekzekutuar; është i përfshirë në specifikimin e profesorit dhe kërkon vlerësim të veçantë.
+`Main.java` është pika hyrëse e integruar dhe përfshin vlerësimin e planit; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi; `Faza7Main.java` shërben për benchmark-et, ndërsa `Faza8Main.java` demonstron ngjarjet e renditura kronologjikisht dhe `Faza9Main.java` demonstron ekzekutimin determinist të një plani statik. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet i paekzekutuar; është i përfshirë në specifikimin e profesorit dhe kërkon vlerësim të veçantë.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
@@ -854,12 +886,24 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_civilization_score.bat
 .\testo_misionet_jashtme.bat
 .\testo_ngjarje_kohore.bat
+.\testo_simulim_ekzekutimi.bat
 ```
 **Rezultatet e paketës së mëparshme në Windows me Java 25 (`testo_civilization_score.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`, `CivilizationScore` `41/41`: **310/310 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
 
-**Testimi i shtesës së misioneve të jashtme në Windows (`testo_misionet_jashtme.bat`):** **14/14 teste të reja**, plus **58/58** për Fazën 5, **73/73** për Fazën 6, **36/36** për integrimin dhe **41/41** për `CivilizationScore`, pra **222/222 të ekzekutuara**. Historikisht ishin **310/310** teste; pas kësaj shtese nën-totali ishte **324**, ndërsa pas Fazës 8 totali i pritshëm është **343**. Skripti i misioneve të jashtme nuk i ekzekuton testet e Fazave 1–4 dhe Fazës 7. Ky dallim duhet ruajtur në interpretimin e raportit.
+**Testimi i shtesës së misioneve të jashtme në Windows (`testo_misionet_jashtme.bat`):** **14/14 teste të reja**, plus **58/58** për Fazën 5, **73/73** për Fazën 6, **36/36** për integrimin dhe **41/41** për `CivilizationScore`, pra **222/222 të ekzekutuara**. Historikisht ishin **310/310** teste; pas kësaj shtese nën-totali ishte **324**, ndërsa pas Fazës 8 totali ishte **343** (pas Fazës 9 **368**). Skripti i misioneve të jashtme nuk i ekzekuton testet e Fazave 1–4 dhe Fazës 7. Ky dallim duhet ruajtur në interpretimin e raportit.
 
-**Testimi i Fazës 8 në Windows (`testo_ngjarje_kohore.bat`):** **19/19** teste të reja, plus **14/14** misione të jashtme, **73/73** Faza 6, **36/36** integrimi final dhe **41/41** `CivilizationScore`, gjithsej **183/183** të ekzekutuara nga ky skript. Ky ekzekutim nuk përfshin Fazën 5, Fazat 1–4 ose Fazën 7. Totali i pritshëm i testeve të dallueshme të projektit është **343** (= 310 historike + 14 misione të jashtme + 19 ngjarje kohore), por nuk ka ende një ekzekutim të vetëm të të 343 testeve.
+**Testimi i Fazës 8 në Windows (`testo_ngjarje_kohore.bat`):** **19/19** teste të reja, plus **14/14** misione të jashtme, **73/73** Faza 6, **36/36** integrimi final dhe **41/41** `CivilizationScore`, gjithsej **183/183** të ekzekutuara nga ky skript. Ky ekzekutim nuk përfshin Fazën 5, Fazat 1–4 ose Fazën 7. Totali pas Fazës 8 ishte **343** (= 310 historike + 14 misione të jashtme + 19 ngjarje kohore); me Fazën 9 totali i pritshëm është **368**, por nuk ka ende një ekzekutim të vetëm të të gjitha testeve.
+
+**Testimi i Fazës 9 në Windows (`testo_simulim_ekzekutimi.bat`):** 25/25 teste të reja, plus 19/19 Faza 8, 14/14 misionet e jashtme, 58/58 Faza 5, 73/73 Faza 6, 36/36 integrimi dhe 41/41 `CivilizationScore`: **266/266 të ekzekutuara dhe të kaluara**. Skripti nuk përfshin Fazat 1–4 dhe Fazën 7. Totali i pritshëm i testeve të dallueshme të projektit është **368** (= 310 historike + 14 + 19 + 25), **jo** një paketë e vetme prej 368 testesh të ekzekutuara së bashku.
+
+Demonstrimet e konfirmuara në Windows, pas kompilimit:
+
+```bat
+java -cp out Faza9Main data\test5 168
+java -cp out Faza9Main data\test5 1
+```
+
+Në orën 168: 4 misione të përfunduara, 1 i dështuar dhe 2 të shtyra; 337 njësi të dorëzuara, 223 të humbura, 40.00 karburant dhe 242.30 kosto. Në orën 1: 5 misione në udhëtim dhe 0 njësi të dorëzuara. Kjo mat vetëm një plan statik të simuluar, jo ngjarje gjatë udhëtimit.
 
 Demonstrimi i veçantë, pas kompilimit të Fazës 8:
 
@@ -906,7 +950,8 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | `CivilizationScore` | Pikëzimi i planit, statistikat dhe validimi i rezultateve | 41/41 |
 | Misionet e jashtme | Leximi CSV, rezervimet, integrimi me Greedy dhe misionet urgjente | 14/14 |
 | 8 | Ngjarjet nga CSV me orë logjike dhe ri-planifikimi pas tyre | 19/19 |
-| **Gjithsej i pritshëm** | **310 teste historike + 14 teste për misionet + 19 teste për Fazën 8; jo të gjitha të riekzekutuara së bashku** | **343** |
+| 9 | Simulimi determinist i ekzekutimit të një plani statik | 25/25 |
+| **Gjithsej i pritshëm** | **310 historike + 14 misione të jashtme + 19 Faza 8 + 25 Faza 9; jo të gjitha të riekzekutuara së bashku** | **368** |
 
 Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse; Large ka dy grafikë dhe një raport të veçantë të memories. **Punë e pambuluar nga testimi aktual:** dataset-i Extreme, integrimi i plotë i resurseve/anijeve në Large dhe matja e maksimumit absolut/RSS të procesit. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
@@ -917,6 +962,8 @@ Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse;
 
 **Shtesa e misioneve të jashtme:** leximi i CSV-së, rezervimet pa dyfishim dhe integrimi me Greedy janë testuar në Windows: **14/14 teste të reja** dhe **222/222 në ekzekutimin e skriptit përkatës me regresion**. Kjo shtesë nuk është matur ende në ngarkesën e plotë Large ose Extreme dhe nuk simulon përfundimin fizik të misioneve.
 
-**Faza 8 — ngjarjet kohore:** Në Windows me Java 25, **19/19** testet e reja kaluan; skripti ekzekutoi **183/183** teste duke përfshirë regresionet e përzgjedhura. Demonstrimi me tri ngjarje nga CSV raportoi 337, 194 dhe 193 njësi të caktuara pas secilës ngjarje dhe zero invalidime të cache-it të rrugëve. Këto rezultate përfaqësojnë ri-planifikim të caktimeve, jo rezultate fizike të misioneve. Totali i pritshëm i test-suite është **343**, ende i paverifikuar në një ekzekutim të vetëm.
+**Faza 8 — ngjarjet kohore:** Në Windows me Java 25, **19/19** testet e reja kaluan; skripti ekzekutoi **183/183** teste duke përfshirë regresionet e përzgjedhura. Demonstrimi me tri ngjarje nga CSV raportoi 337, 194 dhe 193 njësi të caktuara pas secilës ngjarje dhe zero invalidime të cache-it të rrugëve. Këto rezultate përfaqësojnë ri-planifikim të caktimeve, jo rezultate fizike të misioneve. Totali i pritshëm pas Fazës 8 ishte **343**; pas Fazës 9 është **368**, ende i paverifikuar në një ekzekutim të vetëm.
 
 **Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike lexohet nga shtesa e misioneve të jashtme dhe integrohet me planifikuesin ekzistues. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; misionet urgjente mund të futen edhe në CSV-në e ngjarjeve të Fazës 8, por ora logjike nuk është simulim fizik i kohës. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
+
+**Faza 9 — rezultatet faktike të simulimit:** Në Windows me Java 25 kaluan 25/25 testet e reja dhe 266/266 testet e skriptit me regresion. Në `test5` deri në orën 168 përfunduan 4 misione, dështoi 1 dhe u shtynë 2; u dorëzuan 337 njësi dhe u humbën 223 sipas rregullit të magazinës së mbushur. Në orën 1 ishin 5 misione në udhëtim dhe nuk kishte dorëzime. Këto statistika të simuluara nuk janë zëvendësim i `CivilizationScore` të planit dhe nuk provojnë rezultate në Large/Extreme.
