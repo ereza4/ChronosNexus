@@ -1,10 +1,7 @@
-import algoritme.*;
-import graf.LexuesIDhenave;
-import java.nio.file.Files;
+import algoritme.PasiguriMisioneve;
+import algoritme.SimulimEkzekutimi;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
-import model.KerkeseMisioni;
 
 /** Demonstrim i pasigurise ne nje plan statik, me seed te riprodhueshem. */
 public final class Faza10Main {
@@ -16,13 +13,10 @@ public final class Faza10Main {
             double deri = args.length > 1 ? Double.parseDouble(args[1]) : 168;
             long seed = args.length > 2 ? Long.parseLong(args[2]) : 2026;
             double vonesa = args.length > 3 ? Double.parseDouble(args[3]) : 4;
-            var graf = LexuesIDhenave.lexo(dosja);
-            var anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
-            var shperndarja = ShperndarjeGreedy.meUrgjence(graf, 7, 2);
-            Path csv = dosja.resolve("kerkesat_misioneve.csv");
-            List<KerkeseMisioni> kerkesat = Files.exists(csv)
-                    ? LexuesKerkesashMisioni.lexo(csv, graf) : List.of();
-            var plani = PlanifikimMisioneve.mePrioritet(graf, shperndarja, anijet, 7, kerkesat);
+            var teDhenat = PergatitjeDemonstrimi.lexoDhePlanifiko(dosja);
+            var graf = teDhenat.graf();
+            var anijet = teDhenat.anijet();
+            var plani = teDhenat.plani();
             var ndikimet = PasiguriMisioneve.gjenero(plani.caktimet(), seed, vonesa);
             var r = SimulimEkzekutimi.ekzekuto(graf, anijet, plani, deri, ndikimet);
             System.out.printf(Locale.US,
