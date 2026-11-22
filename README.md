@@ -131,9 +131,9 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 - Kërkesat e jashtme shndërrohen në misione me ID `1_000_000 + id` dhe bashkohen me misionet e Fazës 4 në **të njëjtën planifikim Greedy të anijeve**. Ato konkurrojnë për pozicionin, kohën, karburantin dhe kapacitetin e njëjtë të flotës. Rëndësia fillestare merret nga `rendesiaStrategjike` e planetit pritës, sepse CSV-ja nuk përmban kolonë prioriteti.
 - `Main.java` lexon CSV-në nëse ajo ndodhet në dosjen e dataset-it; mungesa e saj ruan sjelljen e mëparshme për `data/test5`.
 - `RiplanifikimSelektiv.shtoMisionUrgjent(KerkeseMisioni)` pranon mision të ri gjatë ekzekutimit dhe rillogarit caktimet Greedy të flotës, pa ribërë Fazën 4 ose invalidimin e cache-it të rrugëve vetëm për këtë shtim. Kjo **nuk nënkupton ri-planifikim selektiv të çdo caktimi individual**.
-- **Rezultati i konfirmuar në Windows:** `testo_misionet_jashtme.bat` kaloi **14/14 teste të reja** dhe **208/208 teste regresioni** të Fazave 5–6, integrimit final dhe `CivilizationScore`: **222/222 teste të ekzekutuara**. Totali i pritshëm i paketës së testeve të projektit është **324** (310 të mëparshme + 14 të reja); të gjitha 324 nuk janë riekzekutuar bashkë në këtë skript.
+- **Rezultati i konfirmuar në Windows:** `testo_misionet_jashtme.bat` kaloi **14/14 teste të reja** dhe **208/208 teste regresioni** të Fazave 5–6, integrimit final dhe `CivilizationScore`: **222/222 teste të ekzekutuara**. Në kohën e kësaj shtese, totali i pritshëm ishte **324** (310 historike + 14 të reja); me 19 testet e Fazës 8, totali aktual i pritshëm është **343**. Këto teste nuk janë riekzekutuar të gjitha bashkë.
 
-**Semantika dhe kufizimet:** Rezervimet e jashtme janë konservative dhe mund të mbeten të zëna në plan kur një mision shtyhet për mungesë anijeje. Një itinerar shënues për kërkesën pa rrugë shërben vetëm për raportim, jo si rrugë e ekzekutueshme. Nuk ka ende CSV të përgjithshme të ngjarjeve me kohë, simulim të përfundimit/dështimit fizik të misioneve ose benchmark të plotë të 5,000 misioneve në Large. `CAKTUAR` nuk do të thotë `PERFUNDUAR`. Dokumentacioni shtesë gjendet te `docs/MisionetJashtme_Udhezime.md`.
+**Semantika dhe kufizimet:** Rezervimet e jashtme janë konservative dhe mund të mbeten të zëna në plan kur një mision shtyhet për mungesë anijeje. Një itinerar shënues për kërkesën pa rrugë shërben vetëm për raportim, jo si rrugë e ekzekutueshme. CSV-ja e ngjarjeve me kohë është shtuar në Fazën 8, por nuk ka ende simulim të përfundimit/dështimit fizik të misioneve ose benchmark të plotë të 5,000 misioneve në Large. `CAKTUAR` nuk do të thotë `PERFUNDUAR`. Dokumentacioni shtesë gjendet te `docs/MisionetJashtme_Udhezime.md`.
 
 ### Faza 6 — Ngjarjet dinamike dhe ri-planifikimi selektiv (implementuar)
 - `NgjarjeGalaktike` përfaqëson bllokimin, hapjen, ndryshimin ose shtimin e rrugës, prishjen e anijes dhe ndryshimin e prodhimit të resursit. Ngjarjet aplikohen mbi një **kopje** të gjendjes; grafi dhe flota origjinale nuk ndryshohen.
@@ -148,7 +148,24 @@ Këto teste kontrollojnë edhe skajet paralele, planetët e panjohur, burimin e 
 
 - **Rezultati i konfirmuar në Windows me Java 25:** `testo_faza6.bat` ekzekutoi regresionin e Fazave 1–6, gjithsej **210/210 teste**; vetë Faza 6 kaloi **73/73**. Në një bllokim rruge u invaliduan **4 nga 10 kërkesa**, me **4 kërkime Dijkstra kundrejt 10** dhe **16 nyje kundrejt 32**. Për 80 skenarë me seed 2026, rezultati i cache-it përputhej me Dijkstra nga zero në 60 kërkesat e testuara për skenar.
 
-**Kufizime:** Nuk ka hyrje të pavarur të misionit urgjent, ekzekutim fizik të dërgesave ose simulim të rrjedhës së kohës. Testimi Large mat rrugëtimin dhe cache-in, **jo** përmirësimin e performancës totale të planifikimit të resurseve dhe misioneve. Krahasimet e demonstrimit të Fazës 6 nuk janë benchmark përfundimtar.
+**Kufizime të Fazës 6:** Hyrja e misioneve urgjente dhe skenarët CSV me orë logjike u shtuan më pas; nuk ka ende ekzekutim fizik të dërgesave ose simulim të rrjedhës së kohës. Testimi Large mat rrugëtimin dhe cache-in, **jo** përmirësimin e performancës totale të planifikimit të resurseve dhe misioneve. Krahasimet e demonstrimit të Fazës 6 nuk janë benchmark përfundimtar.
+
+### Faza 8 — Ngjarjet dinamike me kohë logjike (testuar)
+- `NgjarjeKohore` modelon një veprim të shoqëruar me orën logjike; `LexuesNgjarjeshKohore` lexon CSV-në dhe i rendit ngjarjet në mënyrë stabile sipas orës. Për ngjarje në të njëjtën orë ruhet rendi i skedarit.
+- `ProcesuesNgjarjeshKohore` përdor `RiplanifikimSelektiv` të Fazës 6 për të përditësuar planet. Nuk janë kopjuar implementimet e Dijkstra, Greedy ose mekanizmat e invalidimit.
+- Mbështeten `BLLOKO_RRUGE`, `HAP_RRUGE`, `PRISH_ANIJE`, `NDRYSHO_PRODHIM` dhe `MISION_URGJENT`; për këtë të fundit përdoret API-ja ekzistuese `shtoMisionUrgjent` pa rilogaritur Fazën 4 vetëm për shtimin e kërkesës.
+- `Faza8Main.java` është demonstrim i pavarur. `Main.java` nuk është ndryshuar nga kjo shtesë; hyrja e ngjarjeve kohore nuk është ende pjesë e pikës hyrëse të integruar.
+- **Verifikimi në Windows, Java 25:** 19/19 teste të reja kaluan. Skripti ekzekutoi gjithashtu 14/14 testet e misioneve të jashtme, 73/73 të Fazës 6, 36/36 të integrimit dhe 41/41 të `CivilizationScore`: **183/183** teste në ekzekutimin e raportuar. Testet e Fazës 5 janë konfirmuar më parë, por nuk janë ekzekutuar nga ky skript.
+
+**Demonstrimi në `data/test5` me `data/shembuj/ngjarjet_kohore.csv`:**
+
+| Ora logjike | Ngjarja | Rillogaritje resursesh | Rillogaritje misionesh | Invalidime cache | Njësi të caktuara |
+|---:|---|---|---|---:|---:|
+| 2 | `PRISH_ANIJE` | Jo | Po | 0 | 337 |
+| 4 | `NDRYSHO_PRODHIM` | Po | Po | 0 | 194 |
+| 6 | `MISION_URGJENT` | Jo | Po | 0 | 193 |
+
+**Kufizimi kryesor:** ora shërben për renditjen e ngjarjeve, jo për avancimin fizik të simulimit. Misionet mbeten plane; në këtë fazë nuk ka dorëzime reale, karburant të shpenzuar fizikisht ose statistika misionesh të përfunduara/dështuara. Afatet e misioneve mbeten të lidhura me bazën kohore të planifikuesit, jo me një orë të simuluar që avancon. Nuk trajtohen ende nga CSV ndryshimet e popullsisë, kolonitë e reja ose ashpërsia e ngjarjeve. Për hollësi dhe kufizime të tjera shih `docs/NgjarjetKohore_Udhezime.md`.
 
 ### Faza 7 — Dataset-et dhe eksperimentet e përsëritura (testuar)
 - `DijkstraEksperimental` krahason të njëjtën logjikë Dijkstra me dhe pa ndalim të hershëm, duke verifikuar përputhjen me Fazën 2.
@@ -438,6 +455,8 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
+**Faza 8 — përpunimi kronologjik:** Për `N` ngjarje, leximi dhe renditja stabile kërkojnë `O(N log N)` kohë dhe `O(N)` hapësirë. Përpunimi i ngjarjeve shton koston e algoritmeve ekzistuese të ri-planifikimit; kjo kosto nuk është konstante dhe varet nga ndryshimet, grafi, resurset, anijet dhe misionet.
+
 ## 8. Supozimet dhe kufizimet
 - Grafi është i drejtuar. Rrugët e bllokuara ruhen në të dhëna, por nuk përdoren nga Dijkstra.
 
@@ -497,6 +516,17 @@ id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpe
 ```
 
 Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e Fazës 4 dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet e Fazës 6 krijohen në kodin e demonstrimit; **nuk ka CSV hyrëse të pavarur për ngjarjet**.
+
+**Ngjarjet kohore (Faza 8)** ruhen veçmas nga të dhënat bazë të galaktikës te `data/shembuj/ngjarjet_kohore.csv`:
+
+```csv
+ora,tipi,parametra
+2,PRISH_ANIJE,1
+4,NDRYSHO_PRODHIM,1:USHQIM:1
+6,MISION_URGJENT,88:1:2:USHQIM:1:24:10
+```
+
+Për `MISION_URGJENT`, parametrat janë `id:nga:te:lloji:sasia:afatiOre:rendesia`. Orët duhet të jenë numra jonegativë të fundëm. Ngjarjet e ndryshimit të grafit ose flotës përdorin validimet ekzistuese gjatë zbatimit.
 
 ## 10. Dataset-et dhe riprodhueshmëria
 | Dataset-i | Planetë | Rrugë | Kërkesa sintetike misioni | Anije | Projekte | Statusi |
@@ -710,6 +740,7 @@ ChronosNexus/
 │   ├── Faza5Main.java
 │   ├── Faza6Main.java
 │   ├── Faza7Main.java
+│   ├── Faza8Main.java
 │   ├── MatjeMemorieLarge.java
 │   ├── model/
 │   │   ├── Planet.java
@@ -721,6 +752,7 @@ ChronosNexus/
 │   │   ├── Anije.java
 │   │   ├── Mision.java
 │   │   ├── KerkeseMisioni.java
+│   │   ├── NgjarjeKohore.java
 │   │   ├── CaktimMisioni.java
 │   │   └── NgjarjeGalaktike.java
 │   ├── graf/
@@ -739,6 +771,8 @@ ChronosNexus/
 │       ├── RezultatShperndarjeje.java
 │       ├── LexuesAnijesh.java
 │       ├── LexuesKerkesashMisioni.java
+│       ├── LexuesNgjarjeshKohore.java
+│       ├── ProcesuesNgjarjeshKohore.java
 │       ├── PlanifikimMisioneve.java
 │       ├── RezultatMisioneve.java
 │       ├── VleresimCivilizimi.java
@@ -747,6 +781,8 @@ ChronosNexus/
 │       ├── RiplanifikimSelektiv.java
 │       └── DijkstraEksperimental.java
 ├── data/
+│   ├── shembuj/
+│   │   └── ngjarjet_kohore.csv
 │   └── test5/
 │       ├── planetet.csv
 │       ├── rruget.csv
@@ -763,7 +799,8 @@ ChronosNexus/
 │   ├── TestFaza7.java
 │   ├── TestIntegrimFinal.java
 │   ├── TestCivilizationScore.java
-│   └── TestMisioneJashtme.java
+│   ├── TestMisioneJashtme.java
+│   └── TestNgjarjeKohore.java
 ├── testo_faza1.bat
 ├── testo_faza2.bat
 ├── testo_faza3.bat
@@ -776,6 +813,7 @@ ChronosNexus/
 ├── testo_integrim_final.bat
 ├── testo_civilization_score.bat
 ├── testo_misionet_jashtme.bat
+├── testo_ngjarje_kohore.bat
 ├── scripts/
 │   ├── gjenero_dataset.py
 │   ├── grafike_faza7.py
@@ -790,11 +828,12 @@ ChronosNexus/
 │   ├── Large_Memorie_Udhezime.md
 │   ├── CivilizationScore_Udhezime.md
 │   ├── MisionetJashtme_Udhezime.md
+│   ├── NgjarjetKohore_Udhezime.md
 │   ├── grafike/                # 10 grafikë të Fazës 7
 │   └── rezultate/              # përmbledhja CSV e Fazës 7
 └── rezultate/                  # CSV-të e gjeneruara
 ```
-`Main.java` është pika hyrëse e integruar dhe përfshin vlerësimin e planit; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi dhe `Faza7Main.java` është programi i benchmark-eve. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet opsional dhe i paekzekutuar.
+`Main.java` është pika hyrëse e integruar dhe përfshin vlerësimin e planit; `Faza1Main.java` deri `Faza6Main.java` janë programe demonstrimi; `Faza7Main.java` shërben për benchmark-et, ndërsa `Faza8Main.java` demonstron ngjarjet e renditura kronologjikisht. `MatjeMemorieLarge.java` mat Java heap në Large. Dosjet `data/small/`, `data/medium/` dhe `data/large/` u krijuan me gjeneratorin; Extreme mbetet i paekzekutuar; është i përfshirë në specifikimin e profesorit dhe kërkon vlerësim të veçantë.
 
 ## 13. Ekzekutimi dhe testet
 **Kërkesat:** JDK 17 ose më i ri (testuar në Windows me Java 25), Python 3 për dataset-et dhe `matplotlib` për grafikët, Windows për skriptet `.bat`.
@@ -814,10 +853,21 @@ Hap terminalin në dosjen kryesore të projektit dhe ekzekuto:
 .\testo_integrim_final.bat
 .\testo_civilization_score.bat
 .\testo_misionet_jashtme.bat
+.\testo_ngjarje_kohore.bat
 ```
 **Rezultatet e paketës së mëparshme në Windows me Java 25 (`testo_civilization_score.bat`):** Fazat 1–6 `210/210`, Faza 7 Java `16/16`, Faza 7 Python `7/7`, integrimi final `36/36`, `CivilizationScore` `41/41`: **310/310 teste të kaluara**. `eksperimente_faza7.bat` përsërit regresionin, gjeneron Small/Medium, ekzekuton matjet, krijon 10 grafikë dhe përmbledh 20 grupe. Për gjenerimin e grafikëve kërkohet `matplotlib` (`python -m pip install matplotlib`).
 
-**Testimi i shtesës së misioneve të jashtme në Windows (`testo_misionet_jashtme.bat`):** **14/14 teste të reja**, plus **58/58** për Fazën 5, **73/73** për Fazën 6, **36/36** për integrimin dhe **41/41** për `CivilizationScore`, pra **222/222 të ekzekutuara**. Historikisht ishin **310/310** teste; tani totali i pritshëm është **324**, por skripti i shtesës nuk i ekzekuton testet e Fazave 1–4 dhe Fazës 7. Ky dallim duhet ruajtur në interpretimin e raportit.
+**Testimi i shtesës së misioneve të jashtme në Windows (`testo_misionet_jashtme.bat`):** **14/14 teste të reja**, plus **58/58** për Fazën 5, **73/73** për Fazën 6, **36/36** për integrimin dhe **41/41** për `CivilizationScore`, pra **222/222 të ekzekutuara**. Historikisht ishin **310/310** teste; pas kësaj shtese nën-totali ishte **324**, ndërsa pas Fazës 8 totali i pritshëm është **343**. Skripti i misioneve të jashtme nuk i ekzekuton testet e Fazave 1–4 dhe Fazës 7. Ky dallim duhet ruajtur në interpretimin e raportit.
+
+**Testimi i Fazës 8 në Windows (`testo_ngjarje_kohore.bat`):** **19/19** teste të reja, plus **14/14** misione të jashtme, **73/73** Faza 6, **36/36** integrimi final dhe **41/41** `CivilizationScore`, gjithsej **183/183** të ekzekutuara nga ky skript. Ky ekzekutim nuk përfshin Fazën 5, Fazat 1–4 ose Fazën 7. Totali i pritshëm i testeve të dallueshme të projektit është **343** (= 310 historike + 14 misione të jashtme + 19 ngjarje kohore), por nuk ka ende një ekzekutim të vetëm të të 343 testeve.
+
+Demonstrimi i veçantë, pas kompilimit të Fazës 8:
+
+```bat
+java -cp out Faza8Main data\test5 data\shembuj\ngjarjet_kohore.csv 7
+```
+
+Komanda proceson tri ngjarje në orët 2, 4 dhe 6 dhe raporton përkatësisht 337, 194 dhe 193 njësi të caktuara. Ora është logjike dhe nuk nënkupton se transportet u kryen fizikisht.
 
 `testo_integrim_final.bat` ekzekuton testet e mëparshme, testet e integrimit dhe demonstrimin e `Main.java`. `testo_civilization_score.bat` ekzekuton të njëjtat teste, më pas **41 testet shtesë** të pikëzimit; `Main.java` raporton `CivilizationScore` para dhe pas ngjarjes dhe shton statistikat e planit në `rezultate/integrim_final.csv`. Për ekzekutimin manual pas kompilimit:
 
@@ -855,7 +905,8 @@ Skedari **`rezultate/faza2_rruge.csv` mbishkruhet pas çdo kërkimi** dhe përmb
 | Integrimi final | `Main.java`, lidhja e fazave dhe ngjarjet dinamike | 36/36 |
 | `CivilizationScore` | Pikëzimi i planit, statistikat dhe validimi i rezultateve | 41/41 |
 | Misionet e jashtme | Leximi CSV, rezervimet, integrimi me Greedy dhe misionet urgjente | 14/14 |
-| **Gjithsej i pritshëm** | **310 teste historike + 14 të reja; jo të gjitha të riekzekutuara së bashku** | **324** |
+| 8 | Ngjarjet nga CSV me orë logjike dhe ri-planifikimi pas tyre | 19/19 |
+| **Gjithsej i pritshëm** | **310 teste historike + 14 teste për misionet + 19 teste për Fazën 8; jo të gjitha të riekzekutuara së bashku** | **343** |
 
 Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse; Large ka dy grafikë dhe një raport të veçantë të memories. **Punë e pambuluar nga testimi aktual:** dataset-i Extreme, integrimi i plotë i resurseve/anijeve në Large dhe matja e maksimumit absolut/RSS të procesit. Integrimi funksional në `Main.java` është verifikuar në `test5`; nuk pretendohet ekzekutim i plotë në galaktika Large/Extreme.
 
@@ -866,4 +917,6 @@ Eksperimentet Small/Medium përfshijnë 10 grafikë dhe 20 grupe përmbledhëse;
 
 **Shtesa e misioneve të jashtme:** leximi i CSV-së, rezervimet pa dyfishim dhe integrimi me Greedy janë testuar në Windows: **14/14 teste të reja** dhe **222/222 në ekzekutimin e skriptit përkatës me regresion**. Kjo shtesë nuk është matur ende në ngarkesën e plotë Large ose Extreme dhe nuk simulon përfundimin fizik të misioneve.
 
-**Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike lexohet nga shtesa e misioneve të jashtme dhe integrohet me planifikuesin ekzistues. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; futja e misioneve urgjente ekziston përmes API-së së re, por jo përmes një mekanizmi të përgjithshëm të ngjarjeve me kohë. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
+**Faza 8 — ngjarjet kohore:** Në Windows me Java 25, **19/19** testet e reja kaluan; skripti ekzekutoi **183/183** teste duke përfshirë regresionet e përzgjedhura. Demonstrimi me tri ngjarje nga CSV raportoi 337, 194 dhe 193 njësi të caktuara pas secilës ngjarje dhe zero invalidime të cache-it të rrugëve. Këto rezultate përfaqësojnë ri-planifikim të caktimeve, jo rezultate fizike të misioneve. Totali i pritshëm i test-suite është **343**, ende i paverifikuar në një ekzekutim të vetëm.
+
+**Vështirësitë dhe kufizimet:** Dataset-i **Extreme** nuk është matur; në Large janë matur vetëm rrugëtimi, cache-i dhe heap-i, jo i gjithë sistemi. `kerkesat_misioneve.csv` i dataset-eve sintetike lexohet nga shtesa e misioneve të jashtme dhe integrohet me planifikuesin ekzistues. Memoria heap e kampionuar nuk provon maksimumin absolut dhe nuk përfaqëson RAM-in total të procesit. Matjet janë nga pesë përsëritje dhe nuk lejojnë përgjithësime statistikore të forta. Cache-i i Fazës 6 nuk eliminon rillogaritjen e plotë të Fazave 4–5 kur ekzistojnë kufizime të përbashkëta; misionet urgjente mund të futen edhe në CSV-në e ngjarjeve të Fazës 8, por ora logjike nuk është simulim fizik i kohës. Integrimi në `Main.java` është testuar për funksionalitetin demonstrues në `test5`, jo si eksperiment shkallëzueshmërie.
