@@ -33,6 +33,14 @@ public final class SimulimEkzekutimi {
 
     public static RezultatEkzekutimi ekzekuto(Graf graf, List<Anije> anijet,
             RezultatMisioneve plan, double deriNeOre) {
+        return ekzekuto(graf, anijet, plan, deriNeOre, Map.of());
+    }
+
+    /** Simulon ndikime te paracaktuara per mision; Map.of() ruan Fazen 9. */
+    public static RezultatEkzekutimi ekzekuto(Graf graf, List<Anije> anijet,
+            RezultatMisioneve plan, double deriNeOre,
+            Map<Integer, NdikimPasigurie> ndikimet) {
+        Objects.requireNonNull(ndikimet, "Ndikimet mungojne");
         Objects.requireNonNull(graf, "Grafi mungon");
         Objects.requireNonNull(anijet, "Anijet mungojne");
         Objects.requireNonNull(plan, "Plani mungon");
@@ -64,6 +72,10 @@ public final class SimulimEkzekutimi {
         }
         List<Veprim> veprimet = new ArrayList<>();
         Set<Integer> caktuar = new HashSet<>();
+        for (var e : ndikimet.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null)
+                throw new IllegalArgumentException("Ndikim i pavlefshem");
+        }
         for (CaktimMisioni c : plan.caktimet()) {
             if (!ids.contains(c.mision().id()) || !caktuar.add(c.mision().id())
                     || plan.arsyetEShtyrjes().containsKey(c.mision().id())
@@ -74,7 +86,15 @@ public final class SimulimEkzekutimi {
                     || !stok.containsKey(t.te() + ":" + t.lloji()))
                 throw new IllegalArgumentException("Resurs i panjohur ne mision");
             veprimet.add(new Veprim(c.nisjeOre(), false, c));
-            veprimet.add(new Veprim(c.mberritjeOre(), true, c));
+            double vonesa = ndikimet.getOrDefault(c.mision().id(), NdikimPasigurie.PA_NDIKIM).vonesaOre();
+            double mberritje = c.mberritjeOre() + vonesa;
+            if (!Double.isFinite(mberritje))
+                throw new IllegalArgumentException("Ora e mberritjes tejkalon kufirin numerik");
+            veprimet.add(new Veprim(mberritje, true, c));
+        }
+        for (int id : ndikimet.keySet()) {
+            if (!caktuar.contains(id))
+                throw new IllegalArgumentException("Ndikim per mision te pacaktuar: " + id);
         }
         for (Mision m : plan.misionet()) {
             if (!plan.arsyetEShtyrjes().containsKey(m.id()) && !caktuar.contains(m.id()))
@@ -103,12 +123,27 @@ public final class SimulimEkzekutimi {
                 }
                 stok.put(nga, stok.get(nga) - t.sasia());
                 a.karburanti = Math.max(0, a.karburanti - c.karburantPerdorur());
-                a.lireNga = c.mberritjeOre();
+                a.lireNga = c.mberritjeOre() + ndikimet.getOrDefault(id, NdikimPasigurie.PA_NDIKIM).vonesaOre();
                 status.put(id, "NE_UDHETIM");
                 karburant += c.karburantPerdorur();
                 kosto += c.kostoOperative();
             } else if ("NE_UDHETIM".equals(status.get(id))) {
+                NdikimPasigurie ndikim = ndikimet.getOrDefault(id, NdikimPasigurie.PA_NDIKIM);
+                if (ndikim.deshton()) {
+                    status.put(id, "DESHTUAR");
+                    arsye.put(id, "Deshtim i udhetimit ne skenarin probabilistik");
+                    humbur = Math.addExact(humbur, t.sasia());
+                    // Anija e demtuar nuk mund te kryeje nisjet pasuese.
+                    a.lireNga = Double.POSITIVE_INFINITY;
+                    continue;
+                }
                 a.planeti = t.te();
+                if (c.mision().afatStrikt() && v.ora() > c.mision().afatiOre() + EPS) {
+                    status.put(id, "DESHTUAR");
+                    arsye.put(id, "Afati strikt i misionit u tejkalua");
+                    humbur = Math.addExact(humbur, t.sasia());
+                    continue;
+                }
                 String te = t.te() + ":" + t.lloji();
                 if (t.sasia() > kapacitet.get(te) - stok.get(te)) {
                     // Model konservativ: ngarkesa nuk mund te depozitohet dhe humbet.
