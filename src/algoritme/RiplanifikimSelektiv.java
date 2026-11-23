@@ -176,6 +176,21 @@ public final class RiplanifikimSelektiv {
                 para, shperndarja.sasiaPlanifikuar(), caktuarPara, misionet.sasiaCaktuar());
     }
 
+    /** Perdoret nga menaxhuesi i vendndodhjeve pasi ndertohet grafi i vlefshem. */
+    void perditesoVendndodhjet(Graf iRi, boolean rillogarit, boolean rrugeAktiveTeReja) {
+        Objects.requireNonNull(iRi, "Grafi i ri mungon");
+        // Llogaritja kryhet para nderrimit te gjendjes: gabimet nuk prekin cache-in.
+        RezultatShperndarjeje shperndarjaRe = rillogarit
+                ? ShperndarjeGreedy.meUrgjence(iRi, horizontDite, diteRezerve) : shperndarja;
+        RezultatMisioneve misioneRe = rillogarit
+                ? PlanifikimMisioneve.mePrioritet(iRi, shperndarjaRe, anijet,
+                        horizontDite, kerkesatJashtme) : misionet;
+        cache.perditesoGraf(iRi, 0, rrugeAktiveTeReja);
+        graf = iRi;
+        shperndarja = shperndarjaRe;
+        misionet = misioneRe;
+    }
+
     private boolean planPerdorSkajin(int id) {
         for (PlanTransferimi p : shperndarja.planet()) {
             if (p.idRrugeve().contains(id)) return true;

@@ -45,6 +45,9 @@ if errorlevel 1 exit /b 1
 echo === TestPergatitjeDemonstrimi ===
 java -cp out TestPergatitjeDemonstrimi
 if errorlevel 1 exit /b 1
+echo === TestFaza11 ===
+java -cp out TestFaza11
+if errorlevel 1 exit /b 1
 echo === Testet Python ===
 python scripts\testo_gjenerim.py
 if errorlevel 1 exit /b 1
