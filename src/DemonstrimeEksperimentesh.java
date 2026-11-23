@@ -15,26 +15,29 @@ final class DemoEksperimente {
     private DemoEksperimente() {}
     public static void main(String[] args) {
         try {
-            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: DemoEksperimente <rruge|cache|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
+            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: DemoEksperimente <rruge|cache|cache_skenare|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
             String menyra=args[0]; Path dosja=Path.of(args[1]);
             int nr=arg(args,2,menyra.equals("knapsack")?500:60,1,100000);
             int ngrohje=arg(args,3,2,0,100);
             int perseritje=arg(args,4,5,1,100);
             long seed=args.length>5?Long.parseLong(args[5]):2026;
             Graf g=LexuesIDhenave.lexo(dosja);
-            Files.createDirectories(CSV.getParent());
-            boolean eRe=Files.notExists(CSV)||Files.size(CSV)==0;
-            try(BufferedWriter out=Files.newBufferedWriter(CSV,StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND)) {
+            Path csvDalje=menyra.equals("cache_skenare")
+                    ? Path.of("rezultate","kontributi_riplanifikim.csv") : CSV;
+            Files.createDirectories(csvDalje.getParent());
+            boolean eRe=Files.notExists(csvDalje)||Files.size(csvDalje)==0;
+            try(BufferedWriter out=Files.newBufferedWriter(csvDalje,StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND)) {
                 if (eRe) out.write(HEADER+"\n");
                 switch(menyra) {
                     case "rruge" -> rruge(out,g,dosja,nr,ngrohje,perseritje,seed);
                     case "cache" -> cache(out,g,dosja,nr,ngrohje,perseritje,seed);
+                    case "cache_skenare" -> cacheSkenare(out,g,dosja,nr,ngrohje,perseritje,seed);
                     case "knapsack" -> knapsack(out,g,dosja,nr,ngrohje,perseritje,seed);
                     case "integrim" -> integrim(out,g,dosja,ngrohje,perseritje,seed);
                     default -> throw new IllegalArgumentException("Menyra e panjohur: "+menyra);
                 }
             }
-            System.out.println("Matjet u shtuan ne "+CSV+". Leximi CSV nuk perfshihet ne kohe.");
+            System.out.println("Matjet u shtuan ne "+csvDalje+". Leximi CSV nuk perfshihet ne kohe.");
         } catch(Exception ex) {System.err.println("GABIM EKSPERIMENTE: "+ex.getMessage());System.exit(1);}
     }
     private static int arg(String[] v,int i,int def,int min,int max) {
@@ -139,6 +142,104 @@ final class DemoEksperimente {
             if(i==reps-1)System.out.println("Cache: skaji "+skaji+", "+inv.numri()+"/"+qs.size()+" kerkesa te invaliduara");
         }
     }
+    /**
+     * Eksperimenti i kontributit algoritmik: cache i ngrohte, skaj i prekur,
+     * skaj i paprekur dhe ulje kostoje (invalidim global). Matet vecmas
+     * mbushja fillestare e cache-it; nuk perfshihet kopjimi i grafit.
+     */
+    private record SkenarCache(String emri, Graf iRi, int idSkaji, boolean global) { }
+
+    private static Graf zevendesoSkajin(Graf g,Rruge iRi) {
+        Graf r=new Graf();
+        for(Planet p:g.planetet())r.shtoPlanet(p);
+        for(Rruge x:g.rruget())r.shtoRruge(x.id()==iRi.id()?iRi:x);
+        for(ResursPlanet res:g.resurset())r.shtoResurs(res);
+        return r;
+    }
+
+    private static void cacheSkenare(BufferedWriter out,Graf g,Path dosja,
+            int nr,int warm,int reps,long seed)throws IOException {
+        List<K> qs=kerkesat(g,nr,seed);
+        Map<Integer,Integer> perdorim=new HashMap<>();
+        for(K q:qs)
+            for(int id:Dijkstra.gjejRrugen(g,q.a(),q.b(),q.profil()).idRrugeve())
+                perdorim.merge(id,1,Integer::sum);
+        Rruge kryesore=g.rruget().stream()
+                .filter(Rruge::disponueshme).filter(r->perdorim.containsKey(r.id()))
+                .sorted((a,b)->{
+                    int c=Integer.compare(perdorim.get(b.id()),perdorim.get(a.id()));
+                    return c!=0?c:Integer.compare(a.id(),b.id());
+                }).findFirst().orElseThrow(()->new IllegalArgumentException(
+                        "S'ka rruge aktive te perdorur nga kerkesat"));
+        List<SkenarCache> skenaret=new ArrayList<>();
+        skenaret.add(new SkenarCache("bllokim_perdorur",blloko(g,kryesore.id()),
+                kryesore.id(),false));
+        g.rruget().stream().filter(Rruge::disponueshme)
+                .filter(r->!perdorim.containsKey(r.id()))
+                .min(Comparator.comparingInt(Rruge::id))
+                .ifPresent(r->skenaret.add(new SkenarCache(
+                        "bllokim_paprekur",blloko(g,r.id()),r.id(),false)));
+        Rruge meMire=new Rruge(kryesore.id(),kryesore.nga(),kryesore.te(),
+                kryesore.distanca()*0.5,kryesore.koha(),kryesore.karburanti(),
+                kryesore.rreziku(),kryesore.kapaciteti(),
+                kryesore.besueshmeria(),true);
+        skenaret.add(new SkenarCache("permiresim_global",
+                zevendesoSkajin(g,meMire),kryesore.id(),true));
+        for(SkenarCache sk:skenaret) {
+            for(int rep=-warm;rep<reps;rep++) {
+                CacheRrugesh c=new CacheRrugesh(g);
+                long start=System.nanoTime();
+                for(K q:qs)c.kerko(q.a(),q.b(),q.profil());
+                long koheMbushje=System.nanoTime()-start;
+                long miss0=c.statistika().misses(),nyje0=c.statistika().nyjeEksploruara();
+                long nsS=0,nsP=0,nyjeS=0,nyjeP=0,misses=0;
+                CacheRrugesh.Invalidim inv=null;
+                List<RezultatRruge> selektive=null,tePlota=null;
+                // Alternimi zbut ndikimin e rendit te varianteve te matjes.
+                for(int radhe=0;radhe<2;radhe++) {
+                    boolean selektiv=(radhe==0)==(rep%2==0);
+                    if(selektiv) {
+                        start=System.nanoTime();
+                        inv=c.perditesoGraf(sk.iRi(),sk.idSkaji(),sk.global());
+                        selektive=new ArrayList<>();
+                        for(K q:qs)selektive.add(c.kerko(q.a(),q.b(),q.profil()));
+                        nsS=System.nanoTime()-start;
+                        misses=c.statistika().misses()-miss0;
+                        nyjeS=c.statistika().nyjeEksploruara()-nyje0;
+                    } else {
+                        start=System.nanoTime();
+                        tePlota=new ArrayList<>();
+                        for(K q:qs)tePlota.add(Dijkstra.gjejRrugen(
+                                sk.iRi(),q.a(),q.b(),q.profil()));
+                        nsP=System.nanoTime()-start;
+                        for(RezultatRruge r:tePlota)nyjeP+=r.nyjeEksploruara();
+                    }
+                }
+                for(int j=0;j<qs.size();j++)perputhen(selektive.get(j),tePlota.get(j));
+                if(inv.numri()!=misses || (sk.global() && inv.numri()!=qs.size())
+                        || (sk.emri().equals("bllokim_paprekur") && inv.numri()!=0))
+                    throw new IllegalStateException("Invalidim jokonsistent: "+sk.emri());
+                if(rep>=0) {
+                    int r=rep+1;
+                    ruaj(out,"cache_skenare_"+sk.emri(),dosja,"mbushje_filles",r,
+                            seed,g,qs.size(),koheMbushje,nyje0,miss0,qs.size());
+                    ruaj(out,"cache_skenare_"+sk.emri(),dosja,"selektiv",r,
+                            seed,g,qs.size(),nsS,nyjeS,misses,inv.numri());
+                    ruaj(out,"cache_skenare_"+sk.emri(),dosja,"nga_zero",r,
+                            seed,g,qs.size(),nsP,nyjeP,qs.size(),qs.size());
+                }
+            }
+            System.out.printf("Skenari %s: %d/%d kerkesa te invaliduara; global=%s%n",
+                    sk.emri(),sk.global()?qs.size():
+                    (sk.emri().equals("bllokim_paprekur")?0:perdorim.get(kryesore.id())),
+                    qs.size(),sk.global());
+        }
+        if(skenaret.size()==2)System.out.println(
+                "Pa skaj aktiv te paperdorur; skenari bllokim_paprekur u anashkalua.");
+        System.out.println("Kufizim: cache e ngrohte; mbushja matet vecmas; kopjimi"
+                +" i grafit dhe planet e resurseve/misioneve nuk maten.");
+    }
+
     private static void integrim(BufferedWriter out,Graf g,Path dosja,int warm,int reps,long seed)throws IOException {
         if(g.numriPlanetave()>200)throw new IllegalArgumentException("Integrimi F4/F5 kufizohet ne 200 planete; per Large perdor rruge/cache/knapsack");
         List<Anije> anije=LexuesAnijesh.lexo(dosja.resolve("anijet.csv"),g);

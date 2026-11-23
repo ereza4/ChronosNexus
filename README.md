@@ -6,7 +6,7 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (23 nëntor 2026):** pas shtimit të `CivilizationScore` faktik, komanda `testo_gjithcka.bat` kaloi **552/552 teste në Windows (545 Java, 7 Python)**. Demonstrimi kronologjik 336-orësh në `data/test5` dha `CivilizationScoreFaktik=55.47/100`; ky është vlerësim i rezultateve të simuluara, **jo normë reale mbijetese dhe jo i krahasueshëm drejtpërdrejt me score-in e planit**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
+**Gjendja e verifikuar (24 nëntor 2026):** pas eksperimenteve të kontributit algoritmik, `testo_gjithcka.bat` kaloi **559/559 teste në Windows (552 Java, 7 Python)**. Skenarët shtesë për ri-planifikimin selektiv matën si përfitimin e cache-it ashtu edhe rastin e invalidimit global, ku varianti selektiv ishte më i ngadalshëm. Demonstrimi kronologjik 336-orësh në `data/test5` dha `CivilizationScoreFaktik=55.47/100`; ky është vlerësim i rezultateve të simuluara, **jo normë reale mbijetese dhe jo i krahasueshëm drejtpërdrejt me score-in e planit**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
 
 ## Përmbajtja
 
@@ -53,6 +53,7 @@ Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionaliteti
 | Simulimi me pasiguri | `java -cp out DemoPasiguri data\test5 168 2026 4` | `src/DemonstrimeSimulimi.java` |
 | Simulimi kronologjik i integruar | `java -cp out DemoKronologji data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
 | Krahasimi i algoritmeve | `java -cp out DemoEksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
+| Kontributi algoritmik — 3 skenarë të cache-it | `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026` | `src/DemonstrimeEksperimentesh.java` |
 
 Për eksperimentet e përsëritura:
 
@@ -411,45 +412,45 @@ llogaritFaktik(kandidatet, investimet, simulimi):
 
 **Argument i korrektësisë së metrikës:** statistikat e mungesave kontrollohen kundrejt deficitit dhe regjistrimeve të grafit; përfitimi i infrastrukturës numërohet vetëm për ID të zgjedhura dhe të përfunduara; misionet jo të përfunduara nuk trajtohen si suksese. Përbërësit dhe rezultati kufizohen në `[0,1]` dhe `[0,100]`. Këto kontrolle mbështesin konsistencën e llogaritjes, por **nuk provojnë optimalitetin** e vendimeve dhe as vërtetësinë e supozimeve të modelit.
 
-### Ri-planifikimi selektiv dhe politika e invalidimit
-Qëllimi është të mos përsëriten kërkimet Dijkstra të ruajtura kur një ngjarje **nuk** ndikon në optimalitetin e tyre, duke ruajtur korrektësinë e planeve të resurseve dhe të anijeve.
+### Kontributi algoritmik: ri-planifikimi selektiv me indeks varësish
 
-**Strukturat kryesore:**
+Kontributi është përshtatja e planifikimit të rrugëve për një graf dinamik, përmes `CacheRrugesh` dhe `RiplanifikimSelektiv`. Rezultatet Dijkstra ruhen sipas çelësit `(burim, destinacion, profil)`, ndërsa indeksi i kundërt `ID skaji → kërkesat që e përdorin` identifikon kërkimet e prekura nga ndryshimet. Ruhen edhe rezultatet kur nuk ekziston rrugë.
 
-- `cacheRrugesh`: `(burim, destinacion, profil) → RezultatRruge`, përfshirë përgjigjet pa rrugë.
-- `perdoruesitESkajit`: `ID e skajit → kërkesat e ruajtura që e përdorin`, për identifikim selektiv.
-- Kontrolli i varësive të resurseve, rezervimeve dhe anijeve bëhet te `RiplanifikimSelektiv`, jo me një indeks të pavarur të çdo misioni.
+| Lloji i ndryshimit | Politika e ri-planifikimit |
+|---|---|
+| Bllokim ose rritje e kostos së skajit | Invalidohen vetëm kërkesat e ruajtura që përdorin atë skaj. |
+| Hapje, shtim lidhjeje ose ulje e kostos | Invalidim global konservativ, sepse mund të krijohen rrugë më të mira. |
+| Ndryshim në prodhim ose në disponueshmërinë e anijes | Cache-i i rrugëve ruhet; rillogariten nënproblemet përkatëse sipas ndikimit. |
 
-| Ngjarja | Cache-i | Rillogaritja e planit |
-|---|---|---|
-| Rruga bllokohet / kostoja rritet | Invalidim selektiv i kërkesave që përdorin skajin | algoritmet e resurseve dhe misioneve vetëm nëse preket realizueshmëria / plani |
-| Kostoja ulet, rruga hapet ose shtohet lidhje aktive | Invalidim global | Rishikohen algoritmet e resurseve dhe misioneve |
-| Ndryshon kapaciteti / koha e skajit | Invalidim sipas rastit; kontroll i veçantë i kufizimeve | Ri-ekzekutohen fazat e prekura sipas realizueshmërisë |
-| Prishet anije e caktuar | Nuk invalidohet rrugëtimi | Rillogaritet Planifikimi i misioneve; ruhet Shpërndarja e resurseve |
-| Ndryshon prodhimi i resursit | Nuk invalidohet rrugëtimi | Rillogariten algoritmet e resurseve dhe misioneve |
-
-**Argument i shkurtër korrektësie:** nëse një skaj bllokohet ose shtrenjtohet dhe rruga optimale e ruajtur nuk e përdorte atë skaj, ajo ruan të njëjtën kosto dhe asnjë alternativë nuk bëhet më e lirë vetëm prej atij ndryshimi. Prandaj mund të mbahet në cache. Në të kundërt, një skaj i shtuar ose me kosto më të ulët mund të krijojë një rrugë më të mirë edhe për kërkesat që nuk e përdornin më parë; ndaj kërkohet invalidim global. Ky arsyetim supozon peshat jonegative të Dijkstra, formulën fikse të kostos dhe ngjarjet e trajtuara njëra pas tjetrës.
-
-**Pseudokodi:**
+**Pseudokodi i politikës së përditësimit:**
 
 ```text
-per cdo ngjarje:
-    valido ngjarjen dhe krijo kopjen e gjendjes
-    nese ngjarja mund te krijoje rruge me kosto me te ulet:
-        invalido globalisht cache-in
-    ndryshe nese nje skaj ndryshon ne menyre kufizuese:
-        invalido kerkesat e ruajtura qe e perdorin
-
-    nese preken transferimet ose kufizimet e perbashketa:
-        rillogarit resurset dhe misionet nga gjendja e re
-    ndryshe nese preket anije e caktuar:
-        rillogarit vetem misionet
-
-    nese llogaritjet kalojne: aktivizo gjendjen e re
-    ndryshe: ruaj gjendjen e meparshme
+PERPUNO_NGJARJE(ngjarja):
+    valido ngjarjen dhe krijo gjendjen kandidate
+    nese ndryshimi mund te krijoje rruge me kosto me te ulet:
+        invalido te gjithe cache-in
+    perndryshe, nese nje skaj bllokohet ose shtrenjtohet:
+        invalido kerkesat ne perdoruesitESkajit[skaj]
+    rillogarit planet e resurseve/misioneve kur preken kufizimet
+    ekzekuto Dijkstra per kerkesat e invaliduara kur kerkohen serish
+    aktivizo gjendjen kandidate vetem nese validimet kalojne
 ```
 
-Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat. Për këto, algoritmet e resurseve dhe misioneve kontrollohen sërish. Dërgesat mbeten orare të propozuara. Hyrja e misioneve urgjente nga CSV është e implementuar; ri-planifikimi gjatë një misioni që është nisur fizikisht ende nuk zbatohet.
+**Korrektësia.** Me kosto jonegative dhe peshëzim të pandryshuar, bllokimi ose shtrenjtimi i një skaji nuk mund të përmirësojë një rrugë alternative; për këtë arsye, një rrugë optimale që nuk e përdor atë mbetet optimale. Në të kundërt, një skaj i hapur ose më i lirë mund të përmirësojë çdo kërkesë, ndaj invalidimi global ruan korrektësinë. Kërkesat e invaliduara zgjidhen sërish me Dijkstra në grafikun e përditësuar.
+
+**Kompleksiteti.** Për `C` kërkesa të ruajtura, `L` referenca skaj–kërkesë, `k` kërkesa të invaliduara dhe `L_k` referencat e tyre, invalidimi selektiv ka kosto mesatare `O(k + L_k)`, ndërsa invalidimi global `O(C + L)`. Çdo kërkim që riekzekutohet ka kufirin e Dijkstra `O((V + E) log(V + E))`. Hapësira e cache-it dhe e indeksit është `O(C + L)`; në rastin më të keq `k = C`, prandaj nuk garantohet përshpejtim. Këto kosto nuk përfshijnë kopjimin e grafit ose ri-planifikimin e resurseve/misioneve.
+
+**Vlerësimi eksperimental.** Në Windows, me `data/small`, 80 kërkesa, `seed=2026`, dy ngrohje dhe pesë përsëritje, u matën medianat e mëposhtme:
+
+| Skenari | Invalidime | Selektiv, cache e ngrohtë | Dijkstra nga zero |
+|---|---:|---:|---:|
+| Bllokim i skajit të përdorur | 11/80 | 1.683 ms | 5.291 ms |
+| Bllokim i skajit të papërdorur | 0/80 | 0.083 ms | 3.694 ms |
+| Përmirësim me invalidim global | 80/80 | 4.613 ms | 3.666 ms |
+
+Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, varianti me cache është më i ngadalshëm. Mbushja fillestare e cache-it matet veçmas dhe **nuk përfshihet** në këto kohë. Gjithashtu, nuk maten leximi CSV, kopjimi i grafit apo ri-planifikimi i plotë i resurseve dhe misioneve. Rezultatet ruhen në `rezultate/kontributi_riplanifikim.csv` dhe riprodhohen me `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026`.
+
+**Kufiri i kontributit.** Mekanizmi optimizon ripërdorimin e kërkimeve të rrugëve, por nuk është algoritëm *shortest-path* plotësisht inkremental dhe nuk garanton optimalitetin global të planeve Greedy. Selektiviteti i cache-it nuk nënkupton ri-planifikim individual të çdo misioni; kufizimet e përbashkëta mund të kërkojnë rillogaritje të plotë.
 
 ## 5. Kompleksiteti teorik
 | Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
@@ -838,7 +839,7 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas shtimit të vlerësimit faktik: **552/552 teste** (545 Java, 7 Python).
+Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas eksperimenteve të ri-planifikimit selektiv: **559/559 teste** (552 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
@@ -848,7 +849,7 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | Resurset | `TestResurse` | 34 |
 | Misionet | `TestMisione` | 58 |
 | Ri-planifikimi | `TestRiplanifikim` | 73 |
-| Eksperimentet | `TestEksperimente` | 16 |
+| Eksperimentet | `TestEksperimente` | 23 |
 | Integrimi i `Main` | `TestIntegrimFinal` | 36 |
 | `CivilizationScore` — plani dhe rezultatet faktike | `TestCivilizationScore` | 86 |
 | Misionet e jashtme | `TestMisioneJashtme` | 14 |
@@ -858,9 +859,9 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **552** |
+| **Gjithsej** | | **559** |
 
-Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force, verifikimin e cache-it ndaj Dijkstra nga zero dhe **45 teste të reja** për score-in faktik (deficite, ndërtime të papërfunduara, misione në udhëtim, humbje dhe validim të statistikave). Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
+Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force, verifikimin e cache-it ndaj Dijkstra nga zero, **45 teste të shtuara më herët** për score-in faktik dhe **7 teste të reja** për skenarët e invalidimit të cache-it. Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
 
 ## 9. Struktura e projektit
 
@@ -925,10 +926,10 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
 - **Shkallëzueshmëria:** duhet testim i planifikimit të plotë në Medium/Large dhe vendim i dokumentuar për Extreme, brenda buxhetit të kohës/memories.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kërkohet analizë e mëtejshme e rasteve mesatare/të këqija kur është kuptimplotë dhe vlerësimi i kontributit algoritmik në skenarë të rinj.
+- **Raporti akademik:** kontributi algoritmik personal tani dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Mbeten eksperimente më të gjera në Medium/Large, matja e kostos së sistemit të plotë dhe analiza e mëtejshme statistikore; pranimi i kontributit si modifikim i rëndësishëm është në gjykimin e profesorit.
 
 ## 11. Përfundimet
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Zhvillimi i mëtejshëm fokusohet te kontributi algoritmik personal, pasiguria statistikore, shkallëzueshmëria dhe auditimi përfundimtar kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te pasiguria statistikore, shkallëzueshmëria, analiza teorike përfundimtare dhe auditimi kundrejt specifikimit të profesorit.

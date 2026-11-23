@@ -58,6 +58,43 @@ public class TestEksperimente {
         ok(orig.numriPlanetave()==5,"Dataset-i ekzistues lexohet");
         for(int i=1;i<=5;i++)for(int j=1;j<=5;j++)for(var pr:KostoRruges.Profili.values())njejte(Dijkstra.gjejRrugen(orig,i,j,pr),Dijkstra.gjejRrugen(orig,i,j,pr,false));
         ok(true,"75 kerkesa test5 perputhen me Dijkstra standard");
+        // Prova te vecanta te kontributit: invalidimi selektiv, rasti pa efekt,
+        // dhe permiresimi qe detyron ri-kerkimin global.
+        CacheRrugesh c2=new CacheRrugesh(g);
+        c2.kerko(1,3,profil); c2.kerko(1,4,profil); c2.kerko(2,3,profil);
+        Graf paSkajTePaperdorur=new Graf();
+        for(var planet:g.planetet())paSkajTePaperdorur.shtoPlanet(planet);
+        for(var sk:g.rruget())paSkajTePaperdorur.shtoRruge(sk.id()==3?r(3,1,3,9,false):sk);
+        var paNdikim=c2.perditesoGraf(paSkajTePaperdorur,3,false);
+        ok(paNdikim.numri()==0 && !paNdikim.global(),"Skaj i paperdorur: zero invalidime");
+        long paraHits=c2.statistika().hits();
+        njejte(c2.kerko(1,3,profil),Dijkstra.gjejRrugen(paSkajTePaperdorur,1,3,profil));
+        njejte(c2.kerko(1,4,profil),Dijkstra.gjejRrugen(paSkajTePaperdorur,1,4,profil));
+        njejte(c2.kerko(2,3,profil),Dijkstra.gjejRrugen(paSkajTePaperdorur,2,3,profil));
+        ok(c2.statistika().hits()==paraHits+3,"Skaj i paperdorur: te tre kerkimet jane hits");
+        Graf pasBllokimit=new Graf();
+        for(var planet:g.planetet())pasBllokimit.shtoPlanet(planet);
+        for(var sk:g.rruget())pasBllokimit.shtoRruge(sk.id()==2?r(2,2,3,1,false):sk);
+        CacheRrugesh c3=new CacheRrugesh(g);
+        c3.kerko(1,3,profil); c3.kerko(1,4,profil); c3.kerko(2,3,profil);
+        var invalidim=c3.perditesoGraf(pasBllokimit,2,false);
+        ok(invalidim.numri()==2 && !invalidim.global(),"Skaj i perdorur: invalidohen dy nga tri kerkesa");
+        long paraMiss=c3.statistika().misses();
+        njejte(c3.kerko(1,4,profil),Dijkstra.gjejRrugen(pasBllokimit,1,4,profil));
+        ok(c3.statistika().misses()==paraMiss,"Rezultati pa rruge ruhet pas perkeqesimit");
+        njejte(c3.kerko(1,3,profil),Dijkstra.gjejRrugen(pasBllokimit,1,3,profil));
+        njejte(c3.kerko(2,3,profil),Dijkstra.gjejRrugen(pasBllokimit,2,3,profil));
+        ok(c3.statistika().misses()==paraMiss+2,"Dy kerkesa rillogariten saktesisht");
+        Graf meKostoTeUlur=new Graf();
+        for(var planet:g.planetet())meKostoTeUlur.shtoPlanet(planet);
+        for(var sk:g.rruget())meKostoTeUlur.shtoRruge(sk.id()==3?
+                new Rruge(3,1,3,0.1,0.1,0.1,0.1,100,0.95,true):sk);
+        CacheRrugesh c4=new CacheRrugesh(g);
+        c4.kerko(1,3,profil); c4.kerko(1,4,profil); c4.kerko(2,3,profil);
+        var globale=c4.perditesoGraf(meKostoTeUlur,3,true);
+        ok(globale.global() && globale.numri()==3,"Permiresimi i kostos invalidon globalisht");
+        njejte(c4.kerko(1,3,profil),Dijkstra.gjejRrugen(meKostoTeUlur,1,3,profil));
+        ok(c4.statistika().hyrjeNeCache()==1,"Cache mbushet perseri pas invalidimit global");
         System.out.println("TE GJITHA TESTET E EKSPERIMENTEVE KALUAN: "+n+"/"+n);
     }
 }
