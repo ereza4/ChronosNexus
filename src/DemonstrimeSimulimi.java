@@ -1,6 +1,7 @@
 // Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.PasiguriMisioneve;
 import algoritme.SimulimEkzekutimi;
+import algoritme.VleresimCivilizimi;
 import java.nio.file.Path;
 import java.util.Locale;
 
@@ -100,8 +101,15 @@ final class DemoKronologji {
                     rezultat.misioneTeShtyraNePlan(), ek.njesiDorezuara(),
                     ek.njesiHumbura(), rezultat.mungesaReale(),
                     rezultat.humbjeNgaKapaciteti(), ek.karburantPerdorur(), ek.kostoOperative());
-            System.out.println("KUFIZIM: Stoku mbyllet cdo 24 ore (norma te peshuara sipas intervalit); pa pasiguri probabilistike "
-                    + "ne kete menyre, ndryshime popullsie ose score faktik te plote.");
+            var vleresimi = VleresimCivilizimi.llogaritFaktik(projektet, investimet, rezultat);
+            System.out.printf(Locale.US,
+                    "CivilizationScoreFaktik=%.2f MbulimPopullsie=%.4f SiguriResursesh=%.4f "
+                    + "Infrastrukture=%.4f RealizimMisionesh=%.4f%n",
+                    vleresimi.civilizationScore(), vleresimi.mbulimiIPopullsise(),
+                    vleresimi.siguriaEResurseve(), vleresimi.infrastrukturaERealizuar(),
+                    vleresimi.realizimiIMisioneve());
+            System.out.println("KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; "
+                    + "shkenca/zgjerimi te pamatura, pa pasiguri probabilistike ose ndryshime popullsie.");
         } catch (Exception e) {
             System.err.println("GABIM: " + e.getMessage());
             System.exit(1);

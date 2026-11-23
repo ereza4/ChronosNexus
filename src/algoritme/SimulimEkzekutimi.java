@@ -179,11 +179,28 @@ public final class SimulimEkzekutimi {
             Map<Integer, GjendjaAnije> anijetFinale,
             long mungesaReale, long humbjeNgaKapaciteti,
             int ngjarjeTePerpunuara, int ndertimeTePerfunduara,
-            int riplanifikime, int misioneTeShtyraNePlan) {
+            int riplanifikime, int misioneTeShtyraNePlan,
+            Map<String, Long> nevojaNetoSipasResursit,
+            Map<String, Long> mungesaSipasResursit,
+            List<Integer> idsNdertimeveTePerfunduara) {
         public RezultatIntegruar {
             Objects.requireNonNull(ekzekutimi);
             Objects.requireNonNull(gjendjaFinale);
             anijetFinale = Map.copyOf(anijetFinale);
+            nevojaNetoSipasResursit = Map.copyOf(Objects.requireNonNull(nevojaNetoSipasResursit));
+            mungesaSipasResursit = Map.copyOf(Objects.requireNonNull(mungesaSipasResursit));
+            idsNdertimeveTePerfunduara = List.copyOf(Objects.requireNonNull(idsNdertimeveTePerfunduara));
+            for (var e : nevojaNetoSipasResursit.entrySet())
+                if (e.getValue() < 0) throw new IllegalArgumentException("Nevoje neto negative");
+            long shumaMungesave = 0;
+            for (var e : mungesaSipasResursit.entrySet()) {
+                if (e.getValue() < 0 || e.getValue() > nevojaNetoSipasResursit.getOrDefault(e.getKey(), 0L))
+                    throw new IllegalArgumentException("Mungese mbi nevojen neto");
+                shumaMungesave = Math.addExact(shumaMungesave, e.getValue());
+            }
+            if (shumaMungesave != mungesaReale || idsNdertimeveTePerfunduara.size() != ndertimeTePerfunduara
+                    || idsNdertimeveTePerfunduara.stream().distinct().count() != ndertimeTePerfunduara)
+                throw new IllegalArgumentException("Statistika kronologjike jokonsistente");
             if (mungesaReale < 0 || humbjeNgaKapaciteti < 0
                     || ngjarjeTePerpunuara < 0 || ndertimeTePerfunduara < 0
                     || riplanifikime < 0 || misioneTeShtyraNePlan < 0)
@@ -215,6 +232,9 @@ public final class SimulimEkzekutimi {
         private final Map<String, Long> stok = new LinkedHashMap<>();
         private final Map<String, Double> netoDitor = new HashMap<>();
         private final Map<String, Double> mbetjeFraksionale = new HashMap<>();
+        private final Map<String, Long> nevojaNetoSipasResursit = new LinkedHashMap<>();
+        private final Map<String, Long> mungesaSipasResursit = new LinkedHashMap<>();
+        private final List<Integer> idNdertimeveTePerfunduara = new ArrayList<>();
         private final Map<Integer, Anije> flota = new LinkedHashMap<>();
         private final Map<Integer, GjendjeAnije> anijet = new LinkedHashMap<>();
         private final Map<Integer, KerkeseMisioni> urgjencat = new LinkedHashMap<>();
@@ -285,7 +305,9 @@ public final class SimulimEkzekutimi {
                 // Sinkronizimi ruan stokun fizik para ndryshimit te normave.
                 if (kaNdertimTani()) {
                     sinkronizo();
-                    ndertimeKryera += ndertimet.avancoDeriNe(ora).size();
+                    List<Integer> perfunduara = ndertimet.avancoDeriNe(ora);
+                    idNdertimeveTePerfunduara.addAll(perfunduara);
+                    ndertimeKryera += perfunduara.size();
                     ndryshoi = true;
                 }
                 while (indexNgjarjes < ngjarjet.size()
@@ -327,7 +349,8 @@ public final class SimulimEkzekutimi {
                     stok, dorezuar, humbur, karburant, kosto, deri);
             return new RezultatIntegruar(rezultati, grafMeStok(), gjendjaAnijeve(),
                     mungesa, mbetje, ngjarjeKryera, ndertimeKryera,
-                    numriRiplanifikimeve, teShtyra);
+                    numriRiplanifikimeve, teShtyra, nevojaNetoSipasResursit,
+                    mungesaSipasResursit, idNdertimeveTePerfunduara);
         }
 
         /** Per anijet ne udhetim pozicioni eshte origjina e fundit, jo destinacioni. */
@@ -500,8 +523,11 @@ public final class SimulimEkzekutimi {
                 } else {
                     long humbjeNeto = -neto;
                     long ePerdorur = Math.min(para, humbjeNeto);
+                    long mungeseDitore = humbjeNeto - ePerdorur;
                     stok.put(k, para - ePerdorur);
-                    mungesa = Math.addExact(mungesa, humbjeNeto - ePerdorur);
+                    nevojaNetoSipasResursit.merge(k, humbjeNeto, Math::addExact);
+                    mungesaSipasResursit.merge(k, mungeseDitore, Math::addExact);
+                    mungesa = Math.addExact(mungesa, mungeseDitore);
                 }
             }
             netoDitor.clear();

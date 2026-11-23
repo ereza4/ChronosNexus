@@ -4,9 +4,9 @@
 Projekt individual — **Dizajni dhe Analiza e Algoritmeve**  
 **Java 25 · Python 3.14 · CSV · Windows · pa Maven/Gradle**
 
-Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe mat cilësinë e planeve. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
+Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (23 nëntor 2026):** pas integrimit të simulimit kronologjik, komanda `testo_gjithcka.bat` kaloi **507/507 teste në Windows (500 Java, 7 Python)**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
+**Gjendja e verifikuar (23 nëntor 2026):** pas shtimit të `CivilizationScore` faktik, komanda `testo_gjithcka.bat` kaloi **552/552 teste në Windows (545 Java, 7 Python)**. Demonstrimi kronologjik 336-orësh në `data/test5` dha `CivilizationScoreFaktik=55.47/100`; ky është vlerësim i rezultateve të simuluara, **jo normë reale mbijetese dhe jo i krahasueshëm drejtpërdrejt me score-in e planit**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
 
 ## Përmbajtja
 
@@ -83,6 +83,7 @@ DemoKronologji (i ndarë nga Main, por brenda SimulimEkzekutimi):
     -> përpunimi i momenteve kohore -> stok / nisje / mbërritje
     -> përfundimi i ndërtimeve dhe ngjarjet -> ri-planifikim i nisjeve të ardhshme
     -> gjendja përfundimtare dhe statistikat e ekzekutimit
+    -> VleresimCivilizimi.llogaritFaktik() -> CivilizationScore faktik
 
 Demonstrime të tjera:
     Plani statik + gjendja e kopjuar -> SimulimEkzekutimi (+ PasiguriMisioneve)
@@ -102,7 +103,7 @@ Demonstrime të tjera:
 | Ngjarjet dhe cache-i | `CacheRrugesh`, `RiplanifikimSelektiv`, `ProcesuesNgjarjeshKohore` | Invalidim selektiv ose global dhe ri-planifikim; ngjarjet CSV përpunohen sipas orës logjike |
 | Simulimi | `SimulimEkzekutimi`, `RezultatEkzekutimi`, `PasiguriMisioneve` | Plani statik determinist/probabilistik dhe mënyra kronologjike deterministe: stok ditor, nisje/mbërritje, ndërtime, ngjarje, ri-planifikim, gjendje përfundimtare e anijeve |
 | Vendndodhjet | `MenaxhimVendndodhjesh`, `Planet` | `PLANET`, `KOLONI`, `STACION` mbi të njëjtin model grafi |
-| Vlerësimi | `VleresimCivilizimi`, `RezultatCivilizimi` | `CivilizationScore` i **planit**, veçmas statistikave të simulimit |
+| Vlerësimi | `VleresimCivilizimi`, `RezultatCivilizimi`, `VleresimCivilizimi.RezultatFaktik` | `llogarit()` vlerëson **planin**; `llogaritFaktik()` përdor **rezultatet e ekzekutuara** nga simulimi kronologjik. Treguesit e popullsisë janë proxy, jo mbijetesë e matur |
 | Eksperimentet | `DemoEksperimente`, `MatjeMemorieLarge`, `scripts/` | Seed i fiksuar, ngrohje, mediana, CSV dhe grafikë |
 
 Algoritmet bazohen në **tri teknika thelbësisht të ndryshme**: algoritme grafësh (Dijkstra), programim dinamik (Knapsack 0/1) dhe heuristika Greedy (shpërndarje dhe caktim). Politika e invalidimit të cache-it dhe e varësive të planeve është përshtatja algoritmike e projektit; nuk paraqitet si shpikje e një teknike të re shkencore.
@@ -209,6 +210,30 @@ Ku të gjithë komponentët janë normalizuar në `[0,1]`:
 Peshat e përfitimit bëjnë shumën `1.00` dhe janë zgjedhur për t'i dhënë përparësi sigurisë së resurseve (`0.30`), nevojave të popullsisë (`0.25`) dhe misioneve (`0.20`). Kostot e transportit, karburanti dhe risku trajtohen si penalitete; referencat `1.0` janë parametra fiksë modelimi, jo standarde universale. Me `S=X=0`, kufiri teorik i pikëve të modelit aktual është **90/100** para penaliteteve.
 
 **Shembulli i verifikuar (`data/test5`, Java 25):** `69.02/100` para ngjarjes dhe `40.76/100` pas bllokimit të rrugës. Mungesa teorike ishte `840` njësi; para ngjarjes u planifikuan `575` dhe iu caktuan anije `560` njësive, ndërsa pas ngjarjes u planifikuan `507` dhe iu caktuan anije `257` njësive. Këto janë **kapacitete të planifikuara**, jo dërgesa të kryera. Pseudokodi dhe argumentet e korrektësisë jepen në seksionin vijues.
+
+### `CivilizationScore` — rezultatet faktike të simuluara
+
+Metoda `VleresimCivilizimi.llogaritFaktik(kandidatet, investimet, rezultatIntegruar)` lexon **gjendjen dhe statistikat e ekzekutimit kronologjik** (`SimulimEkzekutimi.RezultatIntegruar`). Kthen `RezultatFaktik` dhe nuk ndryshon funksionin `llogarit()` të score-it të planit. Pikët llogariten vetëm nga tregues të disponueshëm në këtë model:
+
+$$
+\operatorname{CivilizationScoreFaktik}=100\cdot\operatorname{clip}_{[0,1]}\left(
+0.25P_f+0.30R_f+0.15I_f+0.20M_f
+-0.04D_f-0.03K_f-0.03F_f-0.02H_f-0.02W_f
+\right)
+$$
+
+- **`P_f`** — *proxy* i mbulimit të nevojave të popullsisë, i ponderuar sipas popullsisë së planetëve me regjistrime resursesh. Për çdo planet përdoret `1 − mungesa/deficitiNeto` (ose `1` kur deficiti neto është zero). **Nuk është normë e vëzhguar mbijetese** dhe nuk mat mortalitetin.
+- **`R_f`** — siguria e resurseve: `1 − mungesaTotale/nevojaNetoTotale`, kur ka deficit neto. Me mbyllje ditore dhe pa deficit neto është `1`; nëse nuk ka ende ditë të mbyllur ose nuk ka regjistrime resursesh është `0`, pra e pamatur.
+- **`I_f`** — vlera `pike10` e **ndërtimeve të përfunduara** pjesëtuar me vlerën e të gjithë projekteve kandidate; zgjedhja nga Knapsack pa përfunduar ndërtimin nuk shton pikë.
+- **`M_f`** — numri i misioneve **të përfunduara** kundrejt misioneve të regjistruara dhe të shtyra në planin final. Misionet në udhëtim, të caktuara ose të dështuara nuk llogariten si suksese.
+- **`D_f`** — misionet e dështuara / (misionet e përfunduara + të dështuara); kur s'ka statuse terminale është `0`. Mat dështimet e ndodhura, **jo rrezikun probabilistik**.
+- **`K_f`, `F_f`** — penalitetet e kostos operative dhe karburantit të konsumuar për njësi **të dorëzuar**, të kufizuara në `[0,1]`, me referenca fikse `1.0` për njësi. Kur nuk ka dërgesa por ka shpenzim pozitiv, penaliteti është `1`.
+- **`H_f`** — njësitë e humbura gjatë transportit / (njësi të humbura + të dorëzuara).
+- **`W_f`** — mbetjet nga kapaciteti i magazinës / (mbetje + njësi të dorëzuara). Ky është tregues i veçantë nga humbjet gjatë transportit.
+
+Në këtë formulë **shkenca dhe zgjerimi territorial janë të pamatura** dhe nuk marrin kontribut të shpikur. Shuma e peshave pozitive të mbështetura është `0.90`, prandaj tavani i këtij modeli, para penaliteteve, është **90/100**. Koeficientët janë supozime eksplicite të projektit, jo peshat zyrtare të profesorit. **Score-i faktik dhe ai i planit nuk krahasohen numerikisht drejtpërdrejt**: kanë emërues dhe penalitete të ndryshme.
+
+*Përkufizim i rëndësishëm:* `nevojaNeto` mat vetëm bilancin pozitiv `max(0, konsum − prodhim)` në mbylljet 24-orëshe; nuk është konsumi bruto total. Mungesat dhe mbetjet janë shuma të akumuluara gjatë simulimit. Vlerësimi faktik është një **metrikë e modelit determinist**, jo provë që mbijetesa, ekonomia, shkenca ose zgjerimi janë matur plotësisht.
 
 ## 4. Projektimi i algoritmeve dhe korrektësia
 ### Dijkstra
@@ -363,6 +388,29 @@ VleresimCivilizimi(graf, kandidatet, investimet, shperndarja, misionet):
 
 Kufizimi i mbulimit sipas mungesës shmang numërimin e tepërt; vetëm misionet me anije kontribuojnë në sigurinë e resurseve. Formula nuk zëvendëson një simulim të realizimit fizik.
 
+### `CivilizationScore` — vlerësimi i ekzekutimit
+
+```text
+llogaritFaktik(kandidatet, investimet, simulimi):
+    valido te dhenat dhe konsistencen e investimeve
+    per cdo regjistrim resursi ne gjendjen finale:
+        lexo deficitin neto dhe mungesat e akumuluara sipas planetit/resursit
+        sigurohu qe 0 <= mungesa <= deficitNeto
+    P_f = mbulimi i deficitit neto per planet, i peshuar sipas popullsise
+    R_f = mbulimi total i deficitit neto, kur ka matje ditore
+    I_f = vlera e projekteve te PERFUNDUARA / vlera e kandidateve
+    M_f = misionet PERFUNDUARA / te gjitha misionet e regjistruara e te shtyra
+    D_f = deshtimet / (perfundimet + deshtimet), nese ka rezultate terminale
+    K_f, F_f = min(1, shpenzimi faktik / njesite e dorezuara / referenca)
+    H_f = humbjeTransporti / (humbjeTransporti + dorezuar)
+    W_f = mbetjeMagazinimi / (mbetjeMagazinimi + dorezuar)
+    kthe 100 * clamp(0.25*P_f + 0.30*R_f + 0.15*I_f + 0.20*M_f
+                     - 0.04*D_f - 0.03*K_f - 0.03*F_f
+                     - 0.02*H_f - 0.02*W_f, 0, 1)
+```
+
+**Argument i korrektësisë së metrikës:** statistikat e mungesave kontrollohen kundrejt deficitit dhe regjistrimeve të grafit; përfitimi i infrastrukturës numërohet vetëm për ID të zgjedhura dhe të përfunduara; misionet jo të përfunduara nuk trajtohen si suksese. Përbërësit dhe rezultati kufizohen në `[0,1]` dhe `[0,100]`. Këto kontrolle mbështesin konsistencën e llogaritjes, por **nuk provojnë optimalitetin** e vendimeve dhe as vërtetësinë e supozimeve të modelit.
+
 ### Ri-planifikimi selektiv dhe politika e invalidimit
 Qëllimi është të mos përsëriten kërkimet Dijkstra të ruajtura kur një ngjarje **nuk** ndikon në optimalitetin e tyre, duke ruajtur korrektësinë e planeve të resurseve dhe të anijeve.
 
@@ -419,13 +467,14 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | Leximi i `K` kërkesave të jashtme nga CSV | `O(K)` me kërkime mesatare në harta hash | `O(K)` për kërkesat dhe ID-të | Implementuar |
 | Rezervimi i misioneve të jashtme | Deri `O(K(V+E)log(V+E) + K(E+P))` si kufi konservativ për Dijkstra dhe kontrollin e rezervimeve; plus planifikimi Greedy i misioneve | `O(K+V+E+P)` pa numëruar rrugët e ruajtura dhe strukturat e Greedy | Matje Large ende mungojnë |
 | Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Implementuar; matje Medium/Large mungojnë |
-| `CivilizationScore` (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
+| `CivilizationScore` i planit (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
+| `CivilizationScore` faktik (mbi rezultatet e gatshme) | `O(P+V+I+M)` mesatarisht, me harta hash | `O(P+V+I)` shtesë për agregimet/indekset | Implementuar; matje të veçanta Large mungojnë |
 
 `K` në rreshtin e rezervimeve të jashtme nënkupton numrin e kërkesave CSV; kompleksiteti është një kufi i sipërm konservativ dhe nuk përfshin në mënyrë të fshehur koston e Greedy të anijeve. Në rreshtin për shpërndarjen e resurseve, `K` nënkupton kërkimet Dijkstra, siç përkufizohet më poshtë.
 
 `n` në rreshtin e ndërtimit tregon numrin e projekteve të regjistruara; kostoja `nP` është kufi i sipërm konservativ për projektet që përfundojnë gjatë atij avancimi. Kopjimi i grafit dhe përditësimi i `P` regjistrimeve të resurseve bëhen vetëm kur ka përfundime. Nuk përfshihet nën një konstante kostoja e algoritmeve të thirrura për ri-planifikim.
 
-`C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për shpërndarjen e resurseve); `R`: shuma e skajeve të rrugëve të planeve (për planifikimin e misioneve); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore`, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në planifikimin e misioneve mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
+`C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për shpërndarjen e resurseve); `R`: shuma e skajeve të rrugëve të planeve (për planifikimin e misioneve); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore` të planit, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Për score-in faktik, `P` numëron regjistrimet e resurseve, `V` nyjet/planetët, `I` kandidatët dhe `M` statuset e misioneve; supozohet se `RezultatIntegruar` është llogaritur më parë, pra **kostoja e simulimit nuk përfshihet në funksionin e vlerësimit**. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në planifikimin e misioneve mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
 
@@ -751,7 +800,26 @@ Komanda e verifikuar në Windows: `java -cp out DemoKronologji data\test5 336 10
 | Karburant i konsumuar | 59.00 |
 | Kosto operative e simuluar | 341.63 |
 
-**Interpretim:** këto janë statistika të ekzekutimit të **modelit determinist**, jo një krahasim eksperimental i algoritmeve dhe as `CivilizationScore` përfundimtar. `ShtyreNePlan=1` është numër nga plani i fundit, jo domosdoshmërisht shuma historike e të gjitha shtyrjeve. Mungesat dhe mbetjet janë akumulime të bilanceve ditore; nuk duhen ngatërruar me stokun përfundimtar. Për verifikimin e ngjarjeve gjatë udhëtimit përdoren testet e dedikuara; ky demonstrim konkret nuk përmban ngjarje.
+**Interpretim:** këto janë statistika të ekzekutimit të **modelit determinist**, jo një krahasim eksperimental i algoritmeve. `ShtyreNePlan=1` është numër nga plani i fundit, jo domosdoshmërisht shuma historike e të gjitha shtyrjeve. Mungesat dhe mbetjet janë akumulime të bilanceve ditore; nuk duhen ngatërruar me stokun përfundimtar. Për verifikimin e ngjarjeve gjatë udhëtimit përdoren testet e dedikuara; ky demonstrim konkret nuk përmban ngjarje.
+
+### Rezultati i `CivilizationScore` faktik në `test5` (23.11.2026)
+
+Pas 336 orëve, `VleresimCivilizimi.llogaritFaktik()` përdor **vetëm rezultatet e simuluara**:
+
+| Treguesi faktik | Rezultati |
+|---|---:|
+| `CivilizationScoreFaktik` | **55.47/100** |
+| Mbulimi i nevojave të popullsisë (*proxy*, jo mbijetesë e matur) | 90.20% |
+| Siguria e resurseve sipas deficitit neto | 54.07% |
+| Infrastruktura e përfunduar ndaj vlerës së kandidatëve | 53.05% |
+| Realizimi i misioneve | 75.00% |
+| Misione të përfunduara / të dështuara | 6 / 1 |
+| Njësi të dorëzuara / të humbura në transport | 372 / 223 |
+| Mungesa reale të akumuluara | 728 |
+| Ndërtime të përfunduara | 3 |
+| Ngjarje dinamike të përpunuara në këtë demonstrim | 0 |
+
+Vlerat janë të riprodhueshme për këtë skenar determinist të projektit; nuk dëshmojnë mbijetesë reale, efikasitet në dataset-e të mëdha ose optimum të përgjithshëm. **Mos e interpreto `55.47` si përmirësim apo përkeqësim kundrejt `69.02` të score-it të planit** — formulat dhe popullatat e krahasimit ndryshojnë.
 
 ### Grafikët dhe tabelat e publikuara
 
@@ -770,7 +838,7 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas integrimit kronologjik: **507/507 teste** (500 Java, 7 Python).
+Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas shtimit të vlerësimit faktik: **552/552 teste** (545 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
@@ -782,7 +850,7 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | Ri-planifikimi | `TestRiplanifikim` | 73 |
 | Eksperimentet | `TestEksperimente` | 16 |
 | Integrimi i `Main` | `TestIntegrimFinal` | 36 |
-| `CivilizationScore` | `TestCivilizationScore` | 41 |
+| `CivilizationScore` — plani dhe rezultatet faktike | `TestCivilizationScore` | 86 |
 | Misionet e jashtme | `TestMisioneJashtme` | 14 |
 | Ngjarjet kohore | `TestNgjarjeKohore` | 19 |
 | Simulimi statik dhe kronologjik | `TestSimulimEkzekutimi` | 78 |
@@ -790,9 +858,9 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **507** |
+| **Gjithsej** | | **552** |
 
-Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force dhe verifikimin e cache-it ndaj Dijkstra nga zero. Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
+Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force, verifikimin e cache-it ndaj Dijkstra nga zero dhe **45 teste të reja** për score-in faktik (deficite, ndërtime të papërfunduara, misione në udhëtim, humbje dhe validim të statistikave). Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
 
 ## 9. Struktura e projektit
 
@@ -846,9 +914,9 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 - Kërkesat e jashtme kërkojnë stok ekzistues dhe rezervohen në mënyrë konservative; nuk ka rifreskim dinamik të rezervimeve pas shtyrjes, ose kolonë eksplicite prioriteti në CSV. Misionet urgjente të shtuara përmes API-së rishqyrtojnë flotën e përbashkët, pa rivlerësuar shpërndarjen e resurseve.
 
-- `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
+- Ekzistojnë dy metrika të ndryshme: `CivilizationScore` i **planit** dhe `CivilizationScoreFaktik` nga **rezultatet e simuluara**. Vlerësimi faktik përfshin misionet e kryera, ndërtesat e përfunduara dhe deficitet e regjistruara, por **mbulimi i popullsisë është vetëm proxy i deficitit neto**, jo normë reale e mbijetesës; shkenca dhe zgjerimi territorial nuk maten. Peshat dhe referencat e penaliteteve janë supozime të deklaruara; score-et nuk krahasohen numerikisht drejtpërdrejt.
 
-- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra e re `DemoKronologji` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; kjo nuk përfshin ende ndryshimet e popullsisë ose `CivilizationScore` nga gjendja e realizuar. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
+- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra `DemoKronologji` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; ajo llogarit edhe `CivilizationScoreFaktik`, por nuk përfshin ende ndryshimet dinamike të popullsisë, matjen e mbijetesës ose pasigurinë probabilistike në të njëjtën rrjedhë. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
 
 ### Çështjet ende të hapura për përputhjen me specifikimin
 
@@ -856,11 +924,11 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 - **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Nuk ka ende pasiguri probabilistike të integruar në këtë mënyrë.
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
 - **Shkallëzueshmëria:** duhet testim i planifikimit të plotë në Medium/Large dhe vendim i dokumentuar për Extreme, brenda buxhetit të kohës/memories.
-- **Vlerësimi:** për një vlerësim faktik të gjithë civilizimit duhen të dhëna të matshme për mbijetesën, mbetjet, dështimet, shkencën e zgjerimin; `CivilizationScore` aktual mbetet pikëzim i **planit**.
+- **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
 - **Raporti akademik:** kërkohet analizë e mëtejshme e rasteve mesatare/të këqija kur është kuptimplotë dhe vlerësimi i kontributit algoritmik në skenarë të rinj.
 
 ## 11. Përfundimet
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara dhe `CivilizationScore` të planit. Mënyra kronologjike e re lidh aktivizimin e ndërtimeve, bilancin ditor të stokut dhe ekzekutimin e misioneve me ri-planifikim; kjo nuk nënkupton krijim artificial të stokut apo vlerësim faktik të plotë të civilizimit. Zhvillimi i mëtejshëm fokusohet te `CivilizationScore` nga rezultatet e realizuara, pasiguria, shkallëzueshmëria dhe vlerësimi përfundimtar kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Zhvillimi i mëtejshëm fokusohet te kontributi algoritmik personal, pasiguria statistikore, shkallëzueshmëria dhe auditimi përfundimtar kundrejt specifikimit të profesorit.

@@ -4,10 +4,12 @@ import algoritme.RezultatKnapsack;
 import algoritme.RezultatMisioneve;
 import algoritme.RezultatShperndarjeje;
 import algoritme.VleresimCivilizimi;
+import algoritme.SimulimEkzekutimi;
 import graf.Graf;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import model.CaktimMisioni;
 import model.Infrastrukture;
 import model.Mision;
@@ -16,6 +18,9 @@ import model.PlanTransferimi;
 import model.Planet;
 import model.ResursPlanet;
 import model.Rruge;
+import model.Anije;
+import model.NgjarjeGalaktike;
+import model.NgjarjeKohore;
 
 /** Testet shtese: rezultat i PLANIT, pa simuluar dergesa te perfunduara. */
 public class TestCivilizationScore {
@@ -70,6 +75,178 @@ public class TestCivilizationScore {
                 : new RezultatMisioneve("PRIORITET", List.of(m), List.of(),
                         Map.of(1, "Nuk ka anije"));
         return new Rast(g, List.of(), KnapsackDP.zgjidh(List.of(), 0), s, rm);
+    }
+
+
+    /** Faktik = matje nga simulimi i ekzekutuar, jo nga caktimet ne plan. */
+    private static VleresimCivilizimi.RezultatFaktik faktik(Graf g,
+            List<Infrastrukture> kandidatet, RezultatKnapsack investimet,
+            List<Anije> flota, List<NgjarjeKohore> ngjarjet, double ore) {
+        var r = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                investimet, ngjarjet, ore);
+        return VleresimCivilizimi.llogaritFaktik(kandidatet, investimet, r);
+    }
+
+    private static Graf njePlanet(long popullsia, long prodhim, long konsum,
+            long stok, long kap) {
+        Graf g = new Graf();
+        g.shtoPlanet(new Planet(1, 0, 0, popullsia, 2, 2, 5));
+        g.shtoResurs(new ResursPlanet(1, "USHQIM", prodhim, konsum, stok, kap));
+        return g;
+    }
+
+    private static void testoFaktikun() {
+        RezultatKnapsack bosh = KnapsackDP.zgjidh(List.of(), 0);
+        Graf kritike = njePlanet(100, 0, 10, 5, 30);
+        var fillim = faktik(kritike, List.of(), bosh, List.of(), List.of(), 0);
+        ok(fillim.nevojaNetoGjithsej() == 0 && fillim.mungesaReale() == 0,
+                "Ora zero: ende nuk ka matje te deficitit ditor");
+        ok(fillim.siguriaEResurseve() == 0 && fillim.mbulimiIPopullsise() == 0
+                && fillim.civilizationScore() == 0,
+                "Ora zero: asnje mbulim faktik ditor nuk shpiket");
+        var dita1 = faktik(kritike, List.of(), bosh, List.of(), List.of(), 24);
+        ok(dita1.nevojaNetoGjithsej() == 10 && dita1.mungesaReale() == 5,
+                "Deficiti neto i dites dhe mungesa maten veçmas");
+        afer(dita1.siguriaEResurseve(), .5, 1e-12,
+                "Siguria faktike mat mbulimin e deficitit neto");
+        afer(dita1.mbulimiIPopullsise(), .5, 1e-12,
+                "Proxy i popullsise mat deficitin e pambuluar te planetit");
+        afer(dita1.civilizationScore(), 27.5, 1e-9,
+                "Formula e score-it faktik per nje planet me 50% mbulim");
+        var dita2 = faktik(kritike, List.of(), bosh, List.of(), List.of(), 48);
+        ok(dita2.nevojaNetoGjithsej() == 20 && dita2.mungesaReale() == 15,
+                "Mungesat akumulohen per dy mbyllje ditore");
+        afer(dita2.siguriaEResurseve(), .25, 1e-12,
+                "Deficiti neto mbulohet vetem 25% ne dy dite");
+        ok(dita2.civilizationScore() < dita1.civilizationScore(),
+                "Mungesat e realizuara ulin score-in");
+        ok(kritike.gjejResurs(1, "USHQIM").stoku() == 5,
+                "Vleresimi dhe simulimi nuk ndryshojne grafikun fillestar");
+
+        var sigurt = faktik(njePlanet(100, 10, 5, 10, 100),
+                List.of(), bosh, List.of(), List.of(), 24);
+        ok(sigurt.nevojaNetoGjithsej() == 0 && sigurt.mungesaReale() == 0,
+                "Prodhimi qe mbulon konsumin nuk krijon mungesa");
+        afer(sigurt.siguriaEResurseve(), 1, 1e-12,
+                "Resurset kane siguri 100% pas nje dite te matur pa deficit");
+        afer(sigurt.civilizationScore(), 55, 1e-9,
+                "Pa misione/investime nuk shpiken pike per to");
+        Graf paResurse = new Graf();
+        paResurse.shtoPlanet(new Planet(1, 0, 0, 100, 2, 2, 5));
+        var paTeDhena = faktik(paResurse, List.of(), bosh, List.of(), List.of(), 48);
+        ok(paTeDhena.civilizationScore() == 0 && paTeDhena.siguriaEResurseve() == 0,
+                "Pa te dhena resursesh nuk supozohet siguri 100%");
+
+        Graf peshuar = new Graf();
+        peshuar.shtoPlanet(new Planet(1, 0, 0, 100, 2, 2, 5));
+        peshuar.shtoPlanet(new Planet(2, 1, 1, 300, 2, 2, 5));
+        peshuar.shtoResurs(new ResursPlanet(1, "USHQIM", 0, 10, 10, 50));
+        peshuar.shtoResurs(new ResursPlanet(2, "USHQIM", 0, 10, 0, 50));
+        var pesha = faktik(peshuar, List.of(), bosh, List.of(), List.of(), 24);
+        afer(pesha.siguriaEResurseve(), .5, 1e-12,
+                "Mbulimi per resurse peshohet sipas deficitit neto");
+        afer(pesha.mbulimiIPopullsise(), .25, 1e-12,
+                "Mbulimi per popullsi peshohet sipas popullsise se planetit");
+        afer(pesha.civilizationScore(), 21.25, 1e-9,
+                "Formula per popullsi me pesha te ndryshme");
+
+        Infrastrukture p1 = new Infrastrukture(101, 1, "Qender 1", 10, 0, 0, 0, 50, 1);
+        Infrastrukture p2 = new Infrastrukture(102, 1, "Qender 2", 10, 0, 0, 0, 50, 2);
+        var teZgjedhura = KnapsackDP.zgjidh(List.of(p1, p2), 20);
+        var paPerfundim = faktik(njePlanet(100, 0, 0, 10, 100),
+                List.of(p1, p2), teZgjedhura, List.of(), List.of(), 0);
+        ok(paPerfundim.ndertimeTePerfunduara() == 0
+                && paPerfundim.infrastrukturaERealizuar() == 0,
+                "Investimi i zgjedhur por ende i paperfunduar nuk jep pike");
+        var njePerfundim = faktik(njePlanet(100, 0, 0, 10, 100),
+                List.of(p1, p2), teZgjedhura, List.of(), List.of(), 24);
+        ok(njePerfundim.ndertimeTePerfunduara() == 1,
+                "Pas 24 oreve perfundon vetem ndertimi i pare");
+        afer(njePerfundim.infrastrukturaERealizuar(), .5, 1e-12,
+                "Vetem vlera e ndertimeve te perfunduara numerohen");
+        var dyPerfundime = faktik(njePlanet(100, 0, 0, 10, 100),
+                List.of(p1, p2), teZgjedhura, List.of(), List.of(), 48);
+        afer(dyPerfundime.infrastrukturaERealizuar(), 1, 1e-12,
+                "Te gjitha ndertimet e perfunduara japin potencialin e arritur");
+        ok(dyPerfundime.civilizationScore() > njePerfundim.civilizationScore(),
+                "Ndertimi real i dyte rrit score-in, jo vetem perzgjedhja");
+
+        Graf transport = new Graf();
+        transport.shtoPlanet(new Planet(1, 0, 0, 100, 2, 2, 5));
+        transport.shtoPlanet(new Planet(2, 1, 1, 100, 2, 2, 5));
+        transport.shtoRruge(new Rruge(1, 1, 2, 10, 2, 3, 0, 100, 1, true));
+        transport.shtoResurs(new ResursPlanet(1, "USHQIM", 0, 0, 100, 200));
+        transport.shtoResurs(new ResursPlanet(2, "USHQIM", 0, 5, 10, 200));
+        Anije a = new Anije(1, 1, 100, 10, 10, 1, 0, 1, 5, Set.of("USHQIM"));
+        var nisja = faktik(transport, List.of(), bosh, List.of(a), List.of(), 0);
+        ok(nisja.misioneNeUdhetim() == 1 && nisja.misionePerfunduara() == 0,
+                "Misioni ne udhetim nuk merret si i perfunduar");
+        ok(nisja.njesiDorezuara() == 0 && nisja.realizimiIMisioneve() == 0,
+                "Caktimi dhe nisja nuk shpiken si dorezim");
+        var mberritja = faktik(transport, List.of(), bosh, List.of(a), List.of(), 2);
+        ok(mberritja.misionePerfunduara() == 1 && mberritja.njesiDorezuara() == 35,
+                "Dorezimi dhe suksesi njihen vetem pas mberritjes");
+        afer(mberritja.realizimiIMisioneve(), 1, 1e-12,
+                "Misioni i perfunduar merr pike per realizim");
+        ok(mberritja.civilizationScore() > nisja.civilizationScore(),
+                "Dorezimi real permireson rezultatin faktik");
+        var prishje = faktik(transport, List.of(), bosh, List.of(a),
+                List.of(new NgjarjeKohore(1, NgjarjeGalaktike.prishAnije(1), null)), 2);
+        ok(prishje.misioneDeshtuara() == 1 && prishje.njesiHumbura() == 35,
+                "Prishja ne udhetim regjistron deshtim dhe humbje reale");
+        afer(prishje.perqindjaEDeshtimeve(), 1, 1e-12,
+                "Risku faktik mat deshtimin e ndodhur, jo probabilitetin");
+        afer(prishje.penalitetiIHumbjeve(), 1, 1e-12,
+                "Humbja e gjithe ngarkeses penalizohet maksimalisht");
+        ok(prishje.civilizationScore() < mberritja.civilizationScore(),
+                "Deshtimi dhe humbja e ngarkeses ulin score-in");
+
+        var teprica = faktik(njePlanet(100, 100, 0, 10, 10),
+                List.of(), bosh, List.of(), List.of(), 24);
+        ok(teprica.mbetjeNgaMagazina() == 100 && teprica.penalitetiIMbetjeve() == 1,
+                "Mbetja per shkak te magazines penalizohet pa u ngaterruar me humbje transporti");
+        ok(teprica.progresiShkencor() == 0 && teprica.zgjerimiTerritorial() == 0,
+                "Shkenca dhe zgjerimi nuk shpiken si rezultate te arritura");
+        ok(teprica.civilizationScore() >= 0 && teprica.civilizationScore() <= 100,
+                "Score faktik i normalizuar ne [0,100]");
+
+        var dataset = java.nio.file.Path.of("data/test5");
+        try {
+            Graf real = graf.LexuesIDhenave.lexo(dataset);
+            var flota = algoritme.LexuesAnijesh.lexo(dataset.resolve("anijet.csv"), real);
+            var proj = algoritme.LexuesInfrastrukture.lexo(
+                    dataset.resolve("infrastruktura.csv"), dataset.resolve("planetet.csv"));
+            var inv = KnapsackDP.zgjidh(proj, 100);
+            var integruar = SimulimEkzekutimi.ekzekutoIntegruar(
+                    real, flota, 7, 2, inv, List.of(), List.of(), 336);
+            var score = VleresimCivilizimi.llogaritFaktik(proj, inv, integruar);
+            ok(score.njesiDorezuara() == 372 && score.mungesaReale() == 728,
+                    "Dataset test5: score vjen nga dorezimet dhe mungesat e realizuara");
+            ok(score.ndertimeTePerfunduara() == 3 && score.misionePerfunduara() == 6,
+                    "Dataset test5: score i lidhur me ndertimet dhe misionet faktike");
+            afer(score.civilizationScore(), 55.47, 0.01,
+                    "Dataset test5: score i ri ka rezultat determinist te riprodhueshem");
+            ok(integruar.mungesaSipasResursit().values().stream().mapToLong(Long::longValue).sum()
+                    == integruar.mungesaReale(), "Mungesat e detajuara perputhen me totalin");
+            ok(integruar.idsNdertimeveTePerfunduara().size() == 3,
+                    "ID-te e ndertimeve te perfunduara regjistrohen fizikisht");
+            refuzo(() -> VleresimCivilizimi.llogaritFaktik(null, inv, integruar),
+                    "Kandidatet null refuzohen ne score faktik");
+            refuzo(() -> VleresimCivilizimi.llogaritFaktik(proj, null, integruar),
+                    "Investimet null refuzohen ne score faktik");
+            refuzo(() -> VleresimCivilizimi.llogaritFaktik(proj, inv, null),
+                    "Simulimi null refuzohet ne score faktik");
+            refuzo(() -> VleresimCivilizimi.llogaritFaktik(List.of(), inv, integruar),
+                    "Kandidatet jokonsistent refuzohen");
+            refuzo(() -> VleresimCivilizimi.llogaritFaktik(List.of(proj.get(0), proj.get(0)),
+                    bosh, integruar), "ID e kandidatit e dyfishuar refuzohet");
+            boolean pandryshueshem = false;
+            try { integruar.mungesaSipasResursit().put("1:USHQIM", 999L); }
+            catch (UnsupportedOperationException ex) { pandryshueshem = true; }
+            ok(pandryshueshem, "Statistikat per resurs jane te pandryshueshme");
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Nuk lexohet test5", e);
+        }
     }
 
     public static void main(String[] args) throws Exception {
@@ -186,6 +363,7 @@ public class TestCivilizationScore {
         ok(paTeDhena.misioneGjithsej() == 0 && paTeDhena.sasiaMeAnijeTeCaktuar() == 0,
                 "Asnje status i rreme i misioneve te perfunduara");
 
+        testoFaktikun();
         System.out.println("TE GJITHA TESTET CIVILIZATION SCORE KALUAN: " + teste + "/" + teste);
     }
 }

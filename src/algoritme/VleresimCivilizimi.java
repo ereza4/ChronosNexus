@@ -179,6 +179,175 @@ public final class VleresimCivilizimi {
                 kostoNormalizuar, karburantNormalizuar, score);
     }
 
+
+    /**
+     * SCORE I REALIZUAR NGA SIMULIMI, jo vleresim i nje plani.
+     * 'Popullsia' eshte PROXY i mbulimit te deficitit neto, jo mbijetese e matur.
+     * Shkenca/zgjerimi mbeten 0 te pamatura; risku mat DESHTIMET e ndodhura.
+     *
+     * Formula ruan peshat kryesore te planit dhe shton dy penalitete eksplicite:
+     * 100 * clip(.25*pop + .30*res + .15*inv + .20*mis
+     *           - .04*deshtime - .03*kosto - .03*karburant
+     *           - .02*humbjeTransporti - .02*mbetjeMagazinimi, 0, 1).
+     * Ky score nuk krahasohet numerikisht drejtperdrejt me score-in e planit,
+     * sepse denominatoret dhe penalitetet jane ndryshe.
+     */
+    public record RezultatFaktik(
+            double oraFundit, long njesiDorezuara, long njesiHumbura,
+            long mungesaReale, long mbetjeNgaMagazina, long nevojaNetoGjithsej,
+            long misionePerfunduara, long misioneDeshtuara,
+            long misioneNeUdhetim, long misioneCaktuar, long misioneShtyraNePlan,
+            int ndertimeTePerfunduara, double kostoOperative, double karburantPerdorur,
+            double mbulimiIPopullsise, double siguriaEResurseve,
+            double infrastrukturaERealizuar, double realizimiIMisioneve,
+            double perqindjaEDeshtimeve, double penalitetiIKostos,
+            double penalitetiIKarburantit, double penalitetiIHumbjeve,
+            double penalitetiIMbetjeve, double progresiShkencor,
+            double zgjerimiTerritorial, double civilizationScore) {
+        public RezultatFaktik {
+            if (!Double.isFinite(oraFundit) || oraFundit < 0
+                    || njesiDorezuara < 0 || njesiHumbura < 0 || mungesaReale < 0
+                    || mbetjeNgaMagazina < 0 || nevojaNetoGjithsej < mungesaReale
+                    || misionePerfunduara < 0 || misioneDeshtuara < 0
+                    || misioneNeUdhetim < 0 || misioneCaktuar < 0
+                    || misioneShtyraNePlan < 0 || ndertimeTePerfunduara < 0
+                    || !Double.isFinite(kostoOperative) || kostoOperative < 0
+                    || !Double.isFinite(karburantPerdorur) || karburantPerdorur < 0)
+                throw new IllegalArgumentException("Statistika faktike te pavlefshme");
+            for (double d : new double[] {mbulimiIPopullsise, siguriaEResurseve,
+                    infrastrukturaERealizuar, realizimiIMisioneve, perqindjaEDeshtimeve,
+                    penalitetiIKostos, penalitetiIKarburantit, penalitetiIHumbjeve,
+                    penalitetiIMbetjeve, progresiShkencor, zgjerimiTerritorial}) {
+                if (!Double.isFinite(d) || d < 0 || d > 1 + 1e-10)
+                    throw new IllegalArgumentException("Tregues faktik i panormalizuar");
+            }
+            if (!Double.isFinite(civilizationScore) || civilizationScore < 0
+                    || civilizationScore > 100 + 1e-10)
+                throw new IllegalArgumentException("CivilizationScore faktik jashte [0,100]");
+        }
+    }
+
+    /**
+     * Llogarit vetem nga gjendja dhe ngjarjet e EKZEKUTUARA.
+     * Nevoja neto eshte max(0, konsum-prodhim) ne mbylljet 24-oreshe;
+     * nuk mat te gjithe konsumin bruto dhe nuk pretendon matje mortaliteti.
+     */
+    public static RezultatFaktik llogaritFaktik(List<Infrastrukture> kandidatet,
+            RezultatKnapsack investimet, SimulimEkzekutimi.RezultatIntegruar rezultati) {
+        Objects.requireNonNull(kandidatet, "Kandidatet mungojne");
+        Objects.requireNonNull(investimet, "Investimet mungojne");
+        Objects.requireNonNull(rezultati, "Simulimi mungon");
+        Graf graf = rezultati.gjendjaFinale();
+        RezultatEkzekutimi ek = rezultati.ekzekutimi();
+
+        Map<String, Long> nevoja = rezultati.nevojaNetoSipasResursit();
+        Map<String, Long> mungesa = rezultati.mungesaSipasResursit();
+        Map<Integer, Long> nevojaPerPlanet = new HashMap<>();
+        Map<Integer, Long> mungesaPerPlanet = new HashMap<>();
+        Set<Integer> planeteMeResurse = new HashSet<>();
+        Set<String> celesat = new HashSet<>();
+        long nevojaTotale = 0, mungesaTotale = 0;
+        for (var r : graf.resurset()) {
+            String k = r.idPlaneti() + ":" + r.lloji();
+            celesat.add(k);
+            planeteMeResurse.add(r.idPlaneti());
+            long n = nevoja.getOrDefault(k, 0L);
+            long m = mungesa.getOrDefault(k, 0L);
+            if (n < 0 || m < 0 || m > n)
+                throw new IllegalArgumentException("Mungesa tejkalon deficitin neto");
+            nevojaTotale = Math.addExact(nevojaTotale, n);
+            mungesaTotale = Math.addExact(mungesaTotale, m);
+            nevojaPerPlanet.merge(r.idPlaneti(), n, Math::addExact);
+            mungesaPerPlanet.merge(r.idPlaneti(), m, Math::addExact);
+        }
+        if (!celesat.containsAll(nevoja.keySet()) || !celesat.containsAll(mungesa.keySet())
+                || mungesaTotale != rezultati.mungesaReale())
+            throw new IllegalArgumentException("Statistikat e deficitit nuk perputhen me grafikun");
+
+        // Nje horizont <24h nuk ka asnje mbyllje ditore: siguria eshte e pamatur.
+        boolean kaMatjeDitore = ek.oraFundit() >= 24.0;
+        double siguria = !kaMatjeDitore || planeteMeResurse.isEmpty() ? 0
+                : nevojaTotale == 0 ? 1.0
+                : 1.0 - mungesaTotale / (double) nevojaTotale;
+        double popGjithsej = 0, popMeMbulim = 0;
+        if (kaMatjeDitore) for (Planet p : graf.planetet()) {
+            if (!planeteMeResurse.contains(p.id())) continue;
+            long n = nevojaPerPlanet.getOrDefault(p.id(), 0L);
+            long m = mungesaPerPlanet.getOrDefault(p.id(), 0L);
+            double perqindja = n == 0 ? 1 : 1.0 - m / (double) n;
+            popGjithsej += p.popullsia();
+            popMeMbulim += p.popullsia() * perqindja;
+        }
+        double popullsi = popGjithsej == 0 ? 0 : popMeMbulim / popGjithsej;
+
+        Map<Integer, Infrastrukture> kandidatetSipasId = new HashMap<>();
+        long vlereKandidate = 0;
+        for (Infrastrukture p : kandidatet) {
+            if (p == null || kandidatetSipasId.putIfAbsent(p.id(), p) != null)
+                throw new IllegalArgumentException("ID e kandidatit e perseritur");
+            vlereKandidate = Math.addExact(vlereKandidate, p.pike10());
+        }
+        Map<Integer, Infrastrukture> teZgjedhura = new HashMap<>();
+        long vlereEPlanifikuar = 0;
+        for (Infrastrukture p : investimet.projektet()) {
+            if (!p.equals(kandidatetSipasId.get(p.id()))
+                    || teZgjedhura.putIfAbsent(p.id(), p) != null)
+                throw new IllegalArgumentException("Projekti i zgjedhur nuk eshte kandidat");
+            vlereEPlanifikuar = Math.addExact(vlereEPlanifikuar, p.pike10());
+        }
+        if (vlereEPlanifikuar != investimet.pike10() || vlereEPlanifikuar > vlereKandidate)
+            throw new IllegalArgumentException("Vlera e investimeve nuk perputhet me kandidatet");
+        long vlereEPerfuduar = 0;
+        for (int id : rezultati.idsNdertimeveTePerfunduara()) {
+            Infrastrukture p = teZgjedhura.get(id);
+            if (p == null) throw new IllegalArgumentException("Ndertim i panjohur i perfunduar");
+            vlereEPerfuduar = Math.addExact(vlereEPerfuduar, p.pike10());
+        }
+        double infrastruktura = vlereKandidate == 0 ? 0
+                : vlereEPerfuduar / (double) vlereKandidate;
+
+        long kryer = ek.numero("PERFUNDUAR"), deshtuar = ek.numero("DESHTUAR");
+        long neUdhetim = ek.numero("NE_UDHETIM"), caktuar = ek.numero("CAKTUAR");
+        long shtyre = Math.addExact(ek.numero("SHTYRE"), rezultati.misioneTeShtyraNePlan());
+        long misioneGjithsej = 0;
+        for (String status : ek.statuset().values()) {
+            if (!Set.of("PERFUNDUAR", "DESHTUAR", "NE_UDHETIM", "CAKTUAR", "SHTYRE").contains(status))
+                throw new IllegalArgumentException("Status i panjohur i misionit");
+            misioneGjithsej = Math.addExact(misioneGjithsej, 1);
+        }
+        misioneGjithsej = Math.addExact(misioneGjithsej, rezultati.misioneTeShtyraNePlan());
+        double realizimi = misioneGjithsej == 0 ? 0 : kryer / (double) misioneGjithsej;
+        long terminale = Math.addExact(kryer, deshtuar);
+        double deshtime = terminale == 0 ? 0 : deshtuar / (double) terminale;
+
+        double kosto = ek.njesiDorezuara() == 0
+                ? (ek.kostoOperative() > 0 ? 1 : 0)
+                : Math.min(1, (ek.kostoOperative() / ek.njesiDorezuara())
+                        / REFERENCA_KOSTO_PER_NJESI);
+        double karburant = ek.njesiDorezuara() == 0
+                ? (ek.karburantPerdorur() > 0 ? 1 : 0)
+                : Math.min(1, (ek.karburantPerdorur() / ek.njesiDorezuara())
+                        / REFERENCA_KARBURANT_PER_NJESI);
+        double humbje = raportiHumbjeve(ek.njesiHumbura(), ek.njesiDorezuara());
+        double mbetje = raportiHumbjeve(rezultati.humbjeNgaKapaciteti(), ek.njesiDorezuara());
+        double bruto = .25 * popullsi + .30 * siguria + .15 * infrastruktura + .20 * realizimi;
+        double penalitete = .04 * deshtime + .03 * kosto + .03 * karburant
+                + .02 * humbje + .02 * mbetje;
+        double score = 100 * Math.max(0, Math.min(1, bruto - penalitete));
+        return new RezultatFaktik(ek.oraFundit(), ek.njesiDorezuara(), ek.njesiHumbura(),
+                mungesaTotale, rezultati.humbjeNgaKapaciteti(), nevojaTotale,
+                kryer, deshtuar, neUdhetim, caktuar, shtyre,
+                rezultati.ndertimeTePerfunduara(), ek.kostoOperative(),
+                ek.karburantPerdorur(), popullsi, siguria, infrastruktura,
+                realizimi, deshtime, kosto, karburant, humbje, mbetje, 0, 0, score);
+    }
+
+    private static double raportiHumbjeve(long humbur, long dorezuar) {
+        if (humbur == 0) return 0;
+        // Double shmang overflow e humbur+dorezuar me numra shume te medhenj.
+        return humbur / ((double) humbur + dorezuar);
+    }
+
     private static String celesi(PlanTransferimi t) {
         return t.te() + ":" + t.lloji().trim().toUpperCase(java.util.Locale.ROOT);
     }
