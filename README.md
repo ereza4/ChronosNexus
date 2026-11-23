@@ -4,9 +4,9 @@
 Projekt individual — **Dizajni dhe Analiza e Algoritmeve**  
 **Java 25 · Python 3.14 · CSV · Windows · pa Maven/Gradle**
 
-Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe mat cilësinë e planeve. Ka gjithashtu një simulim të veçantë të ekzekutimit determinist ose me pasiguri. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
+Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe mat cilësinë e planeve. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (23 nëntor 2026):** pas riorganizimit, konsolidimit të Dijkstra-s dhe shtimit të menaxhimit të ndërtimeve, komanda `testo_gjithcka.bat` kaloi **454/454 teste në Windows (447 Java, 7 Python)**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
+**Gjendja e verifikuar (23 nëntor 2026):** pas integrimit të simulimit kronologjik, komanda `testo_gjithcka.bat` kaloi **507/507 teste në Windows (500 Java, 7 Python)**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
 
 ## Përmbajtja
 
@@ -31,9 +31,10 @@ Projektit i nevojiten `javac` dhe `java` në `PATH`, si dhe Python për gjenerim
 .\testo_gjithcka.bat
 java -cp out Main data\test5 7 2 100 pa
 java -cp out Main data\test5 7 2 100 blloko:5
+java -cp out DemoKronologji data\test5 336 100
 ```
 
-Argumentet e `Main` janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`. Ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. `Main` integron optimizimin e planit, por **nuk** e ekzekuton automatikisht simulimin kohor të misioneve.
+Argumentet e `Main` janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`. Ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. `Main` integron optimizimin e planit, por **nuk** e ekzekuton automatikisht simulimin kohor të misioneve. Simulimi kronologjik nis veçmas me `DemoKronologji [dosjaCSV] [orë] [buxheti]` (horizont parashikimi 7 ditë dhe rezervë 2 ditë të fiksuara në demonstrim).
 
 Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionalitetit**, ku secili përmban hyrjet që përdorin komponentët ekzistues:
 
@@ -50,6 +51,7 @@ Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionaliteti
 | Kolonitë dhe stacionet | `java -cp out DemoVendndodhje data\test5` | `src/DemonstrimeNgjarjesh.java` |
 | Simulimi determinist | `java -cp out DemoEkzekutim data\test5 168` | `src/DemonstrimeSimulimi.java` |
 | Simulimi me pasiguri | `java -cp out DemoPasiguri data\test5 168 2026 4` | `src/DemonstrimeSimulimi.java` |
+| Simulimi kronologjik i integruar | `java -cp out DemoKronologji data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
 | Krahasimi i algoritmeve | `java -cp out DemoEksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
 
 Për eksperimentet e përsëritura:
@@ -72,12 +74,18 @@ CSV -> Lexuesit -> Grafi dhe modelet
     -> CivilizationScore i planit (bashkë me zgjedhjet Knapsack të infrastrukturës)
     -> Ngjarje -> Invalidim i cache-it / ri-planifikim i nevojshëm
 
-Menaxhimi i ndërtimeve (demonstrim i veçantë, jo rrjedhë automatike e Main):
+Menaxhimi i ndërtimeve (hyrje e veçantë DemoNdertime):
     Knapsack DP -> nisja e projekteve -> afati i ndërtimit
     -> përditësimi i normës së prodhimit -> rillogaritja e planeve
 
-Demonstrime të veçanta:
-    Plani + gjendja e kopjuar -> SimulimEkzekutimi (+ PasiguriMisioneve)
+DemoKronologji (i ndarë nga Main, por brenda SimulimEkzekutimi):
+    Graf + anije + Knapsack + kërkesa/ngjarje opsionale
+    -> përpunimi i momenteve kohore -> stok / nisje / mbërritje
+    -> përfundimi i ndërtimeve dhe ngjarjet -> ri-planifikim i nisjeve të ardhshme
+    -> gjendja përfundimtare dhe statistikat e ekzekutimit
+
+Demonstrime të tjera:
+    Plani statik + gjendja e kopjuar -> SimulimEkzekutimi (+ PasiguriMisioneve)
     Dataset-et -> DemoEksperimente -> CSV -> Python -> grafikë
 ```
 
@@ -90,9 +98,9 @@ Demonstrime të veçanta:
 | Shpërndarja | `ShperndarjeGreedy`, `PlanTransferimi` | Greedy bazë/me urgjencë, rezervim stoku e kapacitetesh; krijon **plane**, jo dërgesa |
 | Anijet dhe misionet | `PlanifikimMisioneve`, `Anije`, `Mision`, `CaktimMisioni` | Greedy sipas radhës/prioritetit me kufizime kapaciteti, karburanti, pozicioni dhe afati |
 | Kërkesa të jashtme | `LexuesKerkesashMisioni`, `KerkeseMisioni` | Lexohen nga CSV; rezervohen pa dyfishim me transferimet e resurseve |
-| Infrastruktura | `KnapsackDP`, `KnapsackGreedy`, `MenaxhimInfrastrukture`, `Infrastrukture` | DP ekzakt për Knapsack 0/1; ndërtimet përfundojnë në orën e parashikuar dhe rrisin normën ekzistuese të prodhimit; nuk shtojnë stok e nuk kryejnë ende simulim kronologjik të plotë |
+| Infrastruktura | `KnapsackDP`, `KnapsackGreedy`, `MenaxhimInfrastrukture`, `Infrastrukture` | DP ekzakt për Knapsack 0/1; përfundimi i ndërtimit rrit normën ekzistuese të prodhimit, jo stokun e menjëhershëm; mund të integrohet në rrjedhën kronologjike |
 | Ngjarjet dhe cache-i | `CacheRrugesh`, `RiplanifikimSelektiv`, `ProcesuesNgjarjeshKohore` | Invalidim selektiv ose global dhe ri-planifikim; ngjarjet CSV përpunohen sipas orës logjike |
-| Simulimi | `SimulimEkzekutimi`, `RezultatEkzekutimi`, `PasiguriMisioneve` | Nisje/mbërritje dhe statistika faktike të simuluara; pasiguria me `seed` |
+| Simulimi | `SimulimEkzekutimi`, `RezultatEkzekutimi`, `PasiguriMisioneve` | Plani statik determinist/probabilistik dhe mënyra kronologjike deterministe: stok ditor, nisje/mbërritje, ndërtime, ngjarje, ri-planifikim, gjendje përfundimtare e anijeve |
 | Vendndodhjet | `MenaxhimVendndodhjesh`, `Planet` | `PLANET`, `KOLONI`, `STACION` mbi të njëjtin model grafi |
 | Vlerësimi | `VleresimCivilizimi`, `RezultatCivilizimi` | `CivilizationScore` i **planit**, veçmas statistikave të simulimit |
 | Eksperimentet | `DemoEksperimente`, `MatjeMemorieLarge`, `scripts/` | Seed i fiksuar, ngrohje, mediana, CSV dhe grafikë |
@@ -258,6 +266,29 @@ avancoDeriNe(ora):
 
 **Invarianti:** nisja nuk ndryshon gjendjen fizike; çdo projekt e ndryshon prodhimin vetëm një herë dhe vetëm pas afatit; stoku, konsumi, popullsia dhe rrugët ruhen. Në rast gabimi gjatë përditësimit, nuk aktivizohet gjendja e re. Ruhet cache-i i rrugëve, sepse ndryshimi vetëm i prodhimit nuk ndryshon koston ose lidhshmërinë e tyre. Ky mekanizëm përdor orë logjike dhe **nuk** simulon akumulimin e stokut gjatë pritjes apo ekzekutimin e misioneve.
 
+### Simulimi kronologjik i integruar — korrektësia e gjendjes
+
+`SimulimEkzekutimi.ekzekutoIntegruar(...)` e zgjeron simulatorin ekzistues; nuk krijohet një simulator i dytë i pavarur. Përdor `RiplanifikimSelektiv` për planet e ardhshme dhe `MenaxhimInfrastrukture` për afatet e ndërtimeve. Gjendja e hyrjes kopjohet, kurse rezultatet përfshijnë `RezultatEkzekutimi`, grafikun fizik përfundimtar, gjendjet e anijeve dhe statistikat e mungesave, mbetjeve, ngjarjeve, ndërtimeve e ri-planifikimeve.
+
+```text
+krijo gjendjen fizike te kopjuar (stok, anije, ngjarje, ndertime)
+planifiko nga gjendja fillestare
+ndersa ora <= fundi:
+    akumulo neton e prodhimit/konsumit per intervalin e kaluar
+    perpuno mberritjet dhe dorezimet e mundshme
+    nese arrihet kufiri 24-oresh: mbyll stokun fizik dhe regjistro mungesa/mbetje
+    nese perfundon ndertim: apliko efektin mbi normen e prodhimit
+    perpuno ngjarjet e asaj ore (perfshire misione urgjente)
+    nese ndryshoi gjendja: rillogarit vetem planet ende te panisura
+    nis misionet e realizueshme nga stoku dhe flota aktuale
+    kalo te momenti me i afert (mberritje, nisje, dite, ndertim, ngjarje, fund)
+kthe rezultatet e ekzekutuara dhe gjendjen perfundimtare
+```
+
+**Invariante të testuara:** nisja e misionit heq sasinë nga stoku i origjinës dhe konsumon karburantin; vetëm mbërritja e suksesshme e shton sasinë në stokun e destinacionit. Dërgesat e dështuara nuk numërohen si të dorëzuara. Misionet e nisura nuk anulohen nga një ri-planifikim i zakonshëm i planeve të ardhshme; shkatërrimi i anijes trajtohet si ngjarje e veçantë. Ndryshimi i normës së prodhimit në mes të ditës peshohet sipas intervalit ku ishte në fuqi. Pjesa fraksionale e bilancit mbartet për të shmangur krijimin e njësive nga rrumbullakimi.
+
+**Supozim kohor:** bilanci i stokut nga prodhimi/konsumi aplikohet në fund të çdo 24-orëshi; në kufirin e ditës përdoren normat e intervalit paraprak. Misionet nisen dhe mbërrijnë në orët e tyre. Mënyra kronologjike është **deterministe**, ndërsa pasiguria probabilistike mbetet te simulimi i veçantë i planit statik. Testet e kaluara vërtetojnë sjelljen për skenarët e testuar, jo optimalitetin e të gjitha vendimeve.
+
 ### Shpërndarja greedy
 ```text
 parashiko mungesat per cdo planet dhe lloj resursi
@@ -387,6 +418,7 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | Ri-planifikimi | Kopjimi `O(V+E+P)`, invalidimi dhe kostoja e plotë e algoritmeve të resurseve/misioneve kur thirren | Kopja `O(V+E+P)` + strukturat e algoritmeve të thirrura | Implementuar |
 | Leximi i `K` kërkesave të jashtme nga CSV | `O(K)` me kërkime mesatare në harta hash | `O(K)` për kërkesat dhe ID-të | Implementuar |
 | Rezervimi i misioneve të jashtme | Deri `O(K(V+E)log(V+E) + K(E+P))` si kufi konservativ për Dijkstra dhe kontrollin e rezervimeve; plus planifikimi Greedy i misioneve | `O(K+V+E+P)` pa numëruar rrugët e ruajtura dhe strukturat e Greedy | Matje Large ende mungojnë |
+| Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Implementuar; matje Medium/Large mungojnë |
 | `CivilizationScore` (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
 
 `K` në rreshtin e rezervimeve të jashtme nënkupton numrin e kërkesave CSV; kompleksiteti është një kufi i sipërm konservativ dhe nuk përfshin në mënyrë të fshehur koston e Greedy të anijeve. Në rreshtin për shpërndarjen e resurseve, `K` nënkupton kërkimet Dijkstra, siç përkufizohet më poshtë.
@@ -396,6 +428,8 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 `C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për shpërndarjen e resurseve); `R`: shuma e skajeve të rrugëve të planeve (për planifikimin e misioneve); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore`, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në planifikimin e misioneve mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
 **Knapsack** është NP-hard në formulimin e përgjithshëm, ndërsa DP `O(nB)` është pseudo-polinomial. Caktimi i kombinuar i misioneve/anijeve me afate dhe kapacitete mund të jetë kombinatorikisht i vështirë; për këtë përdoret një heuristikë greedy dhe nuk pretendohet optimum global.
+
+`U` është numri i momenteve kohore të shqyrtuara (kufij ditorë, nisje, mbërritje, përfundime ndërtimesh dhe ngjarje). `M` është numri i caktimeve të mbajtura në plan dhe `L_r` gjatësia totale e rrugëve të ruajtura. Formula është një **kufi konservativ strukturor**, jo një matje; për raste të caktuara ka më pak ri-planifikime dhe kostoja e tyre nuk hiqet nga kompleksiteti. Indekset hash llogariten me kosto mesatare `O(1)`.
 
 **Përpunimi i ngjarjeve kronologjike:** Për `N` ngjarje, leximi dhe renditja stabile kërkojnë `O(N log N)` kohë dhe `O(N)` hapësirë. Përpunimi i ngjarjeve shton koston e algoritmeve ekzistuese të ri-planifikimit; kjo kosto nuk është konstante dhe varet nga ndryshimet, grafi, resurset, anijet dhe misionet.
 
@@ -696,6 +730,29 @@ Në dy demonstrime të pasigurisë, `seed=2026` me vonesë maksimale 4 orë dhe 
 
 Demonstrimi i menaxhimit të vendndodhjeve krijoi 7 nyje gjithsej: `1001=KOLONI`, `1002=STACION`; popullsia e nyjës 1 u bë 1300. Këto ndryshime menaxhohen në memorie, jo nga një CSV e përgjithshme e ngjarjeve.
 
+### Simulimi kronologjik i integruar në `test5`
+
+Komanda e verifikuar në Windows: `java -cp out DemoKronologji data\test5 336 100`. Horizonti i ekzekutimit është **336 orë (14 ditë)**. Në këtë dataset **nuk është lexuar asnjë ngjarje dinamike** (`Ngjarje=0`), prandaj shifra e ri-planifikimeve **nuk** është shpejtësi e përpunimit të ngjarjeve.
+
+| Statistika | Rezultati |
+|---|---:|
+| Ndërtime të përfunduara | 3 |
+| Ngjarje të përpunuara | 0 |
+| Ri-planifikime gjithsej | 22 |
+| Misione të përfunduara | 6 |
+| Misione të dështuara | 1 |
+| Misione në udhëtim në fund | 0 |
+| Misione të caktuara, pa nisur, në fund | 0 |
+| Misione të shtyra në planin e fundit | 1 |
+| Njësi të dorëzuara | 372 |
+| Njësi të humbura gjatë transportit | 223 |
+| Mungesa reale të akumuluara në mbylljet ditore | 728 |
+| Mbetje nga tejkalimi i kapacitetit të magazinimit | 2117 |
+| Karburant i konsumuar | 59.00 |
+| Kosto operative e simuluar | 341.63 |
+
+**Interpretim:** këto janë statistika të ekzekutimit të **modelit determinist**, jo një krahasim eksperimental i algoritmeve dhe as `CivilizationScore` përfundimtar. `ShtyreNePlan=1` është numër nga plani i fundit, jo domosdoshmërisht shuma historike e të gjitha shtyrjeve. Mungesat dhe mbetjet janë akumulime të bilanceve ditore; nuk duhen ngatërruar me stokun përfundimtar. Për verifikimin e ngjarjeve gjatë udhëtimit përdoren testet e dedikuara; ky demonstrim konkret nuk përmban ngjarje.
+
 ### Grafikët dhe tabelat e publikuara
 
 Grafikët e mëposhtëm janë krijuar nga matjet e ruajtura; emrat historikë të skedarëve mbeten të pandryshuar për të ruajtur përputhshmërinë e skripteve.
@@ -713,7 +770,7 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas aktivizimit të ndërtimeve dhe pastrimit të tre paralajmërimeve të importeve/fushave të papërdorura: **454/454 teste** (447 Java, 7 Python).
+Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas integrimit kronologjik: **507/507 teste** (500 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
@@ -728,12 +785,12 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | `CivilizationScore` | `TestCivilizationScore` | 41 |
 | Misionet e jashtme | `TestMisioneJashtme` | 14 |
 | Ngjarjet kohore | `TestNgjarjeKohore` | 19 |
-| Simulimi determinist | `TestSimulimEkzekutimi` | 25 |
+| Simulimi statik dhe kronologjik | `TestSimulimEkzekutimi` | 78 |
 | Pasiguria | `TestPasiguriMisioneve` | 34 |
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **454** |
+| **Gjithsej** | | **507** |
 
 Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force dhe verifikimin e cache-it ndaj Dijkstra nga zero. Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
 
@@ -751,7 +808,7 @@ ChronosNexus/
 │   ├── DemonstrimeGrafi.java             # DemoGraf, DemoRruge
 │   ├── DemonstrimePlanifikimi.java       # DemoInfrastrukture, DemoNdertime, DemoResurse, DemoMisione
 │   ├── DemonstrimeNgjarjesh.java         # DemoRiplanifikim, DemoNgjarje, DemoVendndodhje
-│   ├── DemonstrimeSimulimi.java          # DemoEkzekutim, DemoPasiguri
+│   ├── DemonstrimeSimulimi.java          # DemoEkzekutim, DemoPasiguri, DemoKronologji
 │   ├── DemonstrimeEksperimentesh.java    # DemoEksperimente
 │   ├── PergatitjeDemonstrimi.java
 │   ├── MatjeMemorieLarge.java
@@ -791,12 +848,12 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 - `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
 
-- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve në ri-planifikimin selektiv** dhe **simulim të një plani statik në dy variantet e simulimit (determinist ose me pasiguri)**, por **jo simulim të integruar të gjithë civilizimit me ngjarje gjatë ekzekutimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore; `DemoNdertime` aktivizon ndikimin në normën e prodhimit pas afatit, por ky mekanizëm nuk është ende pjesë e simulimit të integruar kohor të të gjithë civilizimit.
+- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra e re `DemoKronologji` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; kjo nuk përfshin ende ndryshimet e popullsisë ose `CivilizationScore` nga gjendja e realizuar. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
 
 ### Çështjet ende të hapura për përputhjen me specifikimin
 
-- **Infrastruktura:** përfundimi i ndërtimit dhe ndikimi në normën e prodhimit janë implementuar në `MenaxhimInfrastrukture` si demonstrim më vete; mbeten integrimi me simulimin kronologjik, evoluimi fizik i stokut dhe efektet e justifikuara për llojet e tjera të ndikimit (popullsi/teknologji/mbrojtje).
-- **Koha dhe ngjarjet:** përpunimi i ngjarjeve me orë logjike nuk ndërthuret me udhëtimet e nisura në simulim.
+- **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; mbeten efektet e justifikuara për llojet e tjera të ndikimit (popullsi, teknologji, mbrojtje).
+- **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Nuk ka ende pasiguri probabilistike të integruar në këtë mënyrë.
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
 - **Shkallëzueshmëria:** duhet testim i planifikimit të plotë në Medium/Large dhe vendim i dokumentuar për Extreme, brenda buxhetit të kohës/memories.
 - **Vlerësimi:** për një vlerësim faktik të gjithë civilizimit duhen të dhëna të matshme për mbijetesën, mbetjet, dështimet, shkencën e zgjerimin; `CivilizationScore` aktual mbetet pikëzim i **planit**.
@@ -806,4 +863,4 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara dhe `CivilizationScore` të planit. Menaxhimi i ndërtimeve tani aktivizon rritjen e prodhimit vetëm pas afatit dhe nxit rillogaritjen e planeve, pa pretenduar stok të krijuar apo zhvillim të matur fizik. Zhvillimi i mëtejshëm fokusohet te integrimi kronologjik, shkallëzueshmëria dhe vlerësimi përfundimtar kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara dhe `CivilizationScore` të planit. Mënyra kronologjike e re lidh aktivizimin e ndërtimeve, bilancin ditor të stokut dhe ekzekutimin e misioneve me ri-planifikim; kjo nuk nënkupton krijim artificial të stokut apo vlerësim faktik të plotë të civilizimit. Zhvillimi i mëtejshëm fokusohet te `CivilizationScore` nga rezultatet e realizuara, pasiguria, shkallëzueshmëria dhe vlerësimi përfundimtar kundrejt specifikimit të profesorit.

@@ -60,3 +60,51 @@ final class DemoPasiguri {
         }
     }
 }
+
+/** Demonstrim i nje rrjedhe kohore me stok, ngjarje dhe ndertime. */
+final class DemoKronologji {
+    private DemoKronologji() { }
+
+    public static void main(String[] args) {
+        try {
+            if (args.length > 3)
+                throw new IllegalArgumentException("Perdor: DemoKronologji [dosjaCSV] [ore] [buxheti]");
+            Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
+            double ore = args.length > 1 ? Double.parseDouble(args[1]) : 336;
+            int buxheti = args.length > 2 ? Integer.parseInt(args[2]) : 100;
+            graf.Graf grafi = graf.LexuesIDhenave.lexo(dosja);
+            var anijet = algoritme.LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), grafi);
+            var projektet = algoritme.LexuesInfrastrukture.lexo(
+                    dosja.resolve("infrastruktura.csv"), dosja.resolve("planetet.csv"));
+            var investimet = algoritme.KnapsackDP.zgjidh(projektet, buxheti);
+            Path csv = dosja.resolve("ngjarjet.csv");
+            var ngjarjet = java.nio.file.Files.exists(csv)
+                    ? algoritme.LexuesNgjarjeshKohore.lexo(csv, grafi)
+                    : java.util.List.<model.NgjarjeKohore>of();
+            Path kerkesatCsv = dosja.resolve("kerkesat_misioneve.csv");
+            var kerkesat = java.nio.file.Files.exists(kerkesatCsv)
+                    ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
+                    : java.util.List.<model.KerkeseMisioni>of();
+            var rezultat = SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
+                    7, 2, investimet, kerkesat, ngjarjet, ore);
+            var ek = rezultat.ekzekutimi();
+            System.out.printf(Locale.US,
+                    "=== SIMULIMI KRONOLOGJIK ===%n" +
+                    "DeriOra=%.2f Ngjarje=%d Ndertime=%d Riplanifikime=%d%n" +
+                    "Perfunduara=%d Deshtuara=%d NeUdhetim=%d Caktuar=%d ShtyreNePlan=%d%n" +
+                    "Dorezuar=%d HumburNeTransport=%d MungesaReale=%d Mbetje=%d%n" +
+                    "Karburant=%.2f Kosto=%.2f%n",
+                    ore, rezultat.ngjarjeTePerpunuara(), rezultat.ndertimeTePerfunduara(),
+                    rezultat.riplanifikime(), ek.numero("PERFUNDUAR"), ek.numero("DESHTUAR"),
+                    ek.numero("NE_UDHETIM"), ek.numero("CAKTUAR"),
+                    rezultat.misioneTeShtyraNePlan(), ek.njesiDorezuara(),
+                    ek.njesiHumbura(), rezultat.mungesaReale(),
+                    rezultat.humbjeNgaKapaciteti(), ek.karburantPerdorur(), ek.kostoOperative());
+            System.out.println("KUFIZIM: Stoku mbyllet cdo 24 ore (norma te peshuara sipas intervalit); pa pasiguri probabilistike "
+                    + "ne kete menyre, ndryshime popullsie ose score faktik te plote.");
+        } catch (Exception e) {
+            System.err.println("GABIM: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+}

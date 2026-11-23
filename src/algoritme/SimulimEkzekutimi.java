@@ -4,6 +4,7 @@ import graf.Graf;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,9 @@ import java.util.Set;
 import model.Anije;
 import model.CaktimMisioni;
 import model.Mision;
+import model.KerkeseMisioni;
+import model.NgjarjeKohore;
+import model.Rruge;
 import model.ResursPlanet;
 
 /** Simulim determinist i nisjeve dhe mberritjeve mbi kopje te gjendjes fillestare. */
@@ -160,4 +164,402 @@ public final class SimulimEkzekutimi {
         return new RezultatEkzekutimi(status, arsye, stok, dorezuar, humbur,
                 karburant, kosto, deriNeOre);
     }
+    /**
+     * Simulimi i integruar mbi nje gjendje fizike te vetme. Nuk ndryshon
+     * grafikun/anijet e hyrjes. Planifikimi ekzekutohet perseri vetem ne
+     * ndryshime te gjendjes, pa prekur misionet qe tashme jane nisur.
+     * Prodhimi/konsumi llogariten proporcionalisht me intervalin mes
+     * ngjarjeve, por stoku mbyllet vetem ne oret 24,48,... . Ndryshimet
+     * ne kufirin e dites hyjne ne fuqi ne diten PASUESE.
+     */
+    public record GjendjaAnije(int id, int planetParaMberritjes,
+            double karburantiMbetur, double eLireNgaOra, boolean neUdhetim) { }
+
+    public record RezultatIntegruar(RezultatEkzekutimi ekzekutimi, Graf gjendjaFinale,
+            Map<Integer, GjendjaAnije> anijetFinale,
+            long mungesaReale, long humbjeNgaKapaciteti,
+            int ngjarjeTePerpunuara, int ndertimeTePerfunduara,
+            int riplanifikime, int misioneTeShtyraNePlan) {
+        public RezultatIntegruar {
+            Objects.requireNonNull(ekzekutimi);
+            Objects.requireNonNull(gjendjaFinale);
+            anijetFinale = Map.copyOf(anijetFinale);
+            if (mungesaReale < 0 || humbjeNgaKapaciteti < 0
+                    || ngjarjeTePerpunuara < 0 || ndertimeTePerfunduara < 0
+                    || riplanifikime < 0 || misioneTeShtyraNePlan < 0)
+                throw new IllegalArgumentException("Statistika te pavlefshme");
+        }
+    }
+
+    public static RezultatIntegruar ekzekutoIntegruar(Graf graf, List<Anije> anijet,
+            int horizontDite, int diteRezerve, RezultatKnapsack investimet,
+            List<NgjarjeKohore> ngjarjet, double deriNeOre) {
+        return ekzekutoIntegruar(graf, anijet, horizontDite, diteRezerve,
+                investimet, List.of(), ngjarjet, deriNeOre);
+    }
+
+    public static RezultatIntegruar ekzekutoIntegruar(Graf graf, List<Anije> anijet,
+            int horizontDite, int diteRezerve, RezultatKnapsack investimet,
+            List<KerkeseMisioni> kerkesatFillestare,
+            List<NgjarjeKohore> ngjarjet, double deriNeOre) {
+        return new Kronologji(graf, anijet, horizontDite, diteRezerve,
+                investimet, kerkesatFillestare, ngjarjet, deriNeOre).ekzekuto();
+    }
+
+    /** Motori kronologjik eshte pjese e te njejtit simulator, jo simulator i dyte. */
+    private static final class Kronologji {
+        private final RiplanifikimSelektiv kontrollues;
+        private final MenaxhimInfrastrukture ndertimet;
+        private final List<NgjarjeKohore> ngjarjet;
+        private final double deri;
+        private final Map<String, Long> stok = new LinkedHashMap<>();
+        private final Map<String, Double> netoDitor = new HashMap<>();
+        private final Map<String, Double> mbetjeFraksionale = new HashMap<>();
+        private final Map<Integer, Anije> flota = new LinkedHashMap<>();
+        private final Map<Integer, GjendjeAnije> anijet = new LinkedHashMap<>();
+        private final Map<Integer, KerkeseMisioni> urgjencat = new LinkedHashMap<>();
+        private final Set<Integer> idKerkesash = new HashSet<>();
+        private final Map<Integer, Integer> lidhjeUrgjence = new HashMap<>();
+        private final Map<Integer, String> status = new LinkedHashMap<>();
+        private final Map<Integer, String> arsye = new LinkedHashMap<>();
+        private final Map<Integer, CaktimMisioni> neUdhetim = new LinkedHashMap<>();
+        private final List<CaktimMisioni> tePlanifikuara = new ArrayList<>();
+        private double ora, oraIntegrimit;
+        private int indexNgjarjes, ditaTjeter = 1, idMisioni = 1;
+        private int ngjarjeKryera, ndertimeKryera, numriRiplanifikimeve, teShtyra;
+        private long dorezuar, humbur, mungesa, mbetje;
+        private double karburant, kosto;
+
+        Kronologji(Graf graf, List<Anije> anijetFillestare,
+                int horizontDite, int diteRezerve, RezultatKnapsack investimet,
+                List<KerkeseMisioni> kerkesatFillestare,
+                List<NgjarjeKohore> ngjarjet, double deri) {
+            Objects.requireNonNull(graf, "Grafi mungon");
+            Objects.requireNonNull(anijetFillestare, "Flota mungon");
+            Objects.requireNonNull(investimet, "Investimet mungojne");
+            this.ngjarjet = List.copyOf(Objects.requireNonNull(ngjarjet, "Ngjarjet mungojne"));
+            if (!Double.isFinite(deri) || deri < 0)
+                throw new IllegalArgumentException("Ora perfundimtare e pavlefshme");
+            this.deri = deri;
+            for (KerkeseMisioni k : List.copyOf(Objects.requireNonNull(
+                    kerkesatFillestare, "Kerkesat fillestare mungojne"))) {
+                if (!idKerkesash.add(k.id()))
+                    throw new IllegalArgumentException("ID e kerkeses e perseritur");
+                urgjencat.put(k.id(), k);
+            }
+            double eFundit = -1;
+            for (NgjarjeKohore n : this.ngjarjet) {
+                if (n.ora() < eFundit)
+                    throw new IllegalArgumentException("Ngjarjet duhet te jene kronologjike");
+                eFundit = n.ora();
+            }
+            for (ResursPlanet r : graf.resurset())
+                stok.put(r.idPlaneti() + ":" + r.lloji(), r.stoku());
+            for (Anije a : anijetFillestare) {
+                if (a == null || graf.gjejPlanet(a.planetiAktual()) == null
+                        || flota.putIfAbsent(a.id(), a) != null)
+                    throw new IllegalArgumentException("Anije e pavlefshme ose e dyfishuar");
+                anijet.put(a.id(), new GjendjeAnije(a));
+            }
+            kontrollues = new RiplanifikimSelektiv(graf, anijetFillestare,
+                    horizontDite, diteRezerve);
+            ndertimet = new MenaxhimInfrastrukture(kontrollues);
+            ndertimet.fillo(investimet, 0);
+        }
+
+        RezultatIntegruar ekzekuto() {
+            ora = 0;
+            boolean fillimi = true;
+            while (true) {
+                akumuloDeriNe(ora);
+                boolean ndryshoi = fillimi;
+                fillimi = false;
+                // Mberritjet ne nje ore trajtohen para bllokimeve dhe nisjeve.
+                ndryshoi |= mberritjet();
+                // Per nje dite te plote perdoren normat e periudhes paraprake.
+                if (ditaTjeter * 24.0 <= ora + EPS) {
+                    prodhoDheKonsumo();
+                    ditaTjeter++;
+                    ndryshoi = true;
+                }
+                // Sinkronizimi ruan stokun fizik para ndryshimit te normave.
+                if (kaNdertimTani()) {
+                    sinkronizo();
+                    ndertimeKryera += ndertimet.avancoDeriNe(ora).size();
+                    ndryshoi = true;
+                }
+                while (indexNgjarjes < ngjarjet.size()
+                        && ngjarjet.get(indexNgjarjes).ora() <= ora + EPS) {
+                    sinkronizo();
+                    NgjarjeKohore n = ngjarjet.get(indexNgjarjes++);
+                    if (n.misionUrgjent() != null) {
+                        KerkeseMisioni k = n.misionUrgjent();
+                        if (!idKerkesash.add(k.id()))
+                            throw new IllegalArgumentException("ID urgjence e perseritur");
+                        urgjencat.put(k.id(), k);
+                    } else {
+                        if (n.ndryshim().tipi() == model.NgjarjeGalaktike.Tipi.PRISH_ANIJE)
+                            prishAnijen(n.ndryshim().idAnije());
+                        kontrollues.perpuno(n.ndryshim());
+                    }
+                    ngjarjeKryera++;
+                    ndryshoi = true;
+                }
+                if (ndryshoi) riplanifiko();
+                nisjet();
+                if (ora >= deri - EPS) break;
+                double tjeter = deri;
+                if (indexNgjarjes < ngjarjet.size())
+                    tjeter = Math.min(tjeter, ngjarjet.get(indexNgjarjes).ora());
+                tjeter = Math.min(tjeter, ditaTjeter * 24.0);
+                for (var n : ndertimet.ndertimet())
+                    if (!n.perfunduar()) tjeter = Math.min(tjeter, n.perfundimOre());
+                for (CaktimMisioni c : tePlanifikuara)
+                    if (c.nisjeOre() > ora + EPS) tjeter = Math.min(tjeter, c.nisjeOre());
+                for (CaktimMisioni c : neUdhetim.values())
+                    if (c.mberritjeOre() > ora + EPS)
+                        tjeter = Math.min(tjeter, c.mberritjeOre());
+                if (tjeter <= ora + EPS)
+                    throw new IllegalStateException("Koha e simulimit nuk perparon");
+                ora = tjeter;
+            }
+            RezultatEkzekutimi rezultati = new RezultatEkzekutimi(status, arsye,
+                    stok, dorezuar, humbur, karburant, kosto, deri);
+            return new RezultatIntegruar(rezultati, grafMeStok(), gjendjaAnijeve(),
+                    mungesa, mbetje, ngjarjeKryera, ndertimeKryera,
+                    numriRiplanifikimeve, teShtyra);
+        }
+
+        /** Per anijet ne udhetim pozicioni eshte origjina e fundit, jo destinacioni. */
+        private Map<Integer, GjendjaAnije> gjendjaAnijeve() {
+            Set<Integer> neRruge = new HashSet<>();
+            for (CaktimMisioni c : neUdhetim.values()) neRruge.add(c.idAnije());
+            Map<Integer, GjendjaAnije> rezultat = new LinkedHashMap<>();
+            for (var e : anijet.entrySet()) {
+                GjendjeAnije a = e.getValue();
+                rezultat.put(e.getKey(), new GjendjaAnije(e.getKey(), a.planeti,
+                        a.karburanti, a.lireNga, neRruge.contains(e.getKey())));
+            }
+            return rezultat;
+        }
+
+        private boolean kaNdertimTani() {
+            for (var n : ndertimet.ndertimet())
+                if (!n.perfunduar() && n.perfundimOre() <= ora + EPS) return true;
+            return false;
+        }
+
+        private Graf grafMeStok() {
+            Graf baza = kontrollues.gjendjaGrafit();
+            Graf fizik = new Graf();
+            for (var p : baza.planetet()) fizik.shtoPlanet(p);
+            for (Rruge r : baza.rruget()) fizik.shtoRruge(r);
+            for (ResursPlanet r : baza.resurset()) {
+                String k = r.idPlaneti() + ":" + r.lloji();
+                fizik.shtoResurs(new ResursPlanet(r.idPlaneti(), r.lloji(),
+                        r.prodhimiDitor(), r.konsumiDitor(), stok.get(k),
+                        r.kapacitetiMagazinimit()));
+            }
+            return fizik;
+        }
+
+        private List<Anije> flotaAktuale() {
+            List<Anije> rezultat = new ArrayList<>();
+            for (Anije metadata : flota.values()) {
+                GjendjeAnije g = anijet.get(metadata.id());
+                if (g == null) continue;
+                // Anija ne udhetim mund te planifikohet per PAS mberritjes,
+                // jo para saj. Nese udhetimi deshton, nisja e dyte anulohet.
+                int planeti = g.planeti;
+                double eLire = Math.max(0, g.lireNga - ora);
+                for (CaktimMisioni c : neUdhetim.values()) {
+                    if (c.idAnije() == metadata.id()) {
+                        planeti = c.mision().transferimi().te();
+                        eLire = Math.max(0, c.mberritjeOre() - ora);
+                        break;
+                    }
+                }
+                rezultat.add(new Anije(metadata.id(), planeti, metadata.kapacitetiNgarkeses(),
+                        g.karburanti, metadata.kapacitetiKarburantit(),
+                        metadata.shpejtesia(), eLire, metadata.besueshmeria(),
+                        metadata.kostoPerOre(), metadata.resursetLejuara()));
+            }
+            return rezultat;
+        }
+
+        private List<KerkeseMisioni> urgjencatAktive() {
+            List<KerkeseMisioni> lista = new ArrayList<>();
+            for (KerkeseMisioni k : urgjencat.values()) {
+                double afati = k.afatiOre() - ora;
+                if (afati > EPS) lista.add(new KerkeseMisioni(k.id(), k.nga(),
+                        k.te(), k.lloji(), k.sasia(), afati, k.rendesia()));
+            }
+            return lista;
+        }
+
+        private void sinkronizo() {
+            kontrollues.perditesoGjendjenFizike(grafMeStok(),
+                    flotaAktuale(), urgjencatAktive());
+        }
+
+        private void riplanifiko() {
+            // Hiq vetem vendimet ende te PA-NISURA, jo transportet ne udhetim.
+            for (CaktimMisioni c : tePlanifikuara) {
+                status.remove(c.mision().id());
+                arsye.remove(c.mision().id());
+                lidhjeUrgjence.remove(c.mision().id());
+            }
+            tePlanifikuara.clear();
+            sinkronizo();
+            RezultatMisioneve plan = kontrollues.misionet();
+            teShtyra = plan.arsyetEShtyrjes().size();
+            for (CaktimMisioni c : plan.caktimet()) {
+                if (idMisioni == Integer.MAX_VALUE)
+                    throw new IllegalStateException("Shume misione ne simulim");
+                int id = idMisioni++;
+                Mision m = c.mision();
+                double afati = m.afatiOre() + ora;
+                Mision kopje = new Mision(id, m.transferimi(), m.rendesia(), afati,
+                        m.afatStrikt());
+                CaktimMisioni caktim = new CaktimMisioni(kopje, c.idAnije(),
+                        ora + c.nisjeOre(), ora + c.mberritjeOre(),
+                        c.karburantPerdorur(), c.kostoOperative(), c.besueshmeriaTotale());
+                tePlanifikuara.add(caktim);
+                if (m.id() > 1_000_000 && urgjencat.containsKey(m.id() - 1_000_000))
+                    lidhjeUrgjence.put(id, m.id() - 1_000_000);
+                status.put(id, "CAKTUAR");
+            }
+            numriRiplanifikimeve++;
+        }
+
+        private boolean mberritjet() {
+            boolean ndryshoi = false;
+            for (var it = neUdhetim.entrySet().iterator(); it.hasNext();) {
+                var e = it.next();
+                CaktimMisioni c = e.getValue();
+                if (c.mberritjeOre() > ora + EPS) continue;
+                it.remove();
+                int id = c.mision().id();
+                var t = c.mision().transferimi();
+                GjendjeAnije a = anijet.get(c.idAnije());
+                a.planeti = t.te();
+                a.lireNga = ora;
+                String k = t.te() + ":" + t.lloji();
+                ResursPlanet r = kontrollues.gjendjaGrafit().gjejResurs(t.te(), t.lloji());
+                if (c.mision().afatStrikt() && ora > c.mision().afatiOre() + EPS) {
+                    humbur = Math.addExact(humbur, t.sasia());
+                    status.put(id, "DESHTUAR");
+                    arsye.put(id, "Afati strikt u tejkalua");
+                } else if (t.sasia() > r.kapacitetiMagazinimit() - stok.get(k)) {
+                    humbur = Math.addExact(humbur, t.sasia());
+                    status.put(id, "DESHTUAR");
+                    arsye.put(id, "Magazina e destinacionit eshte e mbushur");
+                } else {
+                    stok.put(k, Math.addExact(stok.get(k), t.sasia()));
+                    dorezuar = Math.addExact(dorezuar, t.sasia());
+                    status.put(id, "PERFUNDUAR");
+                }
+                ndryshoi = true;
+            }
+            return ndryshoi;
+        }
+
+        /** Mbledh prodhimin minus konsumin pa ndryshuar stokun para mbylljes ditore. */
+        private void akumuloDeriNe(double fund) {
+            double interval = fund - oraIntegrimit;
+            if (interval <= 0) return;
+            for (ResursPlanet r : kontrollues.gjendjaGrafit().resurset()) {
+                String k = r.idPlaneti() + ":" + r.lloji();
+                long neto = r.prodhimiDitor() - r.konsumiDitor();
+                double ndryshimi = ((double) neto / 24.0) * interval;
+                double shuma = netoDitor.getOrDefault(k, 0.0) + ndryshimi;
+                if (!Double.isFinite(shuma))
+                    throw new IllegalArgumentException("Tejkalim i prodhimit/konsumit");
+                netoDitor.put(k, shuma);
+            }
+            oraIntegrimit = fund;
+        }
+
+        /** Mbyllja ditore ruan pjesen fraksionale, pa krijuar njesi nga rrumbullakimi. */
+        private void prodhoDheKonsumo() {
+            for (ResursPlanet r : kontrollues.gjendjaGrafit().resurset()) {
+                String k = r.idPlaneti() + ":" + r.lloji();
+                double llogari = netoDitor.getOrDefault(k, 0.0)
+                        + mbetjeFraksionale.getOrDefault(k, 0.0);
+                if (!Double.isFinite(llogari) || llogari >= 0x1.0p63
+                        || llogari <= -0x1.0p63)
+                    throw new IllegalArgumentException("Tejkalim numerik i gjendjes ditore");
+                long neto = (long) llogari; // drejt zeros; mbetja bartet ne diten pasuese
+                mbetjeFraksionale.put(k, llogari - neto);
+                long para = stok.get(k);
+                if (neto >= 0) {
+                    long eLire = r.kapacitetiMagazinimit() - para;
+                    long shtese = Math.min(neto, eLire);
+                    stok.put(k, para + shtese);
+                    mbetje = Math.addExact(mbetje, neto - shtese);
+                } else {
+                    long humbjeNeto = -neto;
+                    long ePerdorur = Math.min(para, humbjeNeto);
+                    stok.put(k, para - ePerdorur);
+                    mungesa = Math.addExact(mungesa, humbjeNeto - ePerdorur);
+                }
+            }
+            netoDitor.clear();
+        }
+
+        private void prishAnijen(int idAnije) {
+            if (!flota.containsKey(idAnije))
+                throw new IllegalArgumentException("Anija nuk ekziston ose eshte prishur");
+            flota.remove(idAnije);
+            anijet.remove(idAnije);
+            for (var it = neUdhetim.entrySet().iterator(); it.hasNext();) {
+                var e = it.next();
+                if (e.getValue().idAnije() == idAnije) {
+                    var c = e.getValue();
+                    humbur = Math.addExact(humbur, c.mision().transferimi().sasia());
+                    status.put(c.mision().id(), "DESHTUAR");
+                    arsye.put(c.mision().id(), "Anija u shkaterrua gjate udhetimit");
+                    it.remove();
+                }
+            }
+        }
+
+        private void nisjet() {
+            for (var it = tePlanifikuara.iterator(); it.hasNext();) {
+                CaktimMisioni c = it.next();
+                if (c.nisjeOre() > ora + EPS) continue;
+                it.remove();
+                var t = c.mision().transferimi();
+                GjendjeAnije a = anijet.get(c.idAnije());
+                String k = t.nga() + ":" + t.lloji();
+                boolean rrugeELejueshme = true;
+                for (int id : t.idRrugeve()) {
+                    boolean hapur = false;
+                    for (Rruge r : kontrollues.gjendjaGrafit().rruget())
+                        if (r.id() == id && r.disponueshme()) { hapur = true; break; }
+                    if (!hapur) { rrugeELejueshme = false; break; }
+                }
+                if (a == null || !rrugeELejueshme || a.planeti != t.nga()
+                        || a.lireNga > ora + EPS || a.karburanti + EPS < c.karburantPerdorur()
+                        || stok.getOrDefault(k, 0L) < t.sasia()) {
+                    status.put(c.mision().id(), "SHTYRE");
+                    arsye.put(c.mision().id(), "Nisja e pamundur ne gjendjen fizike");
+                    lidhjeUrgjence.remove(c.mision().id());
+                    continue;
+                }
+                stok.put(k, stok.get(k) - t.sasia());
+                a.karburanti -= c.karburantPerdorur();
+                a.lireNga = c.mberritjeOre();
+                neUdhetim.put(c.mision().id(), c);
+                status.put(c.mision().id(), "NE_UDHETIM");
+                karburant += c.karburantPerdorur();
+                kosto += c.kostoOperative();
+                // Kerkesa e jashtme shenohet e nisur sipas ID-se unike,
+                // jo sipas ngjashmerise se ngarkeses me nje transfer te brendshem.
+                Integer idUrgjence = lidhjeUrgjence.remove(c.mision().id());
+                if (idUrgjence != null) urgjencat.remove(idUrgjence);
+            }
+        }
+    }
+
 }

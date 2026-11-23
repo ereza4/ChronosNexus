@@ -34,6 +34,219 @@ public final class TestSimulimEkzekutimi {
         var c = new CaktimMisioni(m, 1, nisje, mb, 3, (mb - nisje) * 5, 1);
         return new RezultatMisioneve("TEST", List.of(m), List.of(c), Map.of());
     }
+    private static RezultatKnapsack paInvestime() {
+        return new RezultatKnapsack(List.of(), 0, 0, 0);
+    }
+
+    private static Graf njePlanet(long prodhim, long konsum, long stok, long kapacitet) {
+        Graf g = new Graf();
+        g.shtoPlanet(new Planet(1, 0, 0, 100, 2, 2, 5));
+        g.shtoResurs(new ResursPlanet(1, "USHQIM", prodhim, konsum, stok, kapacitet));
+        return g;
+    }
+
+    private static Graf transport() {
+        Graf g = new Graf();
+        g.shtoPlanet(new Planet(1, 0, 0, 100, 2, 2, 5));
+        g.shtoPlanet(new Planet(2, 1, 1, 100, 2, 2, 5));
+        g.shtoRruge(new Rruge(1, 1, 2, 10, 2, 3, 0, 100, 1, true));
+        g.shtoResurs(new ResursPlanet(1, "USHQIM", 0, 0, 100, 200));
+        g.shtoResurs(new ResursPlanet(2, "USHQIM", 0, 5, 10, 200));
+        return g;
+    }
+
+    private static SimulimEkzekutimi.RezultatIntegruar integruar(Graf g,
+            List<Anije> anijet, RezultatKnapsack investimet,
+            List<NgjarjeKohore> ngjarjet, double ore) {
+        return SimulimEkzekutimi.ekzekutoIntegruar(g, anijet, 7, 2,
+                investimet, ngjarjet, ore);
+    }
+
+    private static Graf njePlanetFraksional() { return njePlanet(0, 0, 0, 10); }
+
+    private static void testoKronologjine() throws Exception {
+        Graf rritje = njePlanet(10, 3, 5, 9);
+        var para = integruar(rritje, List.of(), paInvestime(), List.of(), 0);
+        ok(para.ekzekutimi().stokuFinal().get("1:USHQIM") == 5,
+                "Prodhimi nuk zbatohet para dites se plote");
+        var dite1 = integruar(rritje, List.of(), paInvestime(), List.of(), 24);
+        ok(dite1.ekzekutimi().stokuFinal().get("1:USHQIM") == 9,
+                "Stoku i rritur kufizohet nga magazina");
+        ok(dite1.humbjeNgaKapaciteti() == 3, "Mbetja neto matet ne diten e pare");
+        var dite2 = integruar(rritje, List.of(), paInvestime(), List.of(), 48);
+        ok(dite2.humbjeNgaKapaciteti() == 10, "Mbetja matet ne dy dite");
+        ok(rritje.gjejResurs(1, "USHQIM").stoku() == 5,
+                "Simulimi nuk ndryshon hyrjen fizike");
+
+        var uri = integruar(njePlanet(0, 8, 5, 20), List.of(),
+                paInvestime(), List.of(), 48);
+        ok(uri.ekzekutimi().stokuFinal().get("1:USHQIM") == 0,
+                "Konsumi nuk krijon stok negativ");
+        ok(uri.mungesaReale() == 11, "Mungesa ditore matet pas shterimit");
+        ok(uri.humbjeNgaKapaciteti() == 0, "Pa teprice nuk ka humbje magazine");
+
+        Infrastrukture p = new Infrastrukture(9, 1, "Ferme", 10, 100, 0, 0, 0, 1);
+        var ndertimi = new RezultatKnapsack(List.of(p), 10, 10, p.pike10());
+        var gjate = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                ndertimi, List.of(), 24);
+        ok(gjate.ekzekutimi().stokuFinal().get("1:USHQIM") == 15,
+                "Ndryshimi i prodhimit nuk zbatohet ne menyre retroaktive");
+        ok(gjate.gjendjaFinale().gjejResurs(1, "USHQIM").prodhimiDitor() == 20,
+                "Prodhimi rritet pas perfundimit te ndertimit");
+        ok(gjate.ndertimeTePerfunduara() == 1, "Ndertimi perfundon ne oren 24");
+        var pas = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                ndertimi, List.of(), 48);
+        ok(pas.ekzekutimi().stokuFinal().get("1:USHQIM") == 20,
+                "Efekti aplikohet ne prodhimin e dites pasuese");
+        ok(pas.gjendjaFinale().gjejResurs(1, "USHQIM").stoku() == 20,
+                "Grafi final perputhet me stokun e simuluar");
+
+        var paNdertim = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                paInvestime(), List.of(), 48);
+        ok(paNdertim.ekzekutimi().stokuFinal().get("1:USHQIM") == 10,
+                "Pa investime normat mbeten te pandryshuara");
+        var zero = new Infrastrukture(10, 1, "FermeMenjehere", 10, 100, 0, 0, 0, 0);
+        var zeroPlan = new RezultatKnapsack(List.of(zero), 10, 10, zero.pike10());
+        var efektZero = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                zeroPlan, List.of(), 24);
+        ok(efektZero.ekzekutimi().stokuFinal().get("1:USHQIM") == 25,
+                "Ndertimi me afat zero hyn ne fuqi para dites se pare");
+
+        var n12 = List.of(new NgjarjeKohore(12,
+                NgjarjeGalaktike.ndryshoProdhim(1, "USHQIM", 20), null));
+        var ndodhi = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                paInvestime(), n12, 24);
+        ok(ndodhi.ekzekutimi().stokuFinal().get("1:USHQIM") == 20,
+                "Norma para/pas ngjarjes peshohet sipas oreve te secilit interval");
+        ok(ndodhi.ngjarjeTePerpunuara() == 1, "Ngjarja u perpunua");
+        var n24 = List.of(new NgjarjeKohore(24,
+                NgjarjeGalaktike.ndryshoProdhim(1, "USHQIM", 20), null));
+        var njeDite = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                paInvestime(), n24, 24);
+        ok(njeDite.ekzekutimi().stokuFinal().get("1:USHQIM") == 15,
+                "Ngjarja ne fund te dites nuk ndryshon diten paraprake");
+        var dyDite = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                paInvestime(), n24, 48);
+        ok(dyDite.ekzekutimi().stokuFinal().get("1:USHQIM") == 20,
+                "Ndryshimi i prodhimit zbatohet diten tjeter");
+        var neTeArdhmen = integruar(njePlanet(10, 15, 20, 100), List.of(),
+                paInvestime(), n24, 12);
+        ok(neTeArdhmen.ngjarjeTePerpunuara() == 0,
+                "Ngjarja pas horizontit nuk ekzekutohet");
+        var gjysme = List.of(new NgjarjeKohore(12,
+                NgjarjeGalaktike.ndryshoProdhim(1, "USHQIM", 1), null));
+        var pjese = integruar(njePlanetFraksional(), List.of(),
+                paInvestime(), gjysme, 24);
+        ok(pjese.ekzekutimi().stokuFinal().get("1:USHQIM") == 0,
+                "Gjysme njesie nuk rrumbullakohet ne stok fizik");
+        var pjese2 = integruar(njePlanetFraksional(), List.of(),
+                paInvestime(), gjysme, 48);
+        ok(pjese2.ekzekutimi().stokuFinal().get("1:USHQIM") == 1,
+                "Fraksionet barten pa humbje ne diten pasuese");
+
+        var transport = transport();
+        var nisje = integruar(transport, List.of(anije()), paInvestime(), List.of(), 0);
+        ok(nisje.ekzekutimi().numero("NE_UDHETIM") == 1,
+                "Misioni nis sipas planit dhe nuk quhet i dorezuar");
+        ok(nisje.ekzekutimi().stokuFinal().get("1:USHQIM") == 65,
+                "Nisja largon vetem 35 njesi nga origjina");
+        ok(nisje.anijetFinale().get(1).neUdhetim()
+                && nisje.anijetFinale().get(1).planetParaMberritjes() == 1,
+                "Anija ne udhetim nuk zhvendoset para mberritjes");
+        ok(nisje.anijetFinale().get(1).karburantiMbetur() == 7,
+                "Karburanti fizik zbritet ne nisje");
+        var mberritje = integruar(transport, List.of(anije()), paInvestime(), List.of(), 2);
+        ok(mberritje.ekzekutimi().njesiDorezuara() == 35,
+                "Mberritja kryen transportin real");
+        ok(mberritje.ekzekutimi().stokuFinal().get("2:USHQIM") == 45,
+                "Dorëzimi shton vetem sasine e transportuar");
+        ok(mberritje.ekzekutimi().numero("PERFUNDUAR") == 1,
+                "Statusi PERFUNDUAR regjistrohet pas mbërritjes");
+        ok(mberritje.anijetFinale().get(1).planetParaMberritjes() == 2
+                && !mberritje.anijetFinale().get(1).neUdhetim(),
+                "Anija kalon ne destinacion vetem pas mberritjes");
+        ok(transport.gjejResurs(1, "USHQIM").stoku() == 100,
+                "Grafi origjinal i furnizimit nuk ndryshon");
+
+        var bllokimNeUdhetim = List.of(new NgjarjeKohore(1,
+                NgjarjeGalaktike.blloko(1), null));
+        var pasBllokimit = integruar(transport, List.of(anije()),
+                paInvestime(), bllokimNeUdhetim, 2);
+        ok(pasBllokimit.ekzekutimi().njesiDorezuara() == 35,
+                "Bllokimi nuk e zhbën misionin qe ka nisur");
+        ok(pasBllokimit.ngjarjeTePerpunuara() == 1
+                && pasBllokimit.riplanifikime() > 1,
+                "Bllokimi nxit riplanifikimin");
+        var bllokimPara = integruar(transport, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(0, NgjarjeGalaktike.blloko(1), null)), 2);
+        ok(bllokimPara.ekzekutimi().njesiDorezuara() == 0,
+                "Bllokimi para nisjes ndalon misionin");
+        ok(bllokimPara.ekzekutimi().stokuFinal().get("1:USHQIM") == 100,
+                "Nuk shpenzohen resurse pa nisje");
+        var anijeVone = new Anije(1, 1, 100, 10, 10, 1, 4, 1, 5, Set.of("USHQIM"));
+        var vonuar = integruar(transport, List.of(anijeVone), paInvestime(),
+                List.of(new NgjarjeKohore(2, NgjarjeGalaktike.blloko(1), null)), 6);
+        ok(vonuar.ekzekutimi().njesiDorezuara() == 0,
+                "Riplanifikimi anulon nisjen e ardhshme pas bllokimit");
+        ok(vonuar.ekzekutimi().karburantPerdorur() == 0,
+                "Nisja e anuluar nuk shpenzon karburant");
+
+        var prishje = integruar(transport, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(1, NgjarjeGalaktike.prishAnije(1), null)), 2);
+        ok(prishje.ekzekutimi().numero("DESHTUAR") == 1,
+                "Prishja ne udhetim deshton misionin");
+        ok(prishje.ekzekutimi().njesiHumbura() == 35
+                && prishje.ekzekutimi().njesiDorezuara() == 0,
+                "Ngarkesa e shkaterruar regjistrohet vetem si humbje");
+        ok(prishje.ekzekutimi().stokuFinal().get("1:USHQIM") == 65
+                && prishje.ekzekutimi().stokuFinal().get("2:USHQIM") == 10,
+                "Ngarkesa e humbur nuk shfaqet ne asnje magazine");
+        ok(prishje.anijetFinale().isEmpty(), "Anija e prishur largohet nga flota aktive");
+        var prishNeMberritje = integruar(transport, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(2, NgjarjeGalaktike.prishAnije(1), null)), 2);
+        ok(prishNeMberritje.ekzekutimi().njesiDorezuara() == 35,
+                "Mberritja ne nje ore trajtohet para prishjes se anijes");
+
+        Graf gUrgjent = transport();
+        // Pa mungesa te parashikuara; vetem ngjarja krijon nje kerkesë.
+        Graf qete = new Graf();
+        for (var pp : gUrgjent.planetet()) qete.shtoPlanet(pp);
+        for (var rr : gUrgjent.rruget()) qete.shtoRruge(rr);
+        qete.shtoResurs(gUrgjent.gjejResurs(1, "USHQIM"));
+        qete.shtoResurs(new ResursPlanet(2, "USHQIM", 0, 0, 10, 200));
+        var kerkesa = new KerkeseMisioni(42, 1, 2, "USHQIM", 8, 12, 10);
+        var urgent = integruar(qete, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(1, null, kerkesa)), 8);
+        ok(urgent.ekzekutimi().njesiDorezuara() == 8,
+                "Misioni i ri urgjent kryhet pas ngjarjes");
+        ok(urgent.ekzekutimi().numero("PERFUNDUAR") == 1,
+                "Urgjenca nuk krijon dergesa te dyfishta");
+        var jashtme = SimulimEkzekutimi.ekzekutoIntegruar(qete, List.of(anije()), 7, 2,
+                paInvestime(), List.of(kerkesa), List.of(), 4);
+        ok(jashtme.ekzekutimi().njesiDorezuara() == 8,
+                "Kerkesa fillestare e jashtme ekzekutohet");
+        ok(jashtme.ekzekutimi().numero("PERFUNDUAR") == 1,
+                "Kerkesa e jashtme nuk ri-ekzekutohet pas mberritjes");
+        gabim(() -> integruar(qete, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(1, null, kerkesa),
+                        new NgjarjeKohore(4, null, kerkesa)), 6));
+
+        gabim(() -> integruar(qete, List.of(anije()), paInvestime(), List.of(), -1));
+        gabim(() -> integruar(qete, List.of(anije()), paInvestime(), List.of(), Double.NaN));
+        gabim(() -> integruar(qete, List.of(anije()), paInvestime(),
+                List.of(new NgjarjeKohore(5, NgjarjeGalaktike.blloko(1), null),
+                        new NgjarjeKohore(1, NgjarjeGalaktike.prishAnije(1), null)), 8));
+
+        var df = LexuesIDhenave.lexo(Path.of("data/test5"));
+        var flota = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), df);
+        var re = integruar(df, flota, paInvestime(), List.of(), 168);
+        ok(re.ekzekutimi().stokuFinal().size() == df.numriResurseve(),
+                "Dataset real: stok faktik per cdo resurs");
+        ok(re.riplanifikime() >= 1, "Dataset real: planifikimi eshte aktiv");
+        ok(re.ekzekutimi().njesiHumbura() >= 0 && re.mungesaReale() >= 0,
+                "Dataset real: humbjet dhe mungesat raportohen");
+    }
+
     public static void main(String[] args) throws Exception {
         var g = graf(20, 2, 30);
         var a = List.of(anije());
@@ -85,6 +298,7 @@ public final class TestSimulimEkzekutimi {
         ok(ekzekutim.njesiDorezuara() + ekzekutim.njesiHumbura()
                 <= misionet.sasiaCaktuar(), "Pa sasira te shpikura");
         ok(misionet.sasiaCaktuar() == 560, "Regresion i Fazes 5");
+        testoKronologjine();
         System.out.println("TE GJITHA TESTET E SIMULIMIT KALUAN: " + teste + "/" + teste);
     }
 }

@@ -199,6 +199,50 @@ public final class RiplanifikimSelektiv {
         misionet = misioneRe;
     }
 
+    /**
+     * Sinkronizon stoqet dhe pozicionet fizike per nje ri-planifikim te ardhshem.
+     * Kohet e disponueshmerise dhe afatet e kerkesave jane relative ndaj ores
+     * se momentit te sinkronizimit. Rruget nuk ndryshojne ketu, ndaj cache-i
+     * i Dijkstra-s mund te ruhet.
+     */
+    void perditesoGjendjenFizike(Graf grafFizik, List<Anije> flotaFizike,
+            List<KerkeseMisioni> kerkesatAktive) {
+        Objects.requireNonNull(grafFizik, "Grafi fizik mungon");
+        Objects.requireNonNull(flotaFizike, "Flota fizike mungon");
+        Objects.requireNonNull(kerkesatAktive, "Kerkesat aktive mungojne");
+        Graf iRi = kopjo(grafFizik, null, null);
+        // Sinkronizimi fizik nuk lejohet te anashkaloje invalidimin e cache-it.
+        if (iRi.numriRrugeve() != graf.numriRrugeve()
+                || iRi.numriPlanetave() != graf.numriPlanetave()
+                || iRi.numriResurseve() != graf.numriResurseve())
+            throw new IllegalArgumentException("Topologjia ndryshon jashte mekanizmit te ngjarjeve");
+        Map<Integer, Rruge> skajet = new HashMap<>();
+        for (Rruge r : graf.rruget()) skajet.put(r.id(), r);
+        for (Rruge r : iRi.rruget())
+            if (!r.equals(skajet.get(r.id())))
+                throw new IllegalArgumentException("Rruga u ndryshua pa invalidim cache-i");
+        for (ResursPlanet r : iRi.resurset()) {
+            ResursPlanet vjeter = graf.gjejResurs(r.idPlaneti(), r.lloji());
+            if (vjeter == null || r.prodhimiDitor() != vjeter.prodhimiDitor()
+                    || r.konsumiDitor() != vjeter.konsumiDitor()
+                    || r.kapacitetiMagazinimit() != vjeter.kapacitetiMagazinimit())
+                throw new IllegalArgumentException("Ndryshimi i normave kerkon nje ngjarje");
+        }
+        List<Anije> flotaRe = List.copyOf(flotaFizike);
+        List<KerkeseMisioni> kerkesatRe = List.copyOf(kerkesatAktive);
+        RezultatShperndarjeje shperndarjaRe = ShperndarjeGreedy.meUrgjence(
+                iRi, horizontDite, diteRezerve);
+        RezultatMisioneve misioneRe = PlanifikimMisioneve.mePrioritet(
+                iRi, shperndarjaRe, flotaRe, horizontDite, kerkesatRe);
+        // Ky operacion nuk eshte per ndryshimin e rrugeve: eventet perdorin perpuno().
+        cache.perditesoGraf(iRi, 0, false);
+        graf = iRi;
+        anijet = flotaRe;
+        kerkesatJashtme = kerkesatRe;
+        shperndarja = shperndarjaRe;
+        misionet = misioneRe;
+    }
+
     private boolean planPerdorSkajin(int id) {
         for (PlanTransferimi p : shperndarja.planet()) {
             if (p.idRrugeve().contains(id)) return true;
