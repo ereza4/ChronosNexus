@@ -1,6 +1,13 @@
 import algoritme.KnapsackDP;
 import algoritme.KnapsackGreedy;
+import algoritme.KostoRruges;
 import algoritme.LexuesInfrastrukture;
+import algoritme.MenaxhimInfrastrukture;
+import algoritme.RiplanifikimSelektiv;
+import graf.Graf;
+import graf.LexuesIDhenave;
+import model.Planet;
+import model.ResursPlanet;
 import algoritme.RezultatKnapsack;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,6 +19,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import model.Infrastrukture;
+import model.NgjarjeGalaktike;
 
 /** Teste te thjeshta pa JUnit: ekzekutohen me java -cp out TestInfrastrukture. */
 public class TestInfrastrukture {
@@ -93,7 +101,136 @@ public class TestInfrastrukture {
             }
         }
         kontrollo(teGjithaSakta, "DP perputhet me brute force ne 50 raste te vogla (seed 2026)");
-        System.out.println("TE GJITHA TESTET E FAZES 3 KALUAN: " + teste + "/" + teste);
+        testoNdertimet(p, dp);
+        System.out.println("TE GJITHA TESTET E INFRASTRUKTURES KALUAN: " + teste + "/" + teste);
+    }
+
+    /** Teste per afatet, efektet ne prodhim, riplanifikimin dhe atomizimin. */
+    private static void testoNdertimet(List<Infrastrukture> kandidat, RezultatKnapsack dp)
+            throws IOException {
+        Graf baza = LexuesIDhenave.lexo(Path.of("data", "test5"));
+        RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
+        MenaxhimInfrastrukture m = new MenaxhimInfrastrukture(kontrollues);
+        long stoku = baza.gjejResurs(1, "USHQIM").stoku();
+        long popullsia = baza.gjejPlanet(1).popullsia();
+        var parashikimiPara = kontrollues.shperndarja().parashikimet();
+        m.fillo(dp, 0);
+        kontrollo(m.ndertimet().size() == 3 && m.ndertimet().stream()
+                .noneMatch(MenaxhimInfrastrukture.Ndertim::perfunduar),
+                "Projektet e DP nisin, por nuk perfundojne menjehere");
+        kontrollo(kontrollues.gjendjaGrafit().gjejResurs(2, "USHQIM").prodhimiDitor() == 50,
+                "Nisja e investimit nuk ndryshon prodhimin");
+        kontrollo(m.avancoDeriNe(71).isEmpty() && m.oraAktuale() == 71,
+                "Para afatit asnje projekt nuk perfundon");
+        kontrollo(m.avancoDeriNe(72).equals(List.of(6)),
+                "Depoja perfundon pas 3 diteve (72 ore)");
+        kontrollo(kontrollues.gjendjaGrafit().gjejResurs(2, "USHQIM").prodhimiDitor() == 55
+                && kontrollues.gjendjaGrafit().gjejResurs(2, "ENERGJI").prodhimiDitor() == 144,
+                "Ndikimi pas afatit ndryshon vetem ritmet ekzistuese te prodhimit");
+        kontrollo(!kontrollues.shperndarja().parashikimet().equals(parashikimiPara),
+                "Perfundimi nxit perllogaritjen e re te parashikimeve");
+        kontrollo(m.avancoDeriNe(167).isEmpty()
+                && kontrollues.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 120,
+                "Ferma nuk ka efekt para dites se shtate");
+        kontrollo(m.avancoDeriNe(168).equals(List.of(1))
+                && kontrollues.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 222
+                && kontrollues.gjendjaGrafit().gjejResurs(1, "ENERGJI").prodhimiDitor() == 112,
+                "Ferma prodhon efekt vetem ne oren 168");
+        kontrollo(m.avancoDeriNe(288).equals(List.of(3))
+                && kontrollues.gjendjaGrafit().gjejResurs(3, "USHQIM").prodhimiDitor() == 340
+                && kontrollues.gjendjaGrafit().gjejResurs(3, "ENERGJI").prodhimiDitor() == 160,
+                "Centrali perfundon ne diten 12");
+        kontrollo(m.ndertimet().stream().allMatch(MenaxhimInfrastrukture.Ndertim::perfunduar),
+                "Te gjitha statuset pasqyrojne perfundimin");
+        kontrollo(m.avancoDeriNe(400).isEmpty()
+                && kontrollues.gjendjaGrafit().gjejResurs(3, "USHQIM").prodhimiDitor() == 340,
+                "Efektet nuk dyfishohen ne avancimet pasuese");
+        kontrollo(kontrollues.gjendjaGrafit().gjejResurs(1, "USHQIM").stoku() == stoku
+                && kontrollues.gjendjaGrafit().gjejPlanet(1).popullsia() == popullsia,
+                "Ndertimi nuk krijon stok ose popullsi artificiale");
+        kontrollo(baza.gjejResurs(1, "USHQIM").prodhimiDitor() == 120,
+                "Grafi fillestar nuk modifikohet");
+        deshtoSiDuhet(() -> m.fillo(dp, 401),
+                "Plani i dyte mbi te njejtin buxhet refuzohet");
+        deshtoSiDuhet(() -> m.avancoDeriNe(300),
+                "Koha nuk mund te kthehet prapa");
+        deshtoSiDuhet(() -> m.avancoDeriNe(Double.NaN),
+                "Koha NaN nuk pranohet");
+        deshtoSiDuhet(() -> m.avancoDeriNe(Double.POSITIVE_INFINITY),
+                "Koha infinite nuk pranohet");
+
+        MenaxhimInfrastrukture provizor = new MenaxhimInfrastrukture(
+                new RiplanifikimSelektiv(baza, List.of(), 7, 2));
+        deshtoSiDuhet(() -> provizor.fillo(new RezultatKnapsack(dp.projektet(),
+                        dp.buxheti(), dp.kostoPerdorur() - 1, dp.pike10()), 0),
+                "Kostoja e deklaruar gabim refuzohet pa nisur ndertimet");
+        provizor.fillo(dp, 0);
+        kontrollo(provizor.ndertimet().size() == 3,
+                "Gabimi i validimit nuk e ndryshon gjendjen");
+
+        Infrastrukture eMenjehershme = new Infrastrukture(77, 1,
+                "Test koha zero", 10, 10, 0, 20, 0, 0);
+        RiplanifikimSelektiv c0 = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
+        MenaxhimInfrastrukture m0 = new MenaxhimInfrastrukture(c0);
+        m0.fillo(new RezultatKnapsack(List.of(eMenjehershme), 10, 10,
+                eMenjehershme.pike10()), 120);
+        kontrollo(c0.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 120,
+                "Edhe projekti me kohe zero pret nje avanco te ores");
+        kontrollo(m0.avancoDeriNe(120).equals(List.of(77))
+                && c0.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 132,
+                "Projekti zero-dite perfundon ne oren e nisjes");
+
+        // Ndryshimi i prodhimit nga ngjarja para perfundimit duhet te ruhet.
+        RiplanifikimSelektiv cEvent = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
+        MenaxhimInfrastrukture mEvent = new MenaxhimInfrastrukture(cEvent);
+        Infrastrukture ferma = kandidat.get(0);
+        mEvent.fillo(new RezultatKnapsack(List.of(ferma), ferma.kosto(),
+                ferma.kosto(), ferma.pike10()), 0);
+        cEvent.perpuno(NgjarjeGalaktike.ndryshoProdhim(1, "USHQIM", 200));
+        mEvent.avancoDeriNe(168);
+        kontrollo(cEvent.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 370,
+                "Ndertimi respekton ndryshimet dinamike te prodhimit para afatit");
+
+        // Cache e rruges mbetet e vlefshme: rruget nuk ndryshojne.
+        RiplanifikimSelektiv cCache = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
+        var rrugaFillestare = cCache.kerkoRrugen(1, 3, KostoRruges.Profili.FURNIZIM);
+        MenaxhimInfrastrukture mCache = new MenaxhimInfrastrukture(cCache);
+        mCache.fillo(new RezultatKnapsack(List.of(ferma), ferma.kosto(),
+                ferma.kosto(), ferma.pike10()), 0);
+        mCache.avancoDeriNe(168);
+        var statsParaHit = cCache.statistikaCache();
+        var rrugaPas = cCache.kerkoRrugen(1, 3, KostoRruges.Profili.FURNIZIM);
+        kontrollo(rrugaPas.equals(rrugaFillestare)
+                && cCache.statistikaCache().hits() == statsParaHit.hits() + 1,
+                "Cache-i i rrugeve mbetet i vlefshem pas ndryshimit te prodhimit");
+
+        // Ndertimet qe perfundojne gjate nje kercimi kohor aplikohen sipas afatit.
+        Infrastrukture p10 = new Infrastrukture(91, 1, "Prodhimi +10%", 1, 10, 0, 0, 0, 1);
+        Infrastrukture p20 = new Infrastrukture(92, 1, "Prodhimi +20%", 1, 20, 0, 0, 0, 2);
+        RiplanifikimSelektiv cRend = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
+        MenaxhimInfrastrukture mRend = new MenaxhimInfrastrukture(cRend);
+        mRend.fillo(new RezultatKnapsack(List.of(p20, p10), 2, 2,
+                p20.pike10() + p10.pike10()), 0);
+        kontrollo(mRend.avancoDeriNe(48).equals(List.of(91, 92))
+                && cRend.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == 158,
+                "Kercimi kohor ruan rendin e perfundimit per projektet ne nje planet");
+
+        // Nese nje norme e re kalon kufirin long, kontrolluesi/statusi mbeten te pandryshuar.
+        Graf gMax = new Graf();
+        gMax.shtoPlanet(new Planet(1, 0, 0, 100, 1, 1, 1));
+        long prodhimMax = Long.MAX_VALUE / 2 + 1;
+        gMax.shtoResurs(new ResursPlanet(1, "USHQIM", prodhimMax, 0, 0, 0));
+        RiplanifikimSelektiv cMax = new RiplanifikimSelektiv(gMax, List.of(), 1, 0);
+        MenaxhimInfrastrukture mMax = new MenaxhimInfrastrukture(cMax);
+        Infrastrukture eMadhe = new Infrastrukture(88, 1, "Test overflow",
+                1, 100, 0, 0, 0, 0);
+        mMax.fillo(new RezultatKnapsack(List.of(eMadhe), 1, 1, eMadhe.pike10()), 0);
+        boolean tejkalim = false;
+        try { mMax.avancoDeriNe(24); } catch (ArithmeticException e) { tejkalim = true; }
+        kontrollo(tejkalim, "Tejkalimi numerik refuzohet");
+        kontrollo(cMax.gjendjaGrafit().gjejResurs(1, "USHQIM").prodhimiDitor() == prodhimMax
+                && !mMax.ndertimet().get(0).perfunduar() && mMax.oraAktuale() == 0,
+                "Tejkalimi nuk len gjendje te ndryshuar pjeserisht");
     }
 
     private static long bruteforce(List<Infrastrukture> lista, int buxheti) {
@@ -130,7 +267,7 @@ public class TestInfrastrukture {
         boolean deshtoi = false;
         try {
             veprim.kryej();
-        } catch (IllegalArgumentException gabimi) {
+        } catch (IllegalArgumentException | IllegalStateException gabimi) {
             deshtoi = true;
         }
         kontrollo(deshtoi, shpjegimi);

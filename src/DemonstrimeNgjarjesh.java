@@ -25,7 +25,6 @@ import model.NgjarjeGalaktike;
 import model.PlanTransferimi;
 import model.Planet;
 import model.ResursPlanet;
-import model.Rruge;
 
 /** Demonstrim: ngjarjet, cache-i selektiv dhe verifikimi kunder Dijkstra te plote. */
 class DemoRiplanifikim {

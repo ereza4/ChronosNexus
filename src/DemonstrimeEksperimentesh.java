@@ -10,7 +10,6 @@ import model.*;
 /** Eksperimente te perseritshme te algoritmeve; rezultatet ruhen ne CSV. */
 final class DemoEksperimente {
     private record K(int a,int b,KostoRruges.Profili profil) {}
-    private static volatile double mosFshi;
     private static final Path CSV=Path.of("rezultate","faza7_matje.csv");
     private static final String HEADER="eksperiment,dataset,varianti,perseritja,seed,planete,rruge,kerkesa,koheNs,nyjeEksploruara,kerkimeDijkstra,rezultat,heapPerdorurByte,heapMaksByte";
     private DemoEksperimente() {}
@@ -72,7 +71,6 @@ final class DemoEksperimente {
             RezultatRruge r=Dijkstra.gjejRrugen(g,k.a(),k.b(),k.profil(),early);
             nyje+=r.nyjeEksploruara();if(r.uGjet())shuma+=r.kosto();
         }
-        mosFshi=shuma;
         return new long[]{nyje,Double.doubleToLongBits(shuma)};
     }
     private static void rruge(BufferedWriter out,Graf g,Path dosja,int nr,int warm,int reps,long seed)throws IOException {
@@ -102,7 +100,7 @@ final class DemoEksperimente {
             boolean[] order=i%2==0?new boolean[]{false,true}:new boolean[]{true,false};
             for(boolean exact:order){
                 long t=System.nanoTime();RezultatKnapsack rez=exact?KnapsackDP.zgjidh(ps,budget):KnapsackGreedy.zgjidh(ps,budget);long ns=System.nanoTime()-t;
-                mosFshi=rez.pike();ruaj(out,"knapsack",dosja,exact?"dp":"greedy",i,seed,g,ps.size(),ns,0,0,rez.pike());
+                ruaj(out,"knapsack",dosja,exact?"dp":"greedy",i,seed,g,ps.size(),ns,0,0,rez.pike());
             }
         }
         System.out.printf(Locale.US,"Knapsack: %d projekte, B=%d, DP=%.1f, Greedy=%.1f%n",ps.size(),budget,dp.pike(),greedy.pike());

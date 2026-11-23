@@ -6,7 +6,7 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe mat cilësinë e planeve. Ka gjithashtu një simulim të veçantë të ekzekutimit determinist ose me pasiguri. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (23 nëntor 2026):** pas riorganizimit sipas funksionaliteteve dhe konsolidimit të Dijkstra-s, komanda `testo_gjithcka.bat` kaloi **428/428 teste në Windows (421 Java, 7 Python)**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
+**Gjendja e verifikuar (23 nëntor 2026):** pas riorganizimit, konsolidimit të Dijkstra-s dhe shtimit të menaxhimit të ndërtimeve, komanda `testo_gjithcka.bat` kaloi **454/454 teste në Windows (447 Java, 7 Python)**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
 
 ## Përmbajtja
 
@@ -41,7 +41,8 @@ Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionaliteti
 |---|---|---|
 | Leximi i grafit | `java -cp out DemoGraf data\test5` | `src/DemonstrimeGrafi.java` |
 | Kërkimi i rrugëve | `java -cp out DemoRruge 1 5 FURNIZIM data\test5` | `src/DemonstrimeGrafi.java` |
-| Infrastruktura | `java -cp out DemoInfrastrukture 100` | `src/DemonstrimePlanifikimi.java` |
+| Infrastruktura — krahasimi DP/Greedy | `java -cp out DemoInfrastrukture 100` | `src/DemonstrimePlanifikimi.java` |
+| Ndërtimet me afat dhe efektet | `java -cp out DemoNdertime 100 data\test5` | `src/DemonstrimePlanifikimi.java` |
 | Resurset | `java -cp out DemoResurse 7 2 data\test5` | `src/DemonstrimePlanifikimi.java` |
 | Misionet | `java -cp out DemoMisione 7 2 data\test5` | `src/DemonstrimePlanifikimi.java` |
 | Cache dhe ri-planifikim | `java -cp out DemoRiplanifikim 7 2 data\test5` | `src/DemonstrimeNgjarjesh.java` |
@@ -71,6 +72,10 @@ CSV -> Lexuesit -> Grafi dhe modelet
     -> CivilizationScore i planit (bashkë me zgjedhjet Knapsack të infrastrukturës)
     -> Ngjarje -> Invalidim i cache-it / ri-planifikim i nevojshëm
 
+Menaxhimi i ndërtimeve (demonstrim i veçantë, jo rrjedhë automatike e Main):
+    Knapsack DP -> nisja e projekteve -> afati i ndërtimit
+    -> përditësimi i normës së prodhimit -> rillogaritja e planeve
+
 Demonstrime të veçanta:
     Plani + gjendja e kopjuar -> SimulimEkzekutimi (+ PasiguriMisioneve)
     Dataset-et -> DemoEksperimente -> CSV -> Python -> grafikë
@@ -85,7 +90,7 @@ Demonstrime të veçanta:
 | Shpërndarja | `ShperndarjeGreedy`, `PlanTransferimi` | Greedy bazë/me urgjencë, rezervim stoku e kapacitetesh; krijon **plane**, jo dërgesa |
 | Anijet dhe misionet | `PlanifikimMisioneve`, `Anije`, `Mision`, `CaktimMisioni` | Greedy sipas radhës/prioritetit me kufizime kapaciteti, karburanti, pozicioni dhe afati |
 | Kërkesa të jashtme | `LexuesKerkesashMisioni`, `KerkeseMisioni` | Lexohen nga CSV; rezervohen pa dyfishim me transferimet e resurseve |
-| Infrastruktura | `KnapsackDP`, `KnapsackGreedy`, `Infrastrukture` | DP ekzakt për Knapsack 0/1 dhe krahasim Greedy; ndërtimi fizik ende nuk aplikohet |
+| Infrastruktura | `KnapsackDP`, `KnapsackGreedy`, `MenaxhimInfrastrukture`, `Infrastrukture` | DP ekzakt për Knapsack 0/1; ndërtimet përfundojnë në orën e parashikuar dhe rrisin normën ekzistuese të prodhimit; nuk shtojnë stok e nuk kryejnë ende simulim kronologjik të plotë |
 | Ngjarjet dhe cache-i | `CacheRrugesh`, `RiplanifikimSelektiv`, `ProcesuesNgjarjeshKohore` | Invalidim selektiv ose global dhe ri-planifikim; ngjarjet CSV përpunohen sipas orës logjike |
 | Simulimi | `SimulimEkzekutimi`, `RezultatEkzekutimi`, `PasiguriMisioneve` | Nisje/mbërritje dhe statistika faktike të simuluara; pasiguria me `seed` |
 | Vendndodhjet | `MenaxhimVendndodhjesh`, `Planet` | `PLANET`, `KOLONI`, `STACION` mbi të njëjtin model grafi |
@@ -137,6 +142,16 @@ $$
 \quad x_i\in\{0,1\}
 $$
 `B` është buxheti, `c_i` kostoja e plotë e projektit dhe `v_i` vlera e tij. Implementimi përdor tabelë DP dydimensionale dhe rindërton listën e projekteve të zgjedhura. Vlera e secilit projekt llogaritet paraprakisht nga ndikimi në resurse, popullsi, energji dhe rëndësi strategjike; një projekt mund të zgjidhet vetëm një herë. Kostoja e çdo projekti dhe buxheti janë numra të plotë.
+
+### Ndërtimet infrastrukturore dhe efekti mbi prodhimin
+
+Për projektin e zgjedhur `i`, me nisje në orën `t₀` dhe `kohaNdertimitᵢ` ditë, përfundimi planifikohet në `t₀ + 24 × kohaNdertimitᵢ` orë. Para asaj ore nuk ndryshon prodhimi. Pas përfundimit, norma ditore **ekzistuese** e resursit përkatës përditësohet sipas:
+
+```text
+prodhimiIRi = prodhimiAktual + floor(prodhimiAktual * ndikimiPerqindje / 100)
+```
+
+Për `ENERGJI` merret `ndikimEnergji`; për resurset e tjera ekzistuese merret `ndikimResurse`. Nëse në të njëjtin planet përfundojnë disa projekte, ndikimet aplikohen një nga një në rendin e afateve (dhe ID-së për afate të barabarta). Kjo është **politikë modelimi**, jo efekt empirik i kalibruar për çdo lloj ndërtese. `ndikimPopullsi` dhe `vleraStrategjike` ndikojnë në pikëzimin Knapsack, por nuk rrisin fizikisht popullsinë, nivelin teknologjik apo stokun.
 
 ### Misionet, prioriteti dhe koha
 Në fillim të planifikimit (`oraAktuale = 0`), misionet mund të renditen sipas heuristikës:
@@ -224,6 +239,24 @@ KnapsackDP(projektet, buxheti B):
 ```
 
 **Argument korrektësie:** për çdo projekt `i` dhe buxhet `b`, zgjidhja optimale ose e përfshin projektin `i`, ose jo. Tabela shqyrton të dy rastet duke përdorur zgjidhjet optimale për `i-1` projektet e para. Duke filluar nga rreshti bazë me zero projekte, kjo jep optimumin për modelin 0/1 pa varësi ndërmjet projekteve.
+
+### Aktivizimi i ndërtimeve pas afatit
+
+```text
+fillo(planKnapsack, oraNisjes):
+    valido buxhetin, projektet, planetet dhe oraret
+    regjistro cdo projekt si te nisur, jo te perfunduar
+
+avancoDeriNe(ora):
+    refuzo kthimin e kohes prapa
+    gjej projektet e papërfunduara me afat <= ora
+    renditi sipas afatit dhe ID-se
+    krijo nje kopje te grafit me normat e reja te prodhimit
+    rillogarit shperndarjen dhe caktimet nga kopja
+    vetem pas suksesit aktivizo grafikun dhe sheno perfundimet
+```
+
+**Invarianti:** nisja nuk ndryshon gjendjen fizike; çdo projekt e ndryshon prodhimin vetëm një herë dhe vetëm pas afatit; stoku, konsumi, popullsia dhe rrugët ruhen. Në rast gabimi gjatë përditësimit, nuk aktivizohet gjendja e re. Ruhet cache-i i rrugëve, sepse ndryshimi vetëm i prodhimit nuk ndryshon koston ose lidhshmërinë e tyre. Ky mekanizëm përdor orë logjike dhe **nuk** simulon akumulimin e stokut gjatë pritjes apo ekzekutimin e misioneve.
 
 ### Shpërndarja greedy
 ```text
@@ -347,6 +380,7 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | Parashikimi për `P` regjistrime resursesh | `O(P)` | `O(P)` për rezultatet | Implementuar |
 | Greedy për resurse (përfshin Dijkstra) | `O(P + Q log Q + T(V+E+P) + K(V+E)log(V+E))`, kufi konservativ | `O(P+V+E+L)` për strukturat dhe rezultatet, pa përfshirë përmbajtjen e çdo rruge të ruajtur | Implementuar |
 | Knapsack DP dydimensional | `O(nB)` | `O(nB)` | Implementuar |
+| Aktivizimi i ndërtimeve (`avancoDeriNe`) | `O(V+E+P + n log n + nP)`, plus kostoja e rillogaritjes së resurseve dhe misioneve | `O(V+E+P+n)`, plus strukturat e rillogaritjes | Implementuar; matje të veçanta të performancës mungojnë |
 | Greedy për misionet (duke përfshirë kontrollin e magazinës) | `O(E + R + M log M + M² A log M)` kufi konservativ | `O(E + R + M + A)` shtesë | Implementuar |
 | Cache: `hit` / `miss` | Mesatarisht `O(1)` / `O((V+E) log(V+E))` + indeksimi i rrugës | `O(C+L_c)` për cache/indeks, plus rezultatet | Implementuar |
 | Invalidimi selektiv / global | Mesatarisht `O(k+L_k)` / konservativisht `O(C+L_c)` | Nuk shton hapësirë asimptotike mbi cache-in | Implementuar |
@@ -356,6 +390,8 @@ Rrugët e ruajtura **nuk garantojnë** stok, kapacitet rruge, karburant ose afat
 | `CivilizationScore` (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
 
 `K` në rreshtin e rezervimeve të jashtme nënkupton numrin e kërkesave CSV; kompleksiteti është një kufi i sipërm konservativ dhe nuk përfshin në mënyrë të fshehur koston e Greedy të anijeve. Në rreshtin për shpërndarjen e resurseve, `K` nënkupton kërkimet Dijkstra, siç përkufizohet më poshtë.
+
+`n` në rreshtin e ndërtimit tregon numrin e projekteve të regjistruara; kostoja `nP` është kufi i sipërm konservativ për projektet që përfundojnë gjatë atij avancimi. Kopjimi i grafit dhe përditësimi i `P` regjistrimeve të resurseve bëhen vetëm kur ka përfundime. Nuk përfshihet nën një konstante kostoja e algoritmeve të thirrura për ri-planifikim.
 
 `C`: çelësa të ndryshëm në cache; `L_c`: numri total i skajeve të rrugëve të ruajtura; `k`: kërkesat e invaliduara; `L_k`: skajet e këtyre rrugëve. `V`: planetë; `E`: skaje; `P`: regjistrime resursesh; `Q`: nevoja me mungesë; `T`: raunde të përpunimit për këto nevoja; `K`: kërkime Dijkstra; `L`: numri i planeve transferimi (për shpërndarjen e resurseve); `R`: shuma e skajeve të rrugëve të planeve (për planifikimin e misioneve); `n`: projekte; `B`: buxhet i plotë; `M`: misione; `A`: anije. Për greedy, kufiri i mësipërm përfshin skanimin e furnizuesve dhe rindërtimin e grafit të filtruar; rrugët e ruajtura mund të shtojnë deri `O(L(V+E))` hapësirë në një kufi shumë konservativ. **Kostoja e Dijkstra është përfshirë, jo fshehur.** Për `CivilizationScore`, `T` është numri i transferimeve, `I` kandidatët e infrastrukturës dhe `L_r` shuma e gjatësive të rrugëve të caktuara. Kompleksiteti mesatar mbështetet te operacionet me kosto mesatare `O(1)` të `HashMap`/`HashSet`; nuk është garanci për hash collisions në rastin më të keq. Kontrolli i magazinës në planifikimin e misioneve mund të analizojë deri në `M` mbërritje të tjera dhe t’i rendisë për çdo kandidat anije; prej këtej vjen faktori `M² A log M`. Matjet e kohës nuk përcaktojnë kompleksitetin teorik.
 
@@ -458,9 +494,21 @@ Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kë
 | 100 | 1, 3, 6 | 148.0 | 3, 2, 4 | 146.0 | +2.0 |
 | 70 | 1, 2 | 106.0 | 3, 4 | 100.0 | +6.0 |
 
-Të dy algoritmet respektojnë buxhetin. **DP është optimal për këtë model të Knapsack 0/1**, ndërsa Greedy sipas raportit vlerë/kosto nuk garanton optimalitet. Në optimizimin e infrastrukturës kaluan **22/22 teste**; përfshihet kontrolli i DP me kërkim shterues (*brute force*) në 50 raste të vogla me `seed = 2026`.
+Të dy algoritmet respektojnë buxhetin. **DP është optimal për këtë model të Knapsack 0/1**, ndërsa Greedy sipas raportit vlerë/kosto nuk garanton optimalitet. Në optimizimin e infrastrukturës dhe menaxhimin e ndërtimeve kaluan **48/48 teste**; përfshihet kontrolli i DP me kërkim shterues (*brute force*) në 50 raste të vogla me `seed = 2026`.
 
 Matje individuale me buxhet 100: DP `1.946 ms`, Greedy `11.736 ms`; me buxhet 70: DP `1.937 ms`, Greedy `12.658 ms`. Këto janë **ekzekutime fillestare**, jo provë se DP është përgjithësisht më i shpejtë se Greedy.
+
+### Ndërtimet infrastrukturore në `test5`
+
+Në demonstrimin `java -cp out DemoNdertime 100 data\test5`, DP shpenzon buxhetin `100/100` dhe zgjedh projektet `1, 3, 6`. Koha e nisjes është ora zero. Rezultatet e kontrolluara në Windows:
+
+| Projekti | Planeti | Përfundimi | Ndryshimi i prodhimit ditor pas përfundimit |
+|---|---:|---:|---|
+| 6 | 2 | Ora 72 (dita 3) | USHQIM `50 → 55`; ENERGJI `120 → 144` |
+| 1 | 1 | Ora 168 (dita 7) | USHQIM `120 → 222`; ENERGJI `70 → 112` |
+| 3 | 3 | Ora 288 (dita 12) | USHQIM `200 → 340`; ENERGJI `80 → 160` |
+
+Vlerat janë rezultat i përqindjeve të modelit. **Stoku fizik nuk ndryshon** në këtë demonstrim: prodhimi i rritur ndikon parashikimet dhe planet e rillogaritura, por nuk akumulohet në një simulim kohor të integruar. Demonstrimi `DemoNdertime` është i veçantë nga `Main` dhe simulimi i ekzekutimit. Testet kontrollojnë afatet, aktivizimin vetëm një herë, përputhjen e planeve pas rillogaritjes, cache-in dhe mosndryshimin e grafit fillestar.
 
 ### Shpërndarja e resurseve në `test5`
 Në `data/test5/` me horizont **7 ditë** dhe rezervë **2 ditë konsumi**, parashikimi identifikoi:
@@ -665,13 +713,13 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas riorganizimit dhe kompaktësimit: **428/428 teste**.
+Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas aktivizimit të ndërtimeve dhe pastrimit të tre paralajmërimeve të importeve/fushave të papërdorura: **454/454 teste** (447 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
 | Grafi dhe leximi | `TestGraf` | 9 |
 | Rrugët | `TestRruge` | 14 |
-| Infrastruktura | `TestInfrastrukture` | 22 |
+| Infrastruktura | `TestInfrastrukture` | 48 |
 | Resurset | `TestResurse` | 34 |
 | Misionet | `TestMisione` | 58 |
 | Ri-planifikimi | `TestRiplanifikim` | 73 |
@@ -685,7 +733,7 @@ Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton t
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **428** |
+| **Gjithsej** | | **454** |
 
 Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force dhe verifikimin e cache-it ndaj Dijkstra nga zero. Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
 
@@ -701,7 +749,7 @@ ChronosNexus/
 ├── src/
 │   ├── Main.java                         # pika hyrëse e integruar
 │   ├── DemonstrimeGrafi.java             # DemoGraf, DemoRruge
-│   ├── DemonstrimePlanifikimi.java       # DemoInfrastrukture, DemoResurse, DemoMisione
+│   ├── DemonstrimePlanifikimi.java       # DemoInfrastrukture, DemoNdertime, DemoResurse, DemoMisione
 │   ├── DemonstrimeNgjarjesh.java         # DemoRiplanifikim, DemoNgjarje, DemoVendndodhje
 │   ├── DemonstrimeSimulimi.java          # DemoEkzekutim, DemoPasiguri
 │   ├── DemonstrimeEksperimentesh.java    # DemoEksperimente
@@ -709,7 +757,7 @@ ChronosNexus/
 │   ├── MatjeMemorieLarge.java
 │   ├── model/                             # entitete dhe record të të dhënave
 │   ├── graf/                              # Graf, Dijkstra, LexuesIDhenave, RezultatRruge
-│   └── algoritme/                         # planifikim, optimizim, simulim, vlerësim
+│   └── algoritme/                         # planifikim, ndertime, optimizim, simulim, vlerësim
 ├── tests/                                # teste të emërtuara sipas funksionalitetit
 ├── data/
 │   ├── test5/
@@ -743,11 +791,11 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 - `CivilizationScore` mat cilësinë e planit, jo normën faktike të mbijetesës, suksesin e misioneve, progresin shkencor ose zgjerimin territorial. Peshat dhe referencat e penaliteteve janë supozime të deklaruara të këtij modeli; krahasimet kanë kuptim vetëm nëse ruhen të njëjtat parametra.
 
-- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve në ri-planifikimin selektiv** dhe **simulim të një plani statik në dy variantet e simulimit (determinist ose me pasiguri)**, por **jo simulim të integruar të gjithë civilizimit me ngjarje gjatë ekzekutimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore, por ndikimi i tyre në prodhimin e resurseve ende nuk aplikohet në simulim.
+- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve në ri-planifikimin selektiv** dhe **simulim të një plani statik në dy variantet e simulimit (determinist ose me pasiguri)**, por **jo simulim të integruar të gjithë civilizimit me ngjarje gjatë ekzekutimit**. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta rillogariten sipas nevojës. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global. Knapsack zgjedh projekte infrastrukturore; `DemoNdertime` aktivizon ndikimin në normën e prodhimit pas afatit, por ky mekanizëm nuk është ende pjesë e simulimit të integruar kohor të të gjithë civilizimit.
 
 ### Çështjet ende të hapura për përputhjen me specifikimin
 
-- **Infrastruktura:** Knapsack përzgjedh projekte, por përfundimi i ndërtimit dhe ndryshimet reale në prodhim/popullsi/teknologji nuk aplikohen ende.
+- **Infrastruktura:** përfundimi i ndërtimit dhe ndikimi në normën e prodhimit janë implementuar në `MenaxhimInfrastrukture` si demonstrim më vete; mbeten integrimi me simulimin kronologjik, evoluimi fizik i stokut dhe efektet e justifikuara për llojet e tjera të ndikimit (popullsi/teknologji/mbrojtje).
 - **Koha dhe ngjarjet:** përpunimi i ngjarjeve me orë logjike nuk ndërthuret me udhëtimet e nisura në simulim.
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
 - **Shkallëzueshmëria:** duhet testim i planifikimit të plotë në Medium/Large dhe vendim i dokumentuar për Extreme, brenda buxhetit të kohës/memories.
@@ -758,4 +806,4 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara dhe `CivilizationScore` të planit. Zhvillimi i mëtejshëm fokusohet te efektet e infrastrukturës, integrimi kohor, shkallëzueshmëria dhe vlerësimi përfundimtar kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara dhe `CivilizationScore` të planit. Menaxhimi i ndërtimeve tani aktivizon rritjen e prodhimit vetëm pas afatit dhe nxit rillogaritjen e planeve, pa pretenduar stok të krijuar apo zhvillim të matur fizik. Zhvillimi i mëtejshëm fokusohet te integrimi kronologjik, shkallëzueshmëria dhe vlerësimi përfundimtar kundrejt specifikimit të profesorit.

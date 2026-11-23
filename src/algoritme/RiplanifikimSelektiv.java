@@ -176,6 +176,14 @@ public final class RiplanifikimSelektiv {
                 para, shperndarja.sasiaPlanifikuar(), caktuarPara, misionet.sasiaCaktuar());
     }
 
+    /**
+     * Rritja e prodhimit nuk ndryshon rrugen optimale, por prek parashikimet,
+     * shperndarjen dhe caktimet. Ruajme cache-in e rrugeve te pandryshuara.
+     */
+    void perditesoResursetPasNdertimit(Graf iRi) {
+        perditesoVendndodhjet(iRi, true, false);
+    }
+
     /** Perdoret nga menaxhuesi i vendndodhjeve pasi ndertohet grafi i vlefshem. */
     void perditesoVendndodhjet(Graf iRi, boolean rillogarit, boolean rrugeAktiveTeReja) {
         Objects.requireNonNull(iRi, "Grafi i ri mungon");

@@ -3,6 +3,8 @@ import algoritme.KnapsackDP;
 import algoritme.KnapsackGreedy;
 import algoritme.LexuesAnijesh;
 import algoritme.LexuesInfrastrukture;
+import algoritme.MenaxhimInfrastrukture;
+import algoritme.RiplanifikimSelektiv;
 import algoritme.ParashikimResursesh;
 import algoritme.PlanifikimMisioneve;
 import algoritme.RezultatKnapsack;
@@ -254,5 +256,45 @@ class DemoMisione {
             }
         }
         return b.toString();
+    }
+}
+
+/** Demonstron dallimin ndermjet perzgjedhjes, ndertimit dhe efektit mbi prodhimin. */
+class DemoNdertime {
+    public static void main(String[] args) throws IOException {
+        if (args.length > 2)
+            throw new IllegalArgumentException("Perdor: DemoNdertime [buxheti] [dosjaCSV]");
+        int buxheti = args.length == 0 ? 100 : Integer.parseInt(args[0]);
+        Path dosja = args.length < 2 ? Path.of("data", "test5") : Path.of(args[1]);
+        Graf graf = LexuesIDhenave.lexo(dosja);
+        var projekte = LexuesInfrastrukture.lexo(dosja.resolve("infrastruktura.csv"),
+                dosja.resolve("planetet.csv"));
+        RezultatKnapsack zgjedhja = KnapsackDP.zgjidh(projekte, buxheti);
+        RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(graf,
+                LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf), 7, 2);
+        MenaxhimInfrastrukture ndertimet = new MenaxhimInfrastrukture(kontrollues);
+        ndertimet.fillo(zgjedhja, 0);
+        System.out.println("=== NDERTIMET E INFRASTRUKTURES ===");
+        System.out.println("Knapsack: " + zgjedhja.kostoPerdorur() + "/"
+                + zgjedhja.buxheti() + " buxhet; " + zgjedhja.projektet().size() + " projekte");
+        for (var n : ndertimet.ndertimet()) {
+            System.out.printf(Locale.US, "Projekti %d, planet %d, perfundon ne oren %.0f%n",
+                    n.projekti().id(), n.projekti().planetId(), n.perfundimOre());
+        }
+        shtypGjendjen("Para ndertimit", kontrollues.gjendjaGrafit());
+        var afatet = ndertimet.ndertimet().stream().map(n -> n.perfundimOre()).distinct().sorted().toList();
+        for (double ore : afatet) {
+            List<Integer> perfunduar = ndertimet.avancoDeriNe(ore);
+            System.out.println("Ora " + ore + ": perfunduan " + perfunduar);
+            shtypGjendjen("Pas perfundimit", kontrollues.gjendjaGrafit());
+        }
+        System.out.println("Stoku nuk shtohet nga ndertimi; prodhimi ndryshon vetem pas afatit.");
+    }
+
+    private static void shtypGjendjen(String titulli, Graf g) {
+        System.out.println(titulli + ":");
+        for (var r : g.resurset())
+            System.out.println("  " + r.idPlaneti() + "/" + r.lloji()
+                    + " prodhimDitor=" + r.prodhimiDitor() + " stok=" + r.stoku());
     }
 }
