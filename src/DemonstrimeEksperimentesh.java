@@ -1,21 +1,22 @@
+// Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.*;
 import graf.*;
-import model.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
+import model.*;
 
-/** Eksperimente te perseritshme te Fazes 7; output CSV, pa ndryshuar Fazat 1-6. */
-public final class Faza7Main {
+/** Eksperimente te perseritshme te algoritmeve; rezultatet ruhen ne CSV. */
+final class DemoEksperimente {
     private record K(int a,int b,KostoRruges.Profili profil) {}
     private static volatile double mosFshi;
     private static final Path CSV=Path.of("rezultate","faza7_matje.csv");
     private static final String HEADER="eksperiment,dataset,varianti,perseritja,seed,planete,rruge,kerkesa,koheNs,nyjeEksploruara,kerkimeDijkstra,rezultat,heapPerdorurByte,heapMaksByte";
-    private Faza7Main() {}
+    private DemoEksperimente() {}
     public static void main(String[] args) {
         try {
-            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: Faza7Main <rruge|cache|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
+            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: DemoEksperimente <rruge|cache|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
             String menyra=args[0]; Path dosja=Path.of(args[1]);
             int nr=arg(args,2,menyra.equals("knapsack")?500:60,1,100000);
             int ngrohje=arg(args,3,2,0,100);
@@ -35,7 +36,7 @@ public final class Faza7Main {
                 }
             }
             System.out.println("Matjet u shtuan ne "+CSV+". Leximi CSV nuk perfshihet ne kohe.");
-        } catch(Exception ex) {System.err.println("GABIM FAZA 7: "+ex.getMessage());System.exit(1);}
+        } catch(Exception ex) {System.err.println("GABIM EKSPERIMENTE: "+ex.getMessage());System.exit(1);}
     }
     private static int arg(String[] v,int i,int def,int min,int max) {
         int x=v.length>i?Integer.parseInt(v[i]):def;
@@ -68,7 +69,7 @@ public final class Faza7Main {
     private static long[] thirrRruget(Graf g,List<K> list,boolean early) {
         long nyje=0;double shuma=0;
         for(K k:list) {
-            RezultatRruge r=DijkstraEksperimental.kerko(g,k.a(),k.b(),k.profil(),early);
+            RezultatRruge r=Dijkstra.gjejRrugen(g,k.a(),k.b(),k.profil(),early);
             nyje+=r.nyjeEksploruara();if(r.uGjet())shuma+=r.kosto();
         }
         mosFshi=shuma;
@@ -78,8 +79,8 @@ public final class Faza7Main {
         List<K> qs=kerkesat(g,nr,seed);
         for(K k:qs) {
             RezultatRruge original=Dijkstra.gjejRrugen(g,k.a(),k.b(),k.profil());
-            perputhen(original,DijkstraEksperimental.kerko(g,k.a(),k.b(),k.profil(),true));
-            perputhen(original,DijkstraEksperimental.kerko(g,k.a(),k.b(),k.profil(),false));
+            perputhen(original,Dijkstra.gjejRrugen(g,k.a(),k.b(),k.profil(),true));
+            perputhen(original,Dijkstra.gjejRrugen(g,k.a(),k.b(),k.profil(),false));
         }
         for(int i=0;i<warm;i++){thirrRruget(g,qs,true);thirrRruget(g,qs,false);}
         for(int i=1;i<=reps;i++) {

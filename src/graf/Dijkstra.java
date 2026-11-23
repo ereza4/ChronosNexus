@@ -20,8 +20,17 @@ public final class Dijkstra {
 
     private Dijkstra() { }
 
+    /** Kerkimi standard perdor ndalim te hershem. */
     public static RezultatRruge gjejRrugen(Graf graf, int nga, int te,
             KostoRruges.Profili profili) {
+        return gjejRrugen(graf, nga, te, profili, true);
+    }
+
+    /** Varianti pa ndalim sherben si baze krahasimi ne eksperimente.
+     * Te dy variantet perdorin te njejtin implementim dhe te njejtat pesha.
+     */
+    public static RezultatRruge gjejRrugen(Graf graf, int nga, int te,
+            KostoRruges.Profili profili, boolean ndalimIHershem) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(profili, "Profili nuk mund te jete null");
         if (graf.gjejPlanet(nga) == null || graf.gjejPlanet(te) == null) {
@@ -49,7 +58,7 @@ public final class Dijkstra {
             nyjeEksploruara++;
 
             // Ndalim i hershem: destinacioni tashme ka koston minimale.
-            if (u == te) break;
+            if (ndalimIHershem && u == te) break;
 
             for (Rruge rruge : graf.rrugetNga(u)) {
                 if (!rruge.disponueshme()) continue;

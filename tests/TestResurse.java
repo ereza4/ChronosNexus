@@ -13,7 +13,7 @@ import model.ResursPlanet;
 import model.Rruge;
 
 /** Teste funksionale te Fazes 4 pa JUnit. */
-public class TestFaza4 {
+public class TestResurse {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {

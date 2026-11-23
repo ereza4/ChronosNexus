@@ -7,8 +7,8 @@ import java.nio.file.Path;
 import java.util.List;
 import model.Rruge;
 
-/** Teste pa JUnit, qe ekzekutohen me java -cp out TestFaza1. */
-public class TestFaza1 {
+/** Teste pa JUnit, qe ekzekutohen me java -cp out TestGraf. */
+public class TestGraf {
     private static final Path BAZA = Path.of("data", "test5");
     private static int teste = 0;
 

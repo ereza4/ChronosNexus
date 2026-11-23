@@ -3,26 +3,26 @@ setlocal
 cd /d "%~dp0"
 call "%~dp0kompilo.bat"
 if errorlevel 1 exit /b 1
-echo === TestFaza1 ===
-java -cp out TestFaza1
+echo === TestGraf ===
+java -cp out TestGraf
 if errorlevel 1 exit /b 1
-echo === TestFaza2 ===
-java -cp out TestFaza2
+echo === TestRruge ===
+java -cp out TestRruge
 if errorlevel 1 exit /b 1
-echo === TestFaza3 ===
-java -cp out TestFaza3
+echo === TestInfrastrukture ===
+java -cp out TestInfrastrukture
 if errorlevel 1 exit /b 1
-echo === TestFaza4 ===
-java -cp out TestFaza4
+echo === TestResurse ===
+java -cp out TestResurse
 if errorlevel 1 exit /b 1
-echo === TestFaza5 ===
-java -cp out TestFaza5
+echo === TestMisione ===
+java -cp out TestMisione
 if errorlevel 1 exit /b 1
-echo === TestFaza6 ===
-java -cp out TestFaza6
+echo === TestRiplanifikim ===
+java -cp out TestRiplanifikim
 if errorlevel 1 exit /b 1
-echo === TestFaza7 ===
-java -cp out TestFaza7
+echo === TestEksperimente ===
+java -cp out TestEksperimente
 if errorlevel 1 exit /b 1
 echo === TestIntegrimFinal ===
 java -cp out TestIntegrimFinal
@@ -45,8 +45,8 @@ if errorlevel 1 exit /b 1
 echo === TestPergatitjeDemonstrimi ===
 java -cp out TestPergatitjeDemonstrimi
 if errorlevel 1 exit /b 1
-echo === TestFaza11 ===
-java -cp out TestFaza11
+echo === TestVendndodhje ===
+java -cp out TestVendndodhje
 if errorlevel 1 exit /b 1
 echo === Testet Python ===
 python scripts\testo_gjenerim.py

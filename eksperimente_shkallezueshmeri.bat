@@ -15,12 +15,12 @@ if errorlevel 1 (
 )
 
 REM Rinderto dhe kontrollo klasat ekzistuese; out/ mund te mos ekzistoje.
-call "%~dp0testo_faza7.bat"
+call "%~dp0kompilo.bat"
 if errorlevel 1 exit /b 1
 
 javac -encoding UTF-8 -cp out -d out src\MatjeMemorieLarge.java
 if errorlevel 1 (
-  echo GABIM: Kompilimi i MatjeMemorieLarge deshtoi. Ekzekuto testo_faza7.bat se pari.
+  echo GABIM: Kompilimi i MatjeMemorieLarge deshtoi. Ekzekuto kompilo.bat se pari.
   exit /b 1
 )
 
@@ -32,7 +32,7 @@ if not exist rezultate\large_pune mkdir rezultate\large_pune
 if exist rezultate\large_matje.csv del rezultate\large_matje.csv
 if exist rezultate\large_memorie.csv del rezultate\large_memorie.csv
 
-REM Faza7Main e shkruan rezultatin ne folderin aktual; e izolojme Large.
+REM DemoEksperimente e shkruan rezultatin ne folderin aktual; e izolojme Large.
 set "BAZA=%CD%"
 pushd "rezultate\large_pune"
 if errorlevel 1 exit /b 1
@@ -40,14 +40,14 @@ if not exist rezultate mkdir rezultate
 if exist rezultate\faza7_matje.csv del rezultate\faza7_matje.csv
 
 echo === LARGE: DIJKSTRA ME / PA NDALIM ===
-java -Xmx2g -cp "%BAZA%\out" Faza7Main rruge "%BAZA%\data\large" 40 2 5 2026
+java -Xmx2g -cp "%BAZA%\out" DemoEksperimente rruge "%BAZA%\data\large" 40 2 5 2026
 if errorlevel 1 (
   popd
   exit /b 1
 )
 
 echo === LARGE: CACHE SELEKTIV / NGA ZERO ===
-java -Xmx2g -cp "%BAZA%\out" Faza7Main cache "%BAZA%\data\large" 40 2 5 2026
+java -Xmx2g -cp "%BAZA%\out" DemoEksperimente cache "%BAZA%\data\large" 40 2 5 2026
 if errorlevel 1 (
   popd
   exit /b 1

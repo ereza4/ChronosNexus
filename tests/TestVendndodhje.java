@@ -6,7 +6,7 @@ import model.Planet;
 import model.ResursPlanet;
 import model.Rruge;
 
-public final class TestFaza11 {
+public final class TestVendndodhje {
     private static int n;
     static void ok(boolean cond) { if (!cond) throw new AssertionError("Testi " + (n+1)); n++; }
     static void refuzo(Runnable r) { try { r.run(); throw new AssertionError("Duhej refuzuar"); } catch (IllegalArgumentException expected) { n++; } }

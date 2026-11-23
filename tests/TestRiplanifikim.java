@@ -20,7 +20,7 @@ import model.Planet;
 import model.Rruge;
 
 /** Teste funksionale dhe krahasime me Dijkstra / planifikimin e plote. */
-public class TestFaza6 {
+public class TestRiplanifikim {
     private static int kaluan = 0;
     private static final KostoRruges.Profili F = KostoRruges.Profili.FURNIZIM;
 

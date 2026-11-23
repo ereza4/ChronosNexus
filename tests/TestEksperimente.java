@@ -5,7 +5,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 /** Testet e korrektesise; nuk masin shpejtesine. */
-public class TestFaza7 {
+public class TestEksperimente {
     static int n=0;
     static void ok(boolean v,String msg){if(!v)throw new AssertionError(msg);n++;System.out.println("OK: "+msg);}
     static Planet p(int i){return new Planet(i,i,i,10,2,2,2);}
@@ -15,19 +15,19 @@ public class TestFaza7 {
         Graf g=new Graf();for(int i=1;i<=4;i++)g.shtoPlanet(p(i));
         g.shtoRruge(r(1,1,2,1,true));g.shtoRruge(r(2,2,3,1,true));g.shtoRruge(r(3,1,3,9,true));g.shtoRruge(r(4,3,4,1,false));
         var profil=KostoRruges.Profili.FURNIZIM;
-        var a=DijkstraEksperimental.kerko(g,1,3,profil,true);var b=DijkstraEksperimental.kerko(g,1,3,profil,false);
+        var a=Dijkstra.gjejRrugen(g,1,3,profil,true);var b=Dijkstra.gjejRrugen(g,1,3,profil,false);
         ok(a.idRrugeve().equals(List.of(1,2)),"Rruga optimale 1-2-3");
         njejte(a,b);ok(true,"Me dhe pa ndalim: e njejta rruge");
-        ok(DijkstraEksperimental.kerko(g,1,2,profil,true).nyjeEksploruara()<DijkstraEksperimental.kerko(g,1,2,profil,false).nyjeEksploruara(),"Ndalimi i hershem ul nyjet ne rastin e afert");
-        ok(!DijkstraEksperimental.kerko(g,1,4,profil,false).uGjet(),"Rruga e bllokuar refuzohet");
-        ok(!DijkstraEksperimental.kerko(g,3,1,profil,true).uGjet(),"Respektohet drejtimi");
-        ok(DijkstraEksperimental.kerko(g,2,2,profil,true).kosto()==0,"Burimi i njejte me destinacionin");
+        ok(Dijkstra.gjejRrugen(g,1,2,profil,true).nyjeEksploruara()<Dijkstra.gjejRrugen(g,1,2,profil,false).nyjeEksploruara(),"Ndalimi i hershem ul nyjet ne rastin e afert");
+        ok(!Dijkstra.gjejRrugen(g,1,4,profil,false).uGjet(),"Rruga e bllokuar refuzohet");
+        ok(!Dijkstra.gjejRrugen(g,3,1,profil,true).uGjet(),"Respektohet drejtimi");
+        ok(Dijkstra.gjejRrugen(g,2,2,profil,true).kosto()==0,"Burimi i njejte me destinacionin");
         for(var p:KostoRruges.Profili.values())for(int i=1;i<=4;i++)for(int j=1;j<=4;j++){
             var original=Dijkstra.gjejRrugen(g,i,j,p);
-            njejte(original,DijkstraEksperimental.kerko(g,i,j,p,true));
-            njejte(original,DijkstraEksperimental.kerko(g,i,j,p,false));
+            njejte(original,Dijkstra.gjejRrugen(g,i,j,p,true));
+            njejte(original,Dijkstra.gjejRrugen(g,i,j,p,false));
         }
-        ok(true,"48 kerkesa per 3 profile perputhen me Fazen 2");
+        ok(true,"48 kerkesa per 3 profile perputhen me Dijkstra standard");
         CacheRrugesh cache=new CacheRrugesh(g);
         cache.kerko(1,3,profil);cache.kerko(1,4,profil);cache.kerko(2,3,profil);
         ok(cache.statistika().hyrjeNeCache()==3,"Tre kerkesa ne cache");
@@ -45,8 +45,8 @@ public class TestFaza7 {
                 int from=1+rng.nextInt(10),to=1+rng.nextInt(10);
                 var prof=KostoRruges.Profili.values()[rng.nextInt(3)];
                 var original=Dijkstra.gjejRrugen(gr,from,to,prof);
-                njejte(original,DijkstraEksperimental.kerko(gr,from,to,prof,true));
-                njejte(original,DijkstraEksperimental.kerko(gr,from,to,prof,false));total++;
+                njejte(original,Dijkstra.gjejRrugen(gr,from,to,prof,true));
+                njejte(original,Dijkstra.gjejRrugen(gr,from,to,prof,false));total++;
             }
         }
         ok(total==1200,"1200 kerkesa te perseritshme me seed 2026");
@@ -56,8 +56,8 @@ public class TestFaza7 {
         ok(dp.pike10()>=greedy.pike10(),"DP nuk mund te jete me i dobet se Greedy");
         Graf orig=LexuesIDhenave.lexo(Path.of("data","test5"));
         ok(orig.numriPlanetave()==5,"Dataset-i ekzistues lexohet");
-        for(int i=1;i<=5;i++)for(int j=1;j<=5;j++)for(var pr:KostoRruges.Profili.values())njejte(Dijkstra.gjejRrugen(orig,i,j,pr),DijkstraEksperimental.kerko(orig,i,j,pr,false));
-        ok(true,"75 kerkesa test5 perputhen me Fazen 2");
-        System.out.println("TE GJITHA TESTET E FAZES 7 KALUAN: "+n+"/"+n);
+        for(int i=1;i<=5;i++)for(int j=1;j<=5;j++)for(var pr:KostoRruges.Profili.values())njejte(Dijkstra.gjejRrugen(orig,i,j,pr),Dijkstra.gjejRrugen(orig,i,j,pr,false));
+        ok(true,"75 kerkesa test5 perputhen me Dijkstra standard");
+        System.out.println("TE GJITHA TESTET E EKSPERIMENTEVE KALUAN: "+n+"/"+n);
     }
 }

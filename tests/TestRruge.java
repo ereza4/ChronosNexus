@@ -10,7 +10,7 @@ import model.Planet;
 import model.Rruge;
 
 /** Teste te pavarura pa JUnit, per rrugen me kosto minimale. */
-public class TestFaza2 {
+public class TestRruge {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {

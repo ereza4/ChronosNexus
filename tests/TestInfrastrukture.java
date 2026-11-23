@@ -13,8 +13,8 @@ import java.util.Random;
 import java.util.Set;
 import model.Infrastrukture;
 
-/** Teste te thjeshta pa JUnit: ekzekutohen me java -cp out TestFaza3. */
-public class TestFaza3 {
+/** Teste te thjeshta pa JUnit: ekzekutohen me java -cp out TestInfrastrukture. */
+public class TestInfrastrukture {
     private static int teste = 0;
     private static final String HEADER = "id,planetId,emri,kosto,ndikimResurse,ndikimPopullsi,ndikimEnergji,vleraStrategjike,kohaNdertimit\n";
 

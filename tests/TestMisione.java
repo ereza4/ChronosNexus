@@ -20,7 +20,7 @@ import model.ResursPlanet;
 import model.Rruge;
 
 /** Teste pa JUnit, te varura vetem nga src/ dhe data/test5. */
-public class TestFaza5 {
+public class TestMisione {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {

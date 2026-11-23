@@ -1,6 +1,11 @@
+// Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.CacheRrugesh;
 import algoritme.KostoRruges;
 import algoritme.LexuesAnijesh;
+import algoritme.LexuesKerkesashMisioni;
+import algoritme.LexuesNgjarjeshKohore;
+import algoritme.MenaxhimVendndodhjesh;
+import algoritme.ProcesuesNgjarjeshKohore;
 import algoritme.RiplanifikimSelektiv;
 import graf.Dijkstra;
 import graf.Graf;
@@ -15,15 +20,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import model.Anije;
+import model.KerkeseMisioni;
 import model.NgjarjeGalaktike;
 import model.PlanTransferimi;
+import model.Planet;
+import model.ResursPlanet;
+import model.Rruge;
 
 /** Demonstrim: ngjarjet, cache-i selektiv dhe verifikimi kunder Dijkstra te plote. */
-public class Faza6Main {
+class DemoRiplanifikim {
     public static void main(String[] args) {
         try {
             if (args.length > 3)
-                throw new IllegalArgumentException("Perdor: Faza6Main [horizontDite] [diteRezerve] [dosjaCSV]");
+                throw new IllegalArgumentException("Perdor: DemoRiplanifikim [horizontDite] [diteRezerve] [dosjaCSV]");
             int horizont = args.length > 0 ? Integer.parseInt(args[0]) : 7;
             int rezerve = args.length > 1 ? Integer.parseInt(args[1]) : 2;
             Path dosja = args.length > 2 ? Path.of(args[2]) : Path.of("data", "test5");
@@ -105,5 +114,58 @@ public class Faza6Main {
             System.err.println("GABIM: " + gabimi.getMessage());
             System.exit(1);
         }
+    }
+}
+
+/** Demonstrim i rrjedhes kohore te ngjarjeve; nuk ekzekuton fizikisht misionet. */
+final class DemoNgjarje {
+    private DemoNgjarje() { }
+    public static void main(String[] args) {
+        try {
+            if (args.length > 3) throw new IllegalArgumentException("Shume argumente");
+            Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
+            Path csv = args.length > 1 ? Path.of(args[1]) : dosja.resolve("ngjarjet.csv");
+            int horizont = args.length > 2 ? Integer.parseInt(args[2]) : 7;
+            var graf = LexuesIDhenave.lexo(dosja);
+            var anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+            Path csvMisione = dosja.resolve("kerkesat_misioneve.csv");
+            List<KerkeseMisioni> kerkesat = Files.exists(csvMisione)
+                    ? LexuesKerkesashMisioni.lexo(csvMisione, graf) : List.of();
+            var kontrollues = new RiplanifikimSelektiv(graf, anijet, horizont, 2, kerkesat);
+            var ngjarjet = LexuesNgjarjeshKohore.lexo(csv, graf);
+            var hapat = ProcesuesNgjarjeshKohore.perpuno(kontrollues, ngjarjet);
+            System.out.println("Ngjarje te perpunuara: " + hapat.size());
+            for (var h : hapat)
+                System.out.printf(Locale.US, "ora=%.2f tipi=%s resurse=%s misione=%s invalidime=%d sasiaCaktuar=%d%n",
+                        h.ora(), h.tipi(), h.resurseRillogaritur(), h.misioneRillogaritur(),
+                        h.cacheInvaliduar(), h.sasiaCaktuarPas());
+            System.out.println("KUFIZIM: Ora rendit ngjarjet; misionet mbeten plane, jo dergesa te kryera.");
+        } catch (Exception e) {
+            System.err.println("GABIM FAZA 8: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+}
+
+/** Demonstrim i kolonive, stacioneve dhe ndryshimit te popullsise. */
+final class DemoVendndodhje {
+    private DemoVendndodhje() { }
+    public static void main(String[] args) throws Exception {
+        Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
+        var graf = LexuesIDhenave.lexo(dosja);
+        var anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+        var kontrollues = new RiplanifikimSelektiv(graf, anijet, 7, 2);
+        var menaxhues = new MenaxhimVendndodhjesh(kontrollues);
+        long vjeter = kontrollues.gjendjaGrafit().gjejPlanet(1).popullsia();
+        menaxhues.ndryshoPopullsi(1, Math.addExact(vjeter, 100));
+        menaxhues.shtoVendndodhje(new Planet(1001, 100, 100, 200, 2, 2, 4),
+                MenaxhimVendndodhjesh.Lloji.KOLONI,
+                List.of(new ResursPlanet(1001, "USHQIM", 2, 1, 40, 200)), List.of());
+        menaxhues.shtoVendndodhje(new Planet(1002, 101, 101, 0, 2, 2, 3),
+                MenaxhimVendndodhjesh.Lloji.STACION, List.of(), List.of());
+        System.out.println("Popullsia e planetit 1: " + kontrollues.gjendjaGrafit().gjejPlanet(1).popullsia());
+        System.out.println("Nyje gjithsej: " + kontrollues.gjendjaGrafit().numriPlanetave());
+        System.out.println("1001=" + menaxhues.lloji(1001) + " 1002=" + menaxhues.lloji(1002));
+        System.out.println("KUFIZIM: Shembull ne memorie; stacioni nuk ka popullsi dhe nuk ka ngjarje CSV te kesaj faze.");
     }
 }
