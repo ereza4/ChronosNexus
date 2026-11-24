@@ -95,6 +95,47 @@ public class TestEksperimente {
         ok(globale.global() && globale.numri()==3,"Permiresimi i kostos invalidon globalisht");
         njejte(c4.kerko(1,3,profil),Dijkstra.gjejRrugen(meKostoTeUlur,1,3,profil));
         ok(c4.statistika().hyrjeNeCache()==1,"Cache mbushet perseri pas invalidimit global");
+        // Matje shkallezueshmerie ne proces te vecante, me kufij te sakte.
+        Path csvMatje=java.nio.file.Files.createTempFile("chronos-test-shkallezueshmeri-", ".csv");
+        try {
+            Path d=Path.of("data","test5");
+            boolean refuzuar=false;
+            try {new MatjeShkallezueshmerie.Parametra("gabim",d,10,256,24,100,10,2026,csvMatje);}
+            catch(IllegalArgumentException e){refuzuar=true;}
+            ok(refuzuar,"Matja refuzon variant te panjohur");
+            refuzuar=false;
+            try {new MatjeShkallezueshmerie.Parametra("rruge",d,10,64,24,100,10,2026,csvMatje);}
+            catch(IllegalArgumentException e){refuzuar=true;}
+            ok(refuzuar,"Matja refuzon kufi heap-i nen 128 MiB");
+            refuzuar=false;
+            try {new MatjeShkallezueshmerie.Parametra("integruar",d,10,256,Double.NaN,100,10,2026,csvMatje);}
+            catch(IllegalArgumentException e){refuzuar=true;}
+            ok(refuzuar,"Matja refuzon kohe simulimi NaN");
+            var pr=new MatjeShkallezueshmerie.Parametra("rruge",d,15,256,24,100,12,2026,csvMatje);
+            var rruge=MatjeShkallezueshmerie.mat(pr);
+            ok(rruge.status().equals("OK"),"Dijkstra matet ne JVM te izoluar");
+            ok(rruge.dijkstra()==12 && rruge.nyje()>0,
+                    "Kerkesat e Dijkstra dhe nyjet e eksploruara maten");
+            ok(Double.isNaN(rruge.score()) && rruge.heapPik()>0,
+                    "Matja e rrugeve nuk shpik score faktik dhe regjistron heap");
+            var pi=new MatjeShkallezueshmerie.Parametra("integruar",d,15,256,24,100,12,2026,csvMatje);
+            var integruar=MatjeShkallezueshmerie.mat(pi);
+            ok(integruar.status().equals("OK"),"Simulimi kronologjik matet ne JVM te izoluar");
+            ok(integruar.perfunduara()>0 && integruar.score()>=0 && integruar.score()<=100,
+                    "Matja e integruar ruan misionet dhe CivilizationScore faktik");
+            var pg=new MatjeShkallezueshmerie.Parametra("integruar_grupuar",d,15,256,24,100,12,2026,csvMatje);
+            var grupuar=MatjeShkallezueshmerie.mat(pg);
+            ok(grupuar.status().equals("OK") && grupuar.heapPik()>0,
+                    "Matja e grupuar ruan rezultatin dhe heap-in");
+            ok(grupuar.riplanifikime()>0 && grupuar.score()>=0 && grupuar.score()<=100,
+                    "Matja e grupuar ruan score dhe ri-planifikimet");
+            var rreshtat=java.nio.file.Files.readAllLines(csvMatje);
+            ok(rreshtat.size()==4 && rreshtat.get(0).contains("kohaTotaleSekonda")
+                    && rreshtat.get(1).contains("\"rruge\"")
+                    && rreshtat.get(2).contains("\"integruar\"")
+                    && rreshtat.get(3).contains("\"integruar_grupuar\""),
+                    "CSV ruan veçmas matjen e algoritmit dhe simulimin e integruar");
+        } finally {java.nio.file.Files.deleteIfExists(csvMatje);}
         System.out.println("TE GJITHA TESTET E EKSPERIMENTEVE KALUAN: "+n+"/"+n);
     }
 }

@@ -44,6 +44,33 @@ public class TestResurse {
         kontrollo(ruanKufizimet(baze, original, 7, 2)
                 && ruanKufizimet(urgjence, original, 7, 2),
                 "Dataset-i test5: stok dhe kapacitete pa shkelje");
+        kontrollo(baze.planet().stream().map(t -> t.nga() + ">" + t.te()
+                + ":" + t.lloji() + ":" + t.sasia() + ":" + t.idRrugeve()).toList()
+                .equals(List.of("1>2:USHQIM:145:[1]", "2>3:ENERGJI:80:[3]",
+                        "2>4:ENERGJI:220:[3, 5]", "1>4:ENERGJI:5:[2, 5]",
+                        "5>4:ENERGJI:13:[8, 2, 5]", "3>4:USHQIM:112:[5]")),
+                "Rruget dhe sasite baze jane identike me variantin origjinal test5");
+        kontrollo(urgjence.planet().stream().map(t -> t.nga() + ">" + t.te()
+                + ":" + t.lloji() + ":" + t.sasia() + ":" + t.idRrugeve()).toList()
+                .equals(List.of("2>4:ENERGJI:223:[3, 5]", "1>4:ENERGJI:2:[2, 5]",
+                        "5>4:ENERGJI:13:[8, 2, 5]", "3>4:USHQIM:112:[5]",
+                        "1>2:USHQIM:145:[1]", "2>3:ENERGJI:77:[3]",
+                        "1>3:ENERGJI:3:[2]")),
+                "Rruget dhe sasite urgjente jane identike me variantin origjinal test5");
+        kontrollo(baze.kerkimeDijkstra() <= 10 && urgjence.kerkimeDijkstra() <= 10,
+                "Kerkimi ne graf te kthyer ul numrin e ekzekutimeve Dijkstra ne test5");
+
+        Graf meBarazi = planetet(4);
+        res(meBarazi, 1, "USHQIM", 100, 0, 0, 100);
+        res(meBarazi, 4, "USHQIM", 10, 0, 20, 100);
+        rruga(meBarazi, 1, 1, 2, 1, 1, 100, true);
+        rruga(meBarazi, 2, 1, 3, 1, 1, 100, true);
+        rruga(meBarazi, 3, 2, 4, 1, 1, 100, true);
+        rruga(meBarazi, 4, 3, 4, 1, 1, 100, true);
+        kontrollo(ShperndarjeGreedy.baze(meBarazi, 1, 0).planet().get(0)
+                .idRrugeve().equals(List.of(1, 3)),
+                "Barazia e kostove ruan zgjedhjen e Dijkstra origjinal");
+
         kontrollo(original.gjejResurs(3, "USHQIM").stoku() == 650
                 && original.rrugetNga(3).get(0).kapaciteti() == 350,
                 "Grafi dhe stoku real nuk modifikohen nga planifikimi");

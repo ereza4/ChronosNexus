@@ -247,6 +247,50 @@ public final class TestSimulimEkzekutimi {
                 "Dataset real: humbjet dhe mungesat raportohen");
     }
 
+    /** Regresion: grupimi eshte opsional dhe ruan gjendjen fizike. */
+    private static void testoRiplanifikiminEGrupuar() {
+        Graf g = transport();
+        List<Anije> flota = List.of(anije());
+        var sakte = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 2, 0);
+        var dyOre = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 2, 4);
+        ok(sakte.ekzekutimi().statuset().equals(integruar(g, flota,
+                paInvestime(), List.of(), 2).ekzekutimi().statuset()),
+                "Intervali zero ruan statuset e variantit ekzistues");
+        ok(sakte.ekzekutimi().stokuFinal().equals(integruar(g, flota,
+                paInvestime(), List.of(), 2).ekzekutimi().stokuFinal()),
+                "Intervali zero ruan stokun e variantit ekzistues");
+        ok(dyOre.ekzekutimi().njesiDorezuara() == 35
+                && dyOre.ekzekutimi().numero("PERFUNDUAR") == 1,
+                "Grupimi regjistron mberritjen pa vonuar dorezimin fizik");
+        ok(dyOre.riplanifikime() == 1,
+                "Mberritja midis intervaleve nuk nxit riplanifikim te plote");
+        var katerOre = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 4, 4);
+        ok(katerOre.riplanifikime() == 2,
+                "Mberritja e grumbulluar riplanifikohet ne kufirin e intervalit");
+        ok(katerOre.ekzekutimi().njesiDorezuara() == 35
+                && katerOre.ekzekutimi().njesiHumbura() == 0,
+                "Grupimi nuk dyfishon ngarkesat");
+        var bllokim = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(),
+                List.of(new NgjarjeKohore(1, NgjarjeGalaktike.blloko(1), null)),
+                2, 4);
+        ok(bllokim.ngjarjeTePerpunuara() == 1 && bllokim.riplanifikime() >= 2,
+                "Ngjarjet kritike riplanifikohen menjehere edhe me grupim");
+        ok(bllokim.ekzekutimi().njesiDorezuara() == 35,
+                "Bllokimi nuk anulon dergesen qe eshte ne udhetim");
+        ok(g.gjejResurs(1, "USHQIM").stoku() == 100,
+                "Varianti i grupuar nuk muton hyrjen");
+        gabim(() -> SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 3, -1));
+        gabim(() -> SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 3, Double.NaN));
+        gabim(() -> SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2,
+                paInvestime(), List.of(), List.of(), 3, Double.POSITIVE_INFINITY));
+    }
+
     public static void main(String[] args) throws Exception {
         var g = graf(20, 2, 30);
         var a = List.of(anije());
@@ -299,6 +343,7 @@ public final class TestSimulimEkzekutimi {
                 <= misionet.sasiaCaktuar(), "Pa sasira te shpikura");
         ok(misionet.sasiaCaktuar() == 560, "Regresion i Fazes 5");
         testoKronologjine();
+        testoRiplanifikiminEGrupuar();
         System.out.println("TE GJITHA TESTET E SIMULIMIT KALUAN: " + teste + "/" + teste);
     }
 }

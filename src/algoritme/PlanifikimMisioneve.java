@@ -49,23 +49,32 @@ public final class PlanifikimMisioneve {
 
     public static RezultatMisioneve sipasRadhes(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, false, List.of());
+        return planifiko(graf, plani, anijet, horizontDite, false, List.of(), null);
     }
 
     public static RezultatMisioneve mePrioritet(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, true, List.of());
+        return planifiko(graf, plani, anijet, horizontDite, true, List.of(), null);
     }
 
     /** Bashkon kerkesat nga CSV me transferimet ekzistuese pa dyfishuar rezervimet. */
     public static RezultatMisioneve mePrioritet(Graf graf, RezultatShperndarjeje plani,
             List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat) {
-        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat);
+        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat, null);
+    }
+
+    /** Cache i menaxhuar nga kontrolluesi: validohet sa here ndryshojne skajet. */
+    static RezultatMisioneve mePrioritet(Graf graf, RezultatShperndarjeje plani,
+            List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat,
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
+        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat,
+                Objects.requireNonNull(cacheKerkesash));
     }
 
     private static RezultatMisioneve planifiko(Graf graf, RezultatShperndarjeje plani,
             List<Anije> anijet, int horizontDite, boolean mePrioritet,
-            List<KerkeseMisioni> kerkesat) {
+            List<KerkeseMisioni> kerkesat,
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(plani, "Plani i Fazes 4 nuk mund te jete null");
         Objects.requireNonNull(anijet, "Anijet nuk mund te jene null");
@@ -74,7 +83,7 @@ public final class PlanifikimMisioneve {
         Objects.requireNonNull(kerkesat, "Kerkesat nuk mund te jene null");
         List<Mision> misionet = new ArrayList<>(krijoMisionet(graf, plani, horizontDite));
         Map<Integer, String> refuzime = new LinkedHashMap<>();
-        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime);
+        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime, cacheKerkesash);
         Map<Integer, GjendjeAnije> gjendjet = new LinkedHashMap<>();
         for (Anije a : anijet) {
             if (a == null || graf.gjejPlanet(a.planetiAktual()) == null
@@ -152,7 +161,8 @@ public final class PlanifikimMisioneve {
     /** ID-te e jashtme marrin hapesire te vecante, per te mos ndryshuar ID-te e Fazes 4. */
     private static void shtoMisionetJashtme(Graf graf, RezultatShperndarjeje plani,
             List<KerkeseMisioni> kerkesat, List<Mision> misionet,
-            Map<Integer, String> shtyra) {
+            Map<Integer, String> shtyra,
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
         Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
         Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
         Map<Integer, Rruge> sipasId = new HashMap<>();
@@ -169,8 +179,12 @@ public final class PlanifikimMisioneve {
             catch (ArithmeticException e) { throw new IllegalArgumentException("ID jashte intervalit", e); }
             if (id <= misionet.size() || id <= 0)
                 throw new IllegalArgumentException("Perplasje ID-je");
-            RezultatRruge gjetur = Dijkstra.gjejRrugen(graf, k.nga(), k.te(),
+            CacheRrugesh.Celes celesRruge = new CacheRrugesh.Celes(k.nga(), k.te(),
                     KostoRruges.Profili.FURNIZIM);
+            RezultatRruge gjetur = cacheKerkesash == null
+                    ? Dijkstra.gjejRrugen(graf, k.nga(), k.te(), KostoRruges.Profili.FURNIZIM)
+                    : cacheKerkesash.computeIfAbsent(celesRruge, c ->
+                        Dijkstra.gjejRrugen(graf, c.nga(), c.te(), c.profili()));
             // Nje mision i parealizueshem ruhet si i shtyre, jo zhduket.
             if (!gjetur.uGjet()) {
                 // Plan sintetik vetem per raportim: pa skaje, por me dy nyje.

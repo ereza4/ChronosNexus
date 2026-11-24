@@ -6,7 +6,7 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (24 nëntor 2026):** pas eksperimenteve të kontributit algoritmik, `testo_gjithcka.bat` kaloi **559/559 teste në Windows (552 Java, 7 Python)**. Skenarët shtesë për ri-planifikimin selektiv matën si përfitimin e cache-it ashtu edhe rastin e invalidimit global, ku varianti selektiv ishte më i ngadalshëm. Demonstrimi kronologjik 336-orësh në `data/test5` dha `CivilizationScoreFaktik=55.47/100`; ky është vlerësim i rezultateve të simuluara, **jo normë reale mbijetese dhe jo i krahasueshëm drejtpërdrejt me score-in e planit**. Në demonstrimin e fundit, të dy variantet Dijkstra gjetën të njëjtin rezultat `6.61` në 6 kërkesa; kohët `0.228 ms` dhe `0.382 ms` janë nga një ekzekutim i vetëm, jo benchmark përfundimtar. Eksperimentet Large mbulojnë rrugëtimin, cache-in dhe Java heap; planifikimi i plotë Large dhe dataset-i Extreme nuk janë vlerësuar ende.
+**Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **586/586 teste në Windows (579 Java, 7 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **16.388 s**, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar.
 
 ## Përmbajtja
 
@@ -54,6 +54,7 @@ Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionaliteti
 | Simulimi kronologjik i integruar | `java -cp out DemoKronologji data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
 | Krahasimi i algoritmeve | `java -cp out DemoEksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
 | Kontributi algoritmik — 3 skenarë të cache-it | `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026` | `src/DemonstrimeEksperimentesh.java` |
+| Shkallëzueshmëria me buxhet kohor/memorie | `java -cp out MatjeShkallezueshmerie integruar_grupuar data\medium 30 2048 24 100 40 2026 rezultate\shkallezueshmeri.csv` | `src/MatjeShkallezueshmerie.java` |
 
 Për eksperimentet e përsëritura:
 
@@ -467,7 +468,7 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 | Ri-planifikimi | Kopjimi `O(V+E+P)`, invalidimi dhe kostoja e plotë e algoritmeve të resurseve/misioneve kur thirren | Kopja `O(V+E+P)` + strukturat e algoritmeve të thirrura | Implementuar |
 | Leximi i `K` kërkesave të jashtme nga CSV | `O(K)` me kërkime mesatare në harta hash | `O(K)` për kërkesat dhe ID-të | Implementuar |
 | Rezervimi i misioneve të jashtme | Deri `O(K(V+E)log(V+E) + K(E+P))` si kufi konservativ për Dijkstra dhe kontrollin e rezervimeve; plus planifikimi Greedy i misioneve | `O(K+V+E+P)` pa numëruar rrugët e ruajtura dhe strukturat e Greedy | Matje Large ende mungojnë |
-| Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Implementuar; matje Medium/Large mungojnë |
+| Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Medium grupuar: OK; Large: TIMEOUT 30 s |
 | `CivilizationScore` i planit (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
 | `CivilizationScore` faktik (mbi rezultatet e gatshme) | `O(P+V+I+M)` mesatarisht, me harta hash | `O(P+V+I)` shtesë për agregimet/indekset | Implementuar; matje të veçanta Large mungojnë |
 
@@ -548,7 +549,7 @@ Për `MISION_URGJENT`, parametrat janë `id:nga:te:lloji:sasia:afatiOre:rendesia
 | Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur për Dijkstra, cache dhe Java heap**; jo integrim i plotë |
 | Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | I parashikuar; **nuk është ekzekutuar në këtë seri** |
 
-Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesKerkesashMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi i algoritmeve të resurseve dhe misioneve matet në `data/test5` dhe `data/small`, jo në `data/medium` (integrimi përmban kufi prej 200 planetësh).
+Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesKerkesashMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium` dhe `data/large`, me kufizimet e shënuara në seksionin 7.
 
 Komandat për gjenerimin opsional të dataset-eve të tjera:
 
@@ -726,6 +727,18 @@ Piku është marrë nga **kampionimi i heap-it afërsisht çdo 5 ms**, në një 
 
 **Kufizime:** Në Large janë matur Dijkstra, cache-i dhe Java heap, **jo** planifikimi i plotë i resurseve, misioneve dhe infrastrukturës. Dataset-i Extreme nuk është testuar. Rezultatet varen nga grafi dhe grupi i kërkesave të gjeneruara; pesë përsëritje nuk justifikojnë një garanci universale performance.
 
+### Shkallëzueshmëria e simulimit të integruar (24.11.2026)
+
+Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi 30 s për proces dhe `-Xmx2048m`, dallojnë 40 kërkime Dijkstra nga simulimi kronologjik 24-orësh. Koha totale përfshin nisjen e JVM-së dhe leximin e CSV-ve; `heapPik` është maksimum i kampionuar i Java heap, jo RAM-i total.
+
+| Dataset | Dijkstra: 40 kërkesa | Heap Dijkstra | Simulimi i zakonshëm, 24 h | Simulimi i grupuar (1 h), 24 h | Heap i grupuar |
+|---|---:|---:|---|---|---:|
+| Small | — | — | OK, pa matje të re në këtë seri | 0.527 s | 45.15 MiB |
+| Medium | 0.342 s | 40.15 MiB | TIMEOUT, 30 s | **16.388 s** | 218.90 MiB |
+| Large | 1.253 s | 101.53 MiB | TIMEOUT, 30 s | **TIMEOUT, 30 s** | N/A |
+
+Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar; për Large nuk është vërtetuar përfundimi i sistemit të integruar brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/shkallezueshmeri.csv`.
+
 ### `CivilizationScore` para dhe pas bllokimit (21.11.2026)
 
 Në Windows me **Java 25**, skripti `testo_gjithcka.bat` kaloi **310/310 teste** (41 teste të reja për komponentin e pikëzimit). Në `data/test5` u krahasua plani fillestar me planin pas ngjarjes demonstrative `BLLOKO_RRUGE`.
@@ -839,29 +852,29 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti i vetëm `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar nga terminali në Windows pas eksperimenteve të ri-planifikimit selektiv: **559/559 teste** (552 Java, 7 Python).
+Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar në Windows pas optimizimeve të shkallëzueshmërisë: **586/586 teste** (579 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
 | Grafi dhe leximi | `TestGraf` | 9 |
 | Rrugët | `TestRruge` | 14 |
 | Infrastruktura | `TestInfrastrukture` | 48 |
-| Resurset | `TestResurse` | 34 |
+| Resurset | `TestResurse` | 38 |
 | Misionet | `TestMisione` | 58 |
 | Ri-planifikimi | `TestRiplanifikim` | 73 |
-| Eksperimentet | `TestEksperimente` | 23 |
+| Eksperimentet | `TestEksperimente` | 34 |
 | Integrimi i `Main` | `TestIntegrimFinal` | 36 |
 | `CivilizationScore` — plani dhe rezultatet faktike | `TestCivilizationScore` | 86 |
 | Misionet e jashtme | `TestMisioneJashtme` | 14 |
 | Ngjarjet kohore | `TestNgjarjeKohore` | 19 |
-| Simulimi statik dhe kronologjik | `TestSimulimEkzekutimi` | 78 |
+| Simulimi statik dhe kronologjik | `TestSimulimEkzekutimi` | 90 |
 | Pasiguria | `TestPasiguriMisioneve` | 34 |
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **559** |
+| **Gjithsej** | | **586** |
 
-Testet përfshijnë raste kufitare, validime CSV, ruajtjen e sasive, afate strikte, skenarë me të njëjtin `seed`, krahasimin e Knapsack DP me brute force, verifikimin e cache-it ndaj Dijkstra nga zero, **45 teste të shtuara më herët** për score-in faktik dhe **7 teste të reja** për skenarët e invalidimit të cache-it. Testet verifikojnë **sjelljen e implementuar**; nuk provojnë vetvetiu shkallëzueshmëri ose përmbushjen e të gjitha kërkesave të profesorit.
+Testet mbulojnë validimin e hyrjeve, ruajtjen e resurseve, kufizimet fizike të misioneve, korrektësinë e ri-planifikimit, `CivilizationScoreFaktik` dhe variantin heuristik të grupimit. Kalimi i tyre vërteton skenarët e testuar, **jo** përfundimin e simulimit Large/Extreme brenda një buxheti të caktuar.
 
 ## 9. Struktura e projektit
 
@@ -881,6 +894,7 @@ ChronosNexus/
 │   ├── DemonstrimeEksperimentesh.java    # DemoEksperimente
 │   ├── PergatitjeDemonstrimi.java
 │   ├── MatjeMemorieLarge.java
+│   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV
 │   ├── model/                             # entitete dhe record të të dhënave
 │   ├── graf/                              # Graf, Dijkstra, LexuesIDhenave, RezultatRruge
 │   └── algoritme/                         # planifikim, ndertime, optimizim, simulim, vlerësim
@@ -924,9 +938,9 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 - **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; mbeten efektet e justifikuara për llojet e tjera të ndikimit (popullsi, teknologji, mbrojtje).
 - **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Nuk ka ende pasiguri probabilistike të integruar në këtë mënyrë.
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
-- **Shkallëzueshmëria:** duhet testim i planifikimit të plotë në Medium/Large dhe vendim i dokumentuar për Extreme, brenda buxhetit të kohës/memories.
+- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (16.388 s), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kontributi algoritmik personal tani dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Mbeten eksperimente më të gjera në Medium/Large, matja e kostos së sistemit të plotë dhe analiza e mëtejshme statistikore; pranimi i kontributit si modifikim i rëndësishëm është në gjykimin e profesorit.
+- **Raporti akademik:** kontributi algoritmik personal dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Matjet Medium/Large të simulimit dhe kufizimet e tyre janë raportuar; mbeten përsëritjet statistikore, analizat e rasteve të vështira dhe vlerësimi final.
 
 ## 11. Përfundimet
 

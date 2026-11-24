@@ -219,8 +219,26 @@ public final class SimulimEkzekutimi {
             int horizontDite, int diteRezerve, RezultatKnapsack investimet,
             List<KerkeseMisioni> kerkesatFillestare,
             List<NgjarjeKohore> ngjarjet, double deriNeOre) {
+        return ekzekutoIntegruar(graf, anijet, horizontDite, diteRezerve,
+                investimet, kerkesatFillestare, ngjarjet, deriNeOre, 0.0);
+    }
+
+    /**
+     * Variant heuristik: grupon vetem ri-planifikimet e shkaktuara nga
+     * mberritjet, me vonese maksimale {@code intervalRiplanifikimiOre}.
+     * Ndryshimet e dites, ndertimet dhe ngjarjet e jashtme procesohen menjehere.
+     * Vlera zero ruan sjelljen e sakte te implementimit origjinal.
+     */
+    public static RezultatIntegruar ekzekutoIntegruar(Graf graf, List<Anije> anijet,
+            int horizontDite, int diteRezerve, RezultatKnapsack investimet,
+            List<KerkeseMisioni> kerkesatFillestare,
+            List<NgjarjeKohore> ngjarjet, double deriNeOre,
+            double intervalRiplanifikimiOre) {
+        if (!Double.isFinite(intervalRiplanifikimiOre) || intervalRiplanifikimiOre < 0)
+            throw new IllegalArgumentException("Interval i pavlefshem i riplanifikimit");
         return new Kronologji(graf, anijet, horizontDite, diteRezerve,
-                investimet, kerkesatFillestare, ngjarjet, deriNeOre).ekzekuto();
+                investimet, kerkesatFillestare, ngjarjet, deriNeOre,
+                intervalRiplanifikimiOre).ekzekuto();
     }
 
     /** Motori kronologjik eshte pjese e te njejtit simulator, jo simulator i dyte. */
@@ -229,6 +247,9 @@ public final class SimulimEkzekutimi {
         private final MenaxhimInfrastrukture ndertimet;
         private final List<NgjarjeKohore> ngjarjet;
         private final double deri;
+        private final double intervalRiplanifikimi;
+        private double riplanifikimiArdhshem;
+        private boolean mberritjePaRiplanifikim;
         private final Map<String, Long> stok = new LinkedHashMap<>();
         private final Map<String, Double> netoDitor = new HashMap<>();
         private final Map<String, Double> mbetjeFraksionale = new HashMap<>();
@@ -253,7 +274,8 @@ public final class SimulimEkzekutimi {
         Kronologji(Graf graf, List<Anije> anijetFillestare,
                 int horizontDite, int diteRezerve, RezultatKnapsack investimet,
                 List<KerkeseMisioni> kerkesatFillestare,
-                List<NgjarjeKohore> ngjarjet, double deri) {
+                List<NgjarjeKohore> ngjarjet, double deri,
+                double intervalRiplanifikimi) {
             Objects.requireNonNull(graf, "Grafi mungon");
             Objects.requireNonNull(anijetFillestare, "Flota mungon");
             Objects.requireNonNull(investimet, "Investimet mungojne");
@@ -261,6 +283,7 @@ public final class SimulimEkzekutimi {
             if (!Double.isFinite(deri) || deri < 0)
                 throw new IllegalArgumentException("Ora perfundimtare e pavlefshme");
             this.deri = deri;
+            this.intervalRiplanifikimi = intervalRiplanifikimi;
             for (KerkeseMisioni k : List.copyOf(Objects.requireNonNull(
                     kerkesatFillestare, "Kerkesat fillestare mungojne"))) {
                 if (!idKerkesash.add(k.id()))
@@ -295,7 +318,9 @@ public final class SimulimEkzekutimi {
                 boolean ndryshoi = fillimi;
                 fillimi = false;
                 // Mberritjet ne nje ore trajtohen para bllokimeve dhe nisjeve.
-                ndryshoi |= mberritjet();
+                boolean kishteMberritje = mberritjet();
+                if (intervalRiplanifikimi == 0) ndryshoi |= kishteMberritje;
+                else mberritjePaRiplanifikim |= kishteMberritje;
                 // Per nje dite te plote perdoren normat e periudhes paraprake.
                 if (ditaTjeter * 24.0 <= ora + EPS) {
                     prodhoDheKonsumo();
@@ -327,13 +352,21 @@ public final class SimulimEkzekutimi {
                     ngjarjeKryera++;
                     ndryshoi = true;
                 }
-                if (ndryshoi) riplanifiko();
+                if (mberritjePaRiplanifikim && ora + EPS >= riplanifikimiArdhshem)
+                    ndryshoi = true;
+                if (ndryshoi) {
+                    riplanifiko();
+                    mberritjePaRiplanifikim = false;
+                    riplanifikimiArdhshem = ora + intervalRiplanifikimi;
+                }
                 nisjet();
                 if (ora >= deri - EPS) break;
                 double tjeter = deri;
                 if (indexNgjarjes < ngjarjet.size())
                     tjeter = Math.min(tjeter, ngjarjet.get(indexNgjarjes).ora());
                 tjeter = Math.min(tjeter, ditaTjeter * 24.0);
+                if (mberritjePaRiplanifikim)
+                    tjeter = Math.min(tjeter, riplanifikimiArdhshem);
                 for (var n : ndertimet.ndertimet())
                     if (!n.perfunduar()) tjeter = Math.min(tjeter, n.perfundimOre());
                 for (CaktimMisioni c : tePlanifikuara)

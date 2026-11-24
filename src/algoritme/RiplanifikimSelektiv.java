@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Collections;
 import java.util.TreeSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
@@ -38,6 +39,14 @@ public final class RiplanifikimSelektiv {
     private final int horizontDite;
     private final int diteRezerve;
     private final CacheRrugesh cache;
+    // Rruget e misioneve te jashtme nuk varen nga stoku dhe flota.
+    private final Map<CacheRrugesh.Celes, RezultatRruge> cacheMisioneJashtme =
+            new LinkedHashMap<>(256, .75f, true) {
+                @Override protected boolean removeEldestEntry(
+                        Map.Entry<CacheRrugesh.Celes, RezultatRruge> hyrje) {
+                    return size() > 8192;
+                }
+            };
     private RezultatShperndarjeje shperndarja;
     private RezultatMisioneve misionet;
     private List<KerkeseMisioni> kerkesatJashtme;
@@ -72,7 +81,7 @@ public final class RiplanifikimSelektiv {
         List<KerkeseMisioni> teReja = new ArrayList<>(kerkesatJashtme);
         teReja.add(kerkesa);
         RezultatMisioneve rezultat = PlanifikimMisioneve.mePrioritet(
-                graf, shperndarja, anijet, horizontDite, teReja);
+                graf, shperndarja, anijet, horizontDite, teReja, cacheMisioneJashtme);
         kerkesatJashtme = List.copyOf(teReja);
         misionet = rezultat;
         return rezultat;
@@ -167,6 +176,7 @@ public final class RiplanifikimSelektiv {
         CacheRrugesh.Invalidim invalidim = rrugaNdryshoi
                 ? cache.perditesoGraf(grafIRi, idSkaji, globale)
                 : new CacheRrugesh.Invalidim(0, false);
+        if (rrugaNdryshoi) cacheMisioneJashtme.clear();
         graf = grafIRi;
         anijet = flotaRe;
         shperndarja = shperndarjaRe;
@@ -194,6 +204,8 @@ public final class RiplanifikimSelektiv {
                 ? PlanifikimMisioneve.mePrioritet(iRi, shperndarjaRe, anijet,
                         horizontDite, kerkesatJashtme) : misionet;
         cache.perditesoGraf(iRi, 0, rrugeAktiveTeReja);
+        // Mund te kete edhe ndryshime te planeteve/skajeve nga API-ja.
+        cacheMisioneJashtme.clear();
         graf = iRi;
         shperndarja = shperndarjaRe;
         misionet = misioneRe;
@@ -233,7 +245,7 @@ public final class RiplanifikimSelektiv {
         RezultatShperndarjeje shperndarjaRe = ShperndarjeGreedy.meUrgjence(
                 iRi, horizontDite, diteRezerve);
         RezultatMisioneve misioneRe = PlanifikimMisioneve.mePrioritet(
-                iRi, shperndarjaRe, flotaRe, horizontDite, kerkesatRe);
+                iRi, shperndarjaRe, flotaRe, horizontDite, kerkesatRe, cacheMisioneJashtme);
         // Ky operacion nuk eshte per ndryshimin e rrugeve: eventet perdorin perpuno().
         cache.perditesoGraf(iRi, 0, false);
         graf = iRi;
