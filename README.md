@@ -6,7 +6,7 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **586/586 teste në Windows (579 Java, 7 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **16.388 s**, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar.
+**Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **621/621 teste në Windows (614 Java, 7 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **16.388 s**, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar. Analiza Monte Carlo e planit statik të misioneve u verifikua në `test5` dhe `small` me 100–200 përsëritje për skenar.
 
 ## Përmbajtja
 
@@ -51,6 +51,7 @@ Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionaliteti
 | Kolonitë dhe stacionet | `java -cp out DemoVendndodhje data\test5` | `src/DemonstrimeNgjarjesh.java` |
 | Simulimi determinist | `java -cp out DemoEkzekutim data\test5 168` | `src/DemonstrimeSimulimi.java` |
 | Simulimi me pasiguri | `java -cp out DemoPasiguri data\test5 168 2026 4` | `src/DemonstrimeSimulimi.java` |
+| Eksperimenti Monte Carlo mbi plan statik | `java -cp out MatjePasigurie data\test5 6 200 2026 0,4,8 rezultate\pasiguri_prova.csv rezultate\pasiguri_permbledhje.csv` | `src/MatjePasigurie.java` |
 | Simulimi kronologjik i integruar | `java -cp out DemoKronologji data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
 | Krahasimi i algoritmeve | `java -cp out DemoEksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
 | Kontributi algoritmik — 3 skenarë të cache-it | `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026` | `src/DemonstrimeEksperimentesh.java` |
@@ -789,9 +790,26 @@ Simulimi determinist mbi `test5` dallon planin e caktuar nga rezultatet faktike 
 
 Humbja prej 223 njësish vjen nga rregulli determinist i kapacitetit të magazinës në mbërritje. Karburanti/kostoja për regjistrimin në orën 1 janë të njëjta sepse të pesë misionet kanë nisur deri atëherë. Prodhimi dhe konsumi nuk evoluojnë gjatë udhëtimit.
 
-Në dy demonstrime të pasigurisë, `seed=2026` me vonesë maksimale 4 orë dhe `seed=2027` me vonesë maksimale 8 orë, të dy skenarët dhanë 4 misione të përfunduara, 1 të dështuar, 337 njësi të dorëzuara dhe 223 të humbura. **Dy skenarë nuk mjaftojnë për të vlerësuar statistikisht ndikimin e pasigurisë**; kërkohen shumë përsëritje dhe raporte të vonesës.
+Dy demonstrimet fillestare me `seed=2026/2027` ishin prova individuale dhe nuk përbëjnë vlerësim statistikor. Eksperimenti i përsëritur paraqitet më poshtë.
 
 Demonstrimi i menaxhimit të vendndodhjeve krijoi 7 nyje gjithsej: `1001=KOLONI`, `1002=STACION`; popullsia e nyjës 1 u bë 1300. Këto ndryshime menaxhohen në memorie, jo nga një CSV e përgjithshme e ngjarjeve.
+
+### Analiza statistikore e pasigurisë së misioneve (24.11.2026)
+
+`MatjePasigurie` kryen prova Monte Carlo mbi **të njëjtin plan statik** me `seed`-e të njëjta për vonesa maksimale 0, 4 dhe 8 orë. Modeli përdor dështime Bernoulli sipas besueshmërisë së misionit dhe vonesa të kampionuara uniformisht. Raportohen mesatarja, devijimi standard, percentilat P05/P50/P95 dhe intervali i besimit 95% për mesataren (`mes ± 1.96·s/√n`); diferencat kundrejt vonesës zero llogariten në çifte sipas `seed`-it.
+
+| Dataset / horizonti | Përsëritje | Vonesa maks. | Dorëzuara, mes. | IC 95% | Diferenca mes. kundrejt 0 h |
+|---|---:|---:|---:|---|---:|
+| `test5` / 6 h | 200 | 0 h | 316.11 | [310.09, 322.13] | 0.00 |
+| `test5` / 6 h | 200 | 4 h | 157.38 | [143.84, 170.91] | −158.74 |
+| `test5` / 6 h | 200 | 8 h | 85.24 | [73.57, 96.90] | −230.88 |
+| `small` / 24 h | 100 | 0 h | 1270.92 | [1236.28, 1305.56] | 0.00 |
+| `small` / 24 h | 100 | 4 h | 1047.28 | [1020.35, 1074.21] | −223.64 |
+| `small` / 24 h | 100 | 8 h | 1020.04 | [992.59, 1047.49] | −250.88 |
+
+Në `test5` me horizont **168 h** dhe 200 përsëritje, të tre skenarët dhanë mesataren **316.11** njësi të dorëzuara (IC 95%: [310.09, 322.13]), me diferencë të çiftuar zero. Kjo tregon ndikim të vonesave në dorëzimet brenda horizontit, jo domosdoshmërisht në totalin përfundimtar. `HumburaMes` në horizonte të shkurtra nuk përfshin ngarkesat ende në udhëtim; nuk duhet interpretuar si ulje e riskut prej vonesës.
+
+**Kufizimet:** intervalet e besimit janë përafrime normale, jo garanci; probabilitetet nuk janë kalibruar me të dhëna empirike. Provat nuk përfshijnë ri-planifikim kronologjik, ndryshimin e burimeve ose `CivilizationScoreFaktik`. Rezultatet e verifikuara në Windows ruhen te `rezultate/pasiguri_prova.csv` dhe `rezultate/pasiguri_permbledhje.csv`; ekzekutimet e përsëritura u shtojnë rreshta CSV-ve.
 
 ### Simulimi kronologjik i integruar në `test5`
 
@@ -852,7 +870,7 @@ Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.cs
 
 ## 8. Testet automatike
 
-Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar në Windows pas optimizimeve të shkallëzueshmërisë: **586/586 teste** (579 Java, 7 Python).
+Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar në Windows pas eksperimenteve të pasigurisë: **621/621 teste** (614 Java, 7 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
@@ -868,13 +886,13 @@ Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Jav
 | Misionet e jashtme | `TestMisioneJashtme` | 14 |
 | Ngjarjet kohore | `TestNgjarjeKohore` | 19 |
 | Simulimi statik dhe kronologjik | `TestSimulimEkzekutimi` | 90 |
-| Pasiguria | `TestPasiguriMisioneve` | 34 |
+| Pasiguria dhe analiza statistikore | `TestPasiguriMisioneve` | 69 |
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **586** |
+| **Gjithsej** | | **621** |
 
-Testet mbulojnë validimin e hyrjeve, ruajtjen e resurseve, kufizimet fizike të misioneve, korrektësinë e ri-planifikimit, `CivilizationScoreFaktik` dhe variantin heuristik të grupimit. Kalimi i tyre vërteton skenarët e testuar, **jo** përfundimin e simulimit Large/Extreme brenda një buxheti të caktuar.
+Testet mbulojnë validimin e hyrjeve, ruajtjen e resurseve, kufizimet fizike të misioneve, korrektësinë e ri-planifikimit, `CivilizationScoreFaktik`, grupimin heuristik dhe statistikat e provave Monte Carlo. Kalimi i tyre vërteton skenarët e testuar, **jo** përfundimin e simulimit Large/Extreme brenda një buxheti të caktuar.
 
 ## 9. Struktura e projektit
 
@@ -895,6 +913,7 @@ ChronosNexus/
 │   ├── PergatitjeDemonstrimi.java
 │   ├── MatjeMemorieLarge.java
 │   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV
+│   ├── MatjePasigurie.java           # Monte Carlo i planit statik dhe dy CSV
 │   ├── model/                             # entitete dhe record të të dhënave
 │   ├── graf/                              # Graf, Dijkstra, LexuesIDhenave, RezultatRruge
 │   └── algoritme/                         # planifikim, ndertime, optimizim, simulim, vlerësim
@@ -940,10 +959,10 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
 - **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (16.388 s), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kontributi algoritmik personal dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Matjet Medium/Large të simulimit dhe kufizimet e tyre janë raportuar; mbeten përsëritjet statistikore, analizat e rasteve të vështira dhe vlerësimi final.
+- **Raporti akademik:** kontributi algoritmik personal dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Matjet Medium/Large dhe eksperimentet shumë-`seed` të pasigurisë së planit statik janë raportuar; mbeten testet e rasteve të vështira, pasiguria e integruar kronologjike dhe auditimi final.
 
 ## 11. Përfundimet
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te pasiguria statistikore, shkallëzueshmëria, analiza teorike përfundimtare dhe auditimi kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te pasiguria e integruar kronologjike, shkallëzueshmëria Large/Extreme, analiza teorike përfundimtare dhe auditimi kundrejt specifikimit të profesorit.

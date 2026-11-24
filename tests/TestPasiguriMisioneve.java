@@ -115,6 +115,98 @@ public final class TestPasiguriMisioneve {
                 "Dataset real: sasia nuk krijohet");
         ok(rezultat.statuset().size() == plani.misionet().size(),
                 "Dataset real: status per te gjithe");
+        // Monte Carlo: statistika, skenare te ciftuara dhe ruajtja ne CSV.
+        var st = MatjePasigurie.statistika(new double[] {0, 10});
+        ok(Math.abs(st.mesatare() - 5) < 1e-12, "Mesatarja e kampionit");
+        ok(Math.abs(st.devijimiStandard() - Math.sqrt(50)) < 1e-12,
+                "Devijimi standard kampionor (n-1)");
+        ok(st.p05() == 0 && st.p50() == 5 && st.p95() == 10,
+                "Percentilat P05/P50/P95");
+        ok(Double.isNaN(st.ci95Poshte()) && Double.isNaN(st.ci95Siper()),
+                "IC 95% nuk raportohet per n<30");
+        double[] paVariacion = new double[30];
+        Arrays.fill(paVariacion, 8);
+        var stSigurt = MatjePasigurie.statistika(paVariacion);
+        ok(stSigurt.mesatare() == 8 && stSigurt.devijimiStandard() == 0,
+                "Mesatarja dhe SD pa variacion");
+        ok(stSigurt.ci95Poshte() == 8 && stSigurt.ci95Siper() == 8,
+                "IC 95% zero kur te gjitha kampionet jane te njejta");
+        gabim(() -> MatjePasigurie.statistika(new double[]{1}));
+        gabim(() -> MatjePasigurie.statistika(new double[]{1, Double.NaN}));
+        gabim(() -> MatjePasigurie.statistika(new double[]{1, Double.POSITIVE_INFINITY}));
+        var dalje = java.nio.file.Files.createTempDirectory("chronos-pasiguri-");
+        var provatCsv = dalje.resolve("provat.csv");
+        var totalCsv = dalje.resolve("permbledhje.csv");
+        var param = new MatjePasigurie.Parametra(Path.of("data/test5"), 10,
+                40, 2026, List.of(0.0, 4.0), provatCsv, totalCsv);
+        var pasiguriPlani = new PergatitjeDemonstrimi.TeDhena(g, anijet, p);
+        var statistikaPlani = MatjePasigurie.llogarit(pasiguriPlani, param);
+        ok(statistikaPlani.prova().size() == 80 && statistikaPlani.permbledhje().size() == 2,
+                "Dy variante x 40 skenare, ne nje plan te fiksuar");
+        ok(statistikaPlani.bazaDeterministeDorezuara() == 8,
+                "Referenca deterministe nuk ngaterrohet me mesataren probabilistike");
+        ok(statistikaPlani.permbledhje().get(0).dorezuara().mesatare() == 8,
+                "Besueshmeria 1 dhe vonesa zero japin dorezim konstant");
+        ok(statistikaPlani.permbledhje().get(0).diferencaMeZero().mesatare() == 0,
+                "Diferenca me bazen zero duhet te jete zero");
+        boolean teCiftuara = true, dorezimIPandryshuar = true;
+        for (int i = 0; i < 40; i++) {
+            var a = statistikaPlani.prova().get(i);
+            var b = statistikaPlani.prova().get(i + 40);
+            teCiftuara &= a.seed() == b.seed()
+                    && a.deshtimeKampionuara() == b.deshtimeKampionuara();
+            dorezimIPandryshuar &= a.dorezuara() == 8 && b.dorezuara() == 8;
+        }
+        ok(teCiftuara, "40 skenare te ciftuara ruajne seed dhe deshtimet");
+        ok(dorezimIPandryshuar, "40 skenare pa afat strikt ruajne dorezimin");
+        var striktProb = plan(caktim(1, 1, 2, 0, 2, true, 3, 1));
+        var teDhenaStrikt = new PergatitjeDemonstrimi.TeDhena(g, anijet, striktProb);
+        var statistikaStrikt = MatjePasigurie.llogarit(teDhenaStrikt, param);
+        ok(statistikaStrikt.permbledhje().get(0).dorezuara().mesatare() == 8,
+                "Vonesa zero permbush afatin strikt");
+        ok(statistikaStrikt.permbledhje().get(1).dorezuara().mesatare() < 8,
+                "Vonesa 4h ndikon ne afatin strikt");
+        ok(statistikaStrikt.permbledhje().get(1).diferencaMeZero().mesatare() < 0,
+                "Diferenca ciftuar reflekton humbjet nga vonesa");
+        ok(statistikaStrikt.equals(MatjePasigurie.llogarit(teDhenaStrikt, param)),
+                "Te njejtat seed gjenerojne statistika identike");
+        MatjePasigurie.shkruaj(param, statistikaStrikt);
+        ok(java.nio.file.Files.readAllLines(provatCsv).size() == 81,
+                "CSV i skenareve: header + 80 rreshta");
+        ok(java.nio.file.Files.readAllLines(totalCsv).size() == 3,
+                "CSV i statistikave: header + 2 rreshta");
+        MatjePasigurie.shkruaj(param, statistikaStrikt);
+        ok(java.nio.file.Files.readAllLines(provatCsv).size() == 161,
+                "CSV shtohet dhe nuk mbishkruan rezultate ekzistuese");
+        ok(java.nio.file.Files.readAllLines(totalCsv).size() == 5,
+                "CSV permbledhes shtohet me nje header te vetem");
+        java.nio.file.Files.writeString(totalCsv, "kolona_te_gabuara\n");
+        boolean gabimKoke = false;
+        try { MatjePasigurie.shkruaj(param, statistikaStrikt); }
+        catch (java.io.IOException ex) { gabimKoke = true; }
+        ok(gabimKoke, "CSV me header te papajtueshem refuzohet");
+        ok(java.nio.file.Files.readAllLines(provatCsv).size() == 161,
+                "Gabimi i header-it nuk ndryshon CSV-ne tjeter");
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), -1, 40,
+                2026, List.of(0.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), Double.NaN, 40,
+                2026, List.of(0.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 1,
+                2026, List.of(0.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                Long.MAX_VALUE, List.of(0.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                2026, List.of(), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                2026, List.of(0.0, 0.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                2026, List.of(Double.NaN), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                2026, List.of(-1.0), provatCsv, totalCsv));
+        gabim(() -> new MatjePasigurie.Parametra(Path.of("data/test5"), 6, 40,
+                2026, List.of(0.0), provatCsv, provatCsv));
+        ok(g.gjejResurs(1, "USHQIM").stoku() == 30 && anijet.get(0).karburantiAktual() == 12,
+                "Monte Carlo nuk ndryshon gjendjen e hyrjes");
         System.out.println("TE GJITHA TESTET E PASIGURISE KALUAN: " + teste + "/" + teste);
     }
 }
