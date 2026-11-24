@@ -140,7 +140,10 @@ public final class RiplanifikimSelektiv {
                 }
                 grafIRi = kopjo(graf, re, null);
                 rrugaNdryshoi = true;
-                rifreskoMisione = rifreskoResurse;
+                // Edhe misionet e shtyra mund te mbajne nje rruge dhe rezervime
+                // qe ndikojne ne misionet e tjera. Mos rillogarit resurset vetem
+                // sepse nje mision i jashtem perdor skajin.
+                rifreskoMisione = rifreskoResurse || misionPerdorSkajin(idSkaji);
             }
             case PRISH_ANIJE -> {
                 int id = ngjarja.idAnije();
@@ -258,6 +261,13 @@ public final class RiplanifikimSelektiv {
     private boolean planPerdorSkajin(int id) {
         for (PlanTransferimi p : shperndarja.planet()) {
             if (p.idRrugeve().contains(id)) return true;
+        }
+        return false;
+    }
+
+    private boolean misionPerdorSkajin(int id) {
+        for (Mision m : misionet.misionet()) {
+            if (m.transferimi().idRrugeve().contains(id)) return true;
         }
         return false;
     }

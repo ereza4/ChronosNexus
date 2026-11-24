@@ -57,6 +57,41 @@ public class TestMisioneJashtme {
             var kon = new RiplanifikimSelektiv(graf, anije, 7, 2, kerkesat);
             kontrollo(kon.misionet().misionet().size() == orig.misionet().size() + 1, "Inicializimi");
         } finally { Files.deleteIfExists(skedar); }
+        testoRiplanifikiminJashtePlanit();
         System.out.println("OK: " + teste + "/" + teste + " teste per misionet e jashtme");
+    }
+    private static void testoRiplanifikiminJashtePlanit() {
+        Graf g = new Graf();
+        for (int i = 1; i <= 3; i++) {
+            g.shtoPlanet(new Planet(i, i * 10, 0, 100, 5, 5, 5));
+            g.shtoResurs(new ResursPlanet(i, "USHQIM", 0, 0, i == 1 ? 100 : 0, 200));
+        }
+        g.shtoRruge(new Rruge(1, 1, 2, 10, 10, 5, .01, 100, .99, true));
+        g.shtoRruge(new Rruge(2, 1, 3, 10, 10, 5, .01, 100, .99, true));
+        g.shtoRruge(new Rruge(3, 3, 2, 10, 10, 5, .01, 100, .99, true));
+        g.shtoRruge(new Rruge(4, 2, 1, 10, 10, 5, .01, 100, .99, true));
+        Anije a = new Anije(1, 1, 100, 100, 100, 1, 0, 1, 1, Set.of("USHQIM"));
+        var k = new KerkeseMisioni(1, 1, 2, "USHQIM", 5, 100, 5);
+        var p = new RiplanifikimSelektiv(g, List.of(a), 1, 0, List.of(k));
+        var plan = p.shperndarja();
+        kontrollo(plan.planet().isEmpty(), "Pa transferime automatike");
+        kontrollo(p.misionet().caktimet().get(0).mision().transferimi().idRrugeve().equals(List.of(1)), "Rruga fillestare");
+        var paprekur = p.misionet();
+        var raport = p.perpuno(NgjarjeGalaktike.blloko(4));
+        kontrollo(!raport.resurseRillogaritur() && !raport.misioneRillogaritur() && p.misionet() == paprekur, "Skaj i paperdorur");
+        raport = p.perpuno(NgjarjeGalaktike.blloko(1));
+        kontrollo(!raport.resurseRillogaritur() && p.shperndarja() == plan, "Ruaj planin e resurseve");
+        kontrollo(raport.misioneRillogaritur() && raport.misioneNdryshuara().contains(1_000_001), "Invalidim i misionit te jashtem");
+        kontrollo(p.misionet().caktimet().size() == 1 && p.misionet().caktimet().get(0).mision().transferimi().idRrugeve().equals(List.of(2, 3)), "Rruge alternative");
+        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), KnapsackDP.zgjidh(List.of(), 0), p.shperndarja(), p.misionet());
+        raport = p.perpuno(NgjarjeGalaktike.perditeso(new Rruge(2, 1, 3, 10, 10, 5, .01, 4, .99, true)));
+        kontrollo(!raport.resurseRillogaritur() && raport.misioneRillogaritur(), "Ulje kapaciteti");
+        kontrollo(p.misionet().caktimet().isEmpty() && p.misionet().arsyetEShtyrjes().containsKey(1_000_001), "Kapacitet i pamjaftueshem");
+        raport = p.perpuno(NgjarjeGalaktike.blloko(2));
+        kontrollo(raport.misioneRillogaritur() && !raport.resurseRillogaritur(), "Edhe misioni i shtyre rishqyrtohet");
+        kontrollo(p.misionet().arsyetEShtyrjes().get(1_000_001).equals("Nuk ekziston rruge aktive"), "Pa rruge alternative");
+        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), KnapsackDP.zgjidh(List.of(), 0), p.shperndarja(), p.misionet());
+        raport = p.perpuno(NgjarjeGalaktike.hap(1));
+        kontrollo(raport.misioneRillogaritur() && p.misionet().caktimet().size() == 1, "Rihapja rikthen misionin");
     }
 }
