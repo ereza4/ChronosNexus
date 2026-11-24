@@ -1,0 +1,46 @@
+burimi,eksperiment,dataset,varianti,seed,parametrat,perseritje,status,koheMedianMs,kerkimeDijkstraMedian,rezultatMedian,dorezuaraMes,ci95Poshte,ci95Siper,heapPikMiB,shenim
+algoritme,cache,medium,nga_zero,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,42.546500,100,100.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,cache,medium,selektiv,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,3.760100,5,5.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,cache,small,nga_zero,2026,kerkesa=80;planete=100;rruge=500,5,OK,3.701500,80,80.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,cache,small,selektiv,2026,kerkesa=80;planete=100;rruge=500,5,OK,0.859000,11,11.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,knapsack,medium,dp,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,1.859400,0,2689.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,knapsack,medium,greedy,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,0.222000,0,2688.600000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,knapsack,small,dp,2026,kerkesa=30;planete=100;rruge=500,5,OK,0.297500,0,858.500000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,knapsack,small,greedy,2026,kerkesa=30;planete=100;rruge=500,5,OK,0.107600,0,858.500000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,misione,small,prioritet,2026,kerkesa=46;planete=100;rruge=500,5,OK,1.889400,0,886.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,misione,small,radhe,2026,kerkesa=46;planete=100;rruge=500,5,OK,1.200700,0,787.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,misione,test5,prioritet,2026,kerkesa=7;planete=5;rruge=8,5,OK,0.370300,0,560.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,misione,test5,radhe,2026,kerkesa=7;planete=5;rruge=8,5,OK,0.402300,0,560.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,resurse,small,baze,2026,kerkesa=46;planete=100;rruge=500,5,OK,9.291200,32,2998.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,resurse,small,urgjence,2026,kerkesa=46;planete=100;rruge=500,5,OK,9.271100,32,2998.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,resurse,test5,baze,2026,kerkesa=6;planete=5;rruge=8,5,OK,0.765200,5,575.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,resurse,test5,urgjence,2026,kerkesa=7;planete=5;rruge=8,5,OK,0.858500,5,575.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,medium,hershem,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,50.261000,100,358.698700,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,medium,pa_ndalim,2026,kerkesa=100;planete=1000;rruge=10000,5,OK,81.849600,100,358.698700,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,small,hershem,2026,kerkesa=80;planete=100;rruge=500,5,OK,4.438700,80,309.751455,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,small,pa_ndalim,2026,kerkesa=80;planete=100;rruge=500,5,OK,10.258300,80,309.751455,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,cache,large,nga_zero,2026,kerkesa=40;planete=10000;rruge=100000,5,OK,355.274800,40,40.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,cache,large,selektiv,2026,kerkesa=40;planete=10000;rruge=100000,5,OK,28.970000,2,2.000000,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,large,hershem,2026,kerkesa=40;planete=10000;rruge=100000,5,OK,370.666600,40,190.232915,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+algoritme,rruge,large,pa_ndalim,2026,kerkesa=40;planete=10000;rruge=100000,5,OK,745.294200,40,190.232915,,,,,Mediana perseritjesh me te njejtin seed; jo IC statistik
+cache_skenare,cache_skenare_bllokim_paprekur,small,mbushje_filles,2026,kerkesa=80,5,OK,4.332100,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_bllokim_paprekur,small,selektiv,2026,kerkesa=80,5,OK,0.053500,0,0.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_bllokim_paprekur,small,nga_zero,2026,kerkesa=80,5,OK,3.864100,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_bllokim_perdorur,small,mbushje_filles,2026,kerkesa=80,5,OK,3.167500,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_bllokim_perdorur,small,selektiv,2026,kerkesa=80,5,OK,1.045400,11,11.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_bllokim_perdorur,small,nga_zero,2026,kerkesa=80,5,OK,3.339900,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_permiresim_global,small,mbushje_filles,2026,kerkesa=80,5,OK,2.343600,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_permiresim_global,small,selektiv,2026,kerkesa=80,5,OK,2.486700,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+cache_skenare,cache_skenare_permiresim_global,small,nga_zero,2026,kerkesa=80,5,OK,3.308400,80,80.000000,,,,,Mbushja fillestare e cache matet vecmas
+shkallezueshmeri,integruar,large,integruar_grupuar,2026,ore=24.0;buxhet=100;kerkesa=40;timeoutS=30;XmxMiB=2048,1,TIMEOUT,,,,,,,,statuset=TIMEOUT:1;TIMEOUT nuk eshte kohe perfundimi; heap N/A per ekzekutimet e nderprera
+shkallezueshmeri,integruar,medium,integruar,2026,ore=24.0;buxhet=100;kerkesa=40;timeoutS=30;XmxMiB=2048,1,TIMEOUT,,,,,,,,statuset=TIMEOUT:1;TIMEOUT nuk eshte kohe perfundimi; heap N/A per ekzekutimet e nderprera
+shkallezueshmeri,integruar,medium,integruar_grupuar,2026,ore=24.0;buxhet=100;kerkesa=40;timeoutS=30;XmxMiB=2048,1,OK,20059.332000,,,,,,215.562660,statuset=OK:1;TIMEOUT nuk eshte kohe perfundimi; heap N/A per ekzekutimet e nderprera
+pasiguri,monte_carlo_static,small,vonesaMaks=0h,2026,ore=24;seedFillestar=2026,100,OK,,,,1270.920000,1236.278335,1305.561665,,"deltaVsZero=0.000000;IC95delta=[0.000000,0.000000];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,small,vonesaMaks=4h,2026,ore=24;seedFillestar=2026,100,OK,,,,1047.280000,1020.346798,1074.213202,,"deltaVsZero=-223.640000;IC95delta=[-240.901910,-206.378090];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,small,vonesaMaks=8h,2026,ore=24;seedFillestar=2026,100,OK,,,,1020.040000,992.589425,1047.490575,,"deltaVsZero=-250.880000;IC95delta=[-268.320013,-233.439987];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=0h,2026,ore=6;seedFillestar=2026,200,OK,,,,316.110000,310.086927,322.133073,,"deltaVsZero=0.000000;IC95delta=[0.000000,0.000000];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=4h,2026,ore=6;seedFillestar=2026,200,OK,,,,157.375000,143.842100,170.907900,,"deltaVsZero=-158.735000;IC95delta=[-172.261501,-145.208499];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=8h,2026,ore=6;seedFillestar=2026,200,OK,,,,85.235000,73.572270,96.897730,,"deltaVsZero=-230.875000;IC95delta=[-243.163542,-218.586458];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=0h,2026,ore=168;seedFillestar=2026,200,OK,,,,316.110000,310.086927,322.133073,,"deltaVsZero=0.000000;IC95delta=[0.000000,0.000000];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=4h,2026,ore=168;seedFillestar=2026,200,OK,,,,316.110000,310.086927,322.133073,,"deltaVsZero=0.000000;IC95delta=[0.000000,0.000000];IC95 normal n>=30; plan statik"
+pasiguri,monte_carlo_static,test5,vonesaMaks=8h,2026,ore=168;seedFillestar=2026,200,OK,,,,316.110000,310.086927,322.133073,,"deltaVsZero=0.000000;IC95delta=[0.000000,0.000000];IC95 normal n>=30; plan statik"

@@ -1,0 +1,16 @@
+eksperiment,dataset,seed,parametrat,baza,varianti,koheBazaMedianMs,koheVariantiMedianMs,raportBazaMbiVariantin,rezultatKorrekt,shenim
+cache,medium,2026,planete=1000;rruge=10000;kerkesaBaze=100;kerkesaVarianti=100,nga_zero,selektiv,42.546500,3.760100,11.315258,PO,Kerkime Dijkstra selektive <= nga zero
+cache,small,2026,planete=100;rruge=500;kerkesaBaze=80;kerkesaVarianti=80,nga_zero,selektiv,3.701500,0.859000,4.309080,PO,Kerkime Dijkstra selektive <= nga zero
+knapsack,medium,2026,planete=1000;rruge=10000;kerkesaBaze=100;kerkesaVarianti=100,greedy,dp,0.222000,1.859400,0.119393,PO,DP >= Greedy
+knapsack,small,2026,planete=100;rruge=500;kerkesaBaze=30;kerkesaVarianti=30,greedy,dp,0.107600,0.297500,0.361681,PO,DP >= Greedy
+misione,small,2026,planete=100;rruge=500;kerkesaBaze=46;kerkesaVarianti=46,radhe,prioritet,1.200700,1.889400,0.635493,JO_AUDIT_CILESIE,Heuristika te ndryshme; rezultati nuk ka detyrimisht renditje
+misione,test5,2026,planete=5;rruge=8;kerkesaBaze=7;kerkesaVarianti=7,radhe,prioritet,0.402300,0.370300,1.086416,JO_AUDIT_CILESIE,Heuristika te ndryshme; rezultati nuk ka detyrimisht renditje
+resurse,small,2026,planete=100;rruge=500;kerkesaBaze=46;kerkesaVarianti=46,baze,urgjence,9.291200,9.271100,1.002168,JO_AUDIT_CILESIE,Heuristika te ndryshme; rezultati nuk ka detyrimisht renditje
+resurse,test5,2026,planete=5;rruge=8;kerkesaBaze=6;kerkesaVarianti=7,baze,urgjence,0.765200,0.858500,0.891322,JO_AUDIT_CILESIE,Heuristika te ndryshme; rezultati nuk ka detyrimisht renditje
+rruge,medium,2026,planete=1000;rruge=10000;kerkesaBaze=100;kerkesaVarianti=100,pa_ndalim,hershem,81.849600,50.261000,1.628491,PO,Kosto identike
+rruge,small,2026,planete=100;rruge=500;kerkesaBaze=80;kerkesaVarianti=80,pa_ndalim,hershem,10.258300,4.438700,2.311105,PO,Kosto identike
+cache,large,2026,planete=10000;rruge=100000;kerkesaBaze=40;kerkesaVarianti=40,nga_zero,selektiv,355.274800,28.970000,12.263542,PO,Kerkime Dijkstra selektive <= nga zero
+rruge,large,2026,planete=10000;rruge=100000;kerkesaBaze=40;kerkesaVarianti=40,pa_ndalim,hershem,745.294200,370.666600,2.010686,PO,Kosto identike
+cache_skenare_bllokim_paprekur,small,2026,kerkesa=80;cache=e_ngrohte,nga_zero,selektiv,3.864100,0.053500,72.226168,PO,Korrektesia verifikohet nga eksperimenti Java; jo perfshire mbushja fillestare
+cache_skenare_bllokim_perdorur,small,2026,kerkesa=80;cache=e_ngrohte,nga_zero,selektiv,3.339900,1.045400,3.194854,PO,Korrektesia verifikohet nga eksperimenti Java; jo perfshire mbushja fillestare
+cache_skenare_permiresim_global,small,2026,kerkesa=80;cache=e_ngrohte,nga_zero,selektiv,3.308400,2.486700,1.330438,PO,Korrektesia verifikohet nga eksperimenti Java; jo perfshire mbushja fillestare

@@ -1,5 +1,5 @@
 dataset,eksperiment,varianti,seed,perseritje,koheMedianMs,nyjeMedian,kerkimeDijkstraMedian,rezultatMedian
-large,cache,nga_zero,2026,5,433.5051,207111,40,40.0
-large,cache,selektiv,2026,5,32.0952,16294,2,2.0
-large,rruge,hershem,2026,5,475.3304,207181,40,190.232915
-large,rruge,pa_ndalim,2026,5,921.7208,400000,40,190.232915
+large,cache,nga_zero,2026,5,355.2748,207111,40,40.0
+large,cache,selektiv,2026,5,28.97,16294,2,2.0
+large,rruge,hershem,2026,5,370.6666,207181,40,190.232915
+large,rruge,pa_ndalim,2026,5,745.2942,400000,40,190.232915

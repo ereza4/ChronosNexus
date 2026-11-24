@@ -6,7 +6,7 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **621/621 teste në Windows (614 Java, 7 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **16.388 s**, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar. Analiza Monte Carlo e planit statik të misioneve u verifikua në `test5` dhe `small` me 100–200 përsëritje për skenar.
+**Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **637/637 teste në Windows (614 Java, 23 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **20.059 s** në matjen përfundimtare të Hapit 8, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar. Analiza Monte Carlo e planit statik të misioneve u verifikua në `test5` dhe `small` me 100–200 përsëritje për skenar. Raporti i konsoliduar i Hapit 8 përmblodhi **45 grupe matjesh dhe 15 krahasime**.
 
 ## Përmbajtja
 
@@ -64,7 +64,7 @@ Për eksperimentet e përsëritura:
 .\eksperimente_shkallezueshmeri.bat
 ```
 
-Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. **Emra historikë si `faza7_matje.csv` dhe `faza7_*.png` mbeten emra realë të artefakteve**, jo ndarje e kodit në faza. Emrat e artefakteve nuk janë ndryshuar për të ruajtur përputhshmërinë e skripteve Python.
+Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. **Emra historikë si `faza7_matje.csv` dhe `faza7_*.png` mbeten emra realë të artefakteve**, jo ndarje e kodit në faza. `scripts/raport_perfundimtar.py` verifikon dhe konsolidon CSV-të, pa i riekzekutuar algoritmet; komandat e sakta jepen në seksionin 7.
 
 ## 2. Arkitektura dhe funksionalitetet
 
@@ -645,88 +645,41 @@ Për bllokimin, janë kryer **60% më pak kërkime Dijkstra** dhe janë eksploru
 
 `testo_gjithcka.bat` kaloi **73/73 teste të ri-planifikimit selektiv** dhe regresionin për komponentët fillestarë, **210/210** në Windows me Java 25. Rezultatet demonstrative ruhen te `rezultate/faza6_ngjarje.csv` (emërtim historik); kohët e demonstrimit nuk janë benchmark përfundimtar. Statuset `CAKTUAR` janë orare të propozuara.
 
-### Matjet Small/Medium dhe krahasimet algoritmike (20.11.2026)
+### Matjet Small/Medium dhe krahasimet algoritmike (24.11.2026)
 
-Metoda: seed fiks **2026**, **2 ngrohje JVM** dhe **5 përsëritje** për variant. Tabelat japin **medianën** e kohës në milisekonda, të nxjerrë nga rezultati i terminalit. Leximi i CSV-së dhe ndërtimi i grafit **nuk përfshihen** në kohën e matur. Për Dijkstra, Knapsack dhe integrim rendi i varianteve alternohet; te cache-i rendi i matjeve është gjithmonë selektiv, pastaj nga zero. Kjo është një seri matjesh, jo një studim statistikor i mjaftueshëm për përgjithësime në të gjitha makinat.
+Metodologjia: dataset-e të gjeneruara me `seed=2026`, dy përsëritje ngrohjeje dhe pesë përsëritje të matura për variant. Vlerat kohore janë **mediana në ms**, nga ri-ekzekutimi në Windows me versionin e Hapit 8. Leximi i CSV-së nuk përfshihet në kohët e algoritmeve; për cache-in përdoret cache e ngrohtë dhe mbushja fillestare nuk përfshihet.
 
-**Dijkstra – 80 kërkesa në Small, 100 kërkesa në Medium**
+| Algoritmi dhe dataset-i | Varianti i parë | Mediana | Varianti krahasues | Mediana | Rezultati |
+|---|---|---:|---|---:|---|
+| Dijkstra, Small (80 kërkesa) | Me ndalim | 4.439 | Pa ndalim | 10.258 | Kosto identike |
+| Dijkstra, Medium (100 kërkesa) | Me ndalim | 50.261 | Pa ndalim | 81.850 | Kosto identike |
+| Knapsack, Small (30 projekte, B=500) | DP | 0.298 | Greedy | 0.108 | 858.5 / 858.5 |
+| Knapsack, Medium (100 projekte, B=1500) | DP | 1.859 | Greedy | 0.222 | 2689.0 / 2688.6 |
+| Cache, Small (80 kërkesa) | Selektiv | 0.859 | Nga zero | 3.702 | 11 / 80 kërkime |
+| Cache, Medium (100 kërkesa) | Selektiv | 3.760 | Nga zero | 42.547 | 5 / 100 kërkime |
 
-| Dataset | Me ndalim të hershëm | Pa ndalim | Përshpejtim i raportit të medianave |
-|---|---:|---:|---:|
-| Small | 2.963 ms | 10.012 ms | 3.38× |
-| Medium | 41.410 ms | 70.662 ms | 1.71× |
+Ndalimi i hershëm ruajti rezultatin e Dijkstra-s pa ndryshuar kompleksitetin e rastit më të keq. Knapsack DP dha vlerë optimale për modelin 0/1; Greedy ishte më i shpejtë, por në Medium dha vlerë 0.4 më të ulët. Invalidimi selektiv i cache-it përfshiu vetëm kërkesat e prekura nga bllokimi i skajit `269` (Small) ose `1623` (Medium). Korrektësia e rrugëve u kontrollua kundrejt rillogaritjes nga zero, ndërsa kostot e krijimit të cache-it, kopjimit të grafit dhe ri-planifikimit të resurseve/misioneve nuk përfshihen në këto mediana.
 
-Rezultatet e rrugëve ishin identike për të dy variantet. Ndalimi i hershëm përmirësoi kohën në këto grupe kërkesash, por **nuk ndryshon kompleksitetin e rastit më të keq** të Dijkstra.
+**Planifikimi i resurseve dhe misioneve.** Në `test5`, të dy variantet e shpërndarjes planifikuan 575 njësi, ndërsa të dy variantet e caktimit të misioneve caktuan 560 njësi. Në Small, të dy variantet e resurseve planifikuan 2,998 njësi; caktimi sipas radhës realizoi një plan prej 787 njësish dhe ai me prioritet prej 886 njësish. Medianat në `test5`: resurse bazë/urgjencë `0.765/0.859 ms`, misione sipas radhës/prioritetit `0.402/0.370 ms`. Në Small: resurse `9.291/9.271 ms`, misione `1.201/1.889 ms`. Këto janë **sasi të planifikuara e të caktuara**, jo dorëzime faktike.
 
-**Knapsack DP kundrejt Greedy**
+Artefaktet: `rezultate/faza7_matje.csv`, `docs/rezultate/faza7_permbledhje.csv` dhe `docs/grafike/faza7_*.png`. Përdorimi i pesë matjeve dhe një `seed` të vetëm kufizon përgjithësimin statistikor të rezultateve.
 
-| Dataset | Projekte / buxhet | Mediana DP | Mediana Greedy | Vlera DP | Vlera Greedy |
-|---|---:|---:|---:|---:|---:|
-| Small | 30 / 500 | 0.378 ms | 0.106 ms | 858.5 | 858.5 |
-| Medium | 100 / 1500 | 1.544 ms | 0.187 ms | 2689.0 | 2688.6 |
+### Shkallëzueshmëria Large dhe Java heap (24.11.2026)
 
-Greedy ishte më i shpejtë në këtë eksperiment. Në Small të dy arritën vlerë të barabartë; në Medium DP ishte **0.4 pikë** më i mirë. DP është optimal për modelin e këtij nënproblemi, ndërsa Greedy nuk e garanton këtë.
+Dataset-i Large përmban **10,000 planetë**, **100,000 rrugë**, 5,000 kërkesa sintetike të misioneve, 500 anije dhe 200 projekte (`seed=2026`). Eksperimentet me **40 kërkesa rrugësh**, Java 25.0.2, `-Xmx2g`, dy përsëritje ngrohjeje dhe pesë matje prodhuan:
 
-**Cache selektiv kundrejt Dijkstra nga zero pas bllokimit**
+| Varianti | Mediana e kohës | Kërkime Dijkstra |
+|---|---:|---:|
+| Dijkstra me ndalim të hershëm | 370.667 ms | 40 |
+| Dijkstra pa ndalim | 745.294 ms | 40 |
+| Cache selektiv pas bllokimit | 28.970 ms | 2 |
+| Dijkstra nga zero pas bllokimit | 355.275 ms | 40 |
 
-| Dataset | Mediana selektive | Mediana nga zero | Kërkime selektive / nga zero | Përshpejtim i raportit të medianave |
-|---|---:|---:|---:|---:|
-| Small | 1.499 ms | 4.199 ms | 11 / 80 | 2.80× |
-| Medium | 2.474 ms | 39.417 ms | 5 / 100 | 15.93× |
+Kostot e rrugëve përputheshin ndërmjet varianteve të Dijkstra-s. Bllokimi i skajit `97312` invalidonte **2 nga 40** kërkesat; rrugët e cache-it pas ngjarjes u kontrolluan kundrejt Dijkstra-s nga zero. Raporti i medianave ishte rreth **2.01×** për ndalimin e hershëm dhe **12.26×** për cache-in selektiv. Koha e leximit të të dhënave dhe e mbushjes fillestare të cache-it nuk përfshihet.
 
-Në Small u bllokua skaji `269` (11/80 kërkesa të invaliduara); në Medium skaji `1623` (5/100). Matjet përfshijnë **invalidimin dhe rillogaritjen pas ngjarjes** me një **cache të ngrohtë**; **nuk përfshijnë mbushjen fillestare të cache-it** dhe nuk matin ri-planifikimin e plotë të resurseve dhe anijeve. Korrektësia e rrugëve u krahasua me Dijkstra nga zero **jashtë pjesës së matur**. Kolona `rezultat` në CSV për eksperimentin `cache` është numërimi i kërkesave të invaliduara (selektiv) ose të gjitha kërkesave (nga zero), **jo vlerësimi i cilësisë së rrugëve**. Përfitimi i matur nuk duhet të paraqitet si përshpejtim i gjithë civilizimit.
+Në matjen e veçantë të memories, heap-i pas leximit të grafit ishte **55.96 MiB**, ndërsa piku i kampionuar **180.16 MiB** me kufi `-Xmx2048m`. Piku i kampionuar nuk është maksimumi absolut dhe nuk përfaqëson memorien totale RAM (RSS). Eksperimentet Large verifikojnë performancën e kërkimeve, **jo** përfundimin e simulimit të integruar Large.
 
-**Integrimi Shpërndarja e resurseve dhe Planifikimi i misioneve**
-
-| Dataset | Resurse bazë | Resurse me urgjencë | Njësi të planifikuara (të dyja) | Misione sipas radhës | Misione me prioritet | Njësi të caktuara: radhë / prioritet |
-|---|---:|---:|---:|---:|---:|---:|
-| `test5` | 1.193 ms | 1.303 ms | 575 | 0.337 ms | 0.378 ms | 560 / 560 |
-| Small | 68.916 ms | 66.339 ms | 2998 | 0.821 ms | 1.002 ms | 787 / 886 |
-
-Në Small, prioritizimi i misioneve caktoi **99 njësi më shumë** se renditja bazë (886 kundrejt 787, rreth **12.6%** mbi variantin bazë). Të dy Greedy të resurseve planifikuan të njëjtën sasi totale (2998), edhe pse renditja mund të ndikojë shpërndarjen. Këto janë **plane dhe orare paraprake**, jo dërgesa fizike. Në `test5` rezultati i misioneve ishte 560 njësi për të dy variantet; prandaj nuk ka garanci për përmirësim në çdo dataset.
-
-**Artefaktet e krijuara:** `rezultate/faza7_matje.csv` (matje të veçanta), `docs/rezultate/faza7_permbledhje.csv` (20 grupe medianash), `docs/grafike/faza7_*.png` (10 grafikë). Skripti `eksperimente_algoritme.bat` e fshin CSV-n e matjeve para serisë së re. `heapPerdorurByte` paraqet memorien e përdorur në çastin e regjistrimit, **jo memorien pik**; nga logu i terminalit nuk mund të nxirren përfundime të verifikuara për pikun e memories.
-
-**Kufijtë e kësaj serie Small/Medium:** rezultatet e mësipërme nuk përfshijnë Large; testimi Large është dokumentuar veçmas në seksionin 11.7. Misionet sintetike nuk trajtohen si misione të ekzekutuara; nuk matet kostoja totale e mbushjes fillestare të cache-it ose e sistemit të plotë. Për riprodhueshmërinë duhen ruajtur CSV-të dhe specifikimet e CPU/RAM/JVM. 
-
-### Shkallëzueshmëria Large dhe Java heap (21.11.2026)
-
-Dataset-i **Large** u gjenerua me seed `2026`: **10,000 planetë, 100,000 rrugë**, 5,000 kërkesa sintetike misioni, 500 anije dhe 200 projekte. Për benchmark-et u përdorën **40 kërkesa rrugësh**. Matjet u kryen me **Java 25.0.2**, me kufi maksimal të heap-it `-Xmx2g`, **2 përsëritje ngrohjeje** dhe **5 përsëritje të matura** për variant. Koha e leximit të CSV-ve nuk përfshihet; në eksperimentin e cache-it nuk përfshihet as mbushja fillestare e cache-it. Tabelat paraqesin medianën e pesë matjeve, jo një ekzekutim të vetëm.
-
-**Dijkstra me dhe pa ndalim të hershëm (40 kërkesa)**
-
-| Varianti | Koha mediane | Nyje të eksploruara | Kërkime Dijkstra | Shuma e kostove |
-|---|---:|---:|---:|---:|
-| Me ndalim të hershëm | 475.3304 ms | 207,181 | 40 | 190.232915 |
-| Pa ndalim | 921.7208 ms | 400,000 | 40 | 190.232915 |
-
-Ndalimi i hershëm arriti **1.94×** përshpejtim (raporti i medianave) dhe **48.2%** më pak nyje të eksploruara në këtë grup kërkesash. Kostot e gjetura ishin të njëjta; ndalimi i hershëm nuk ndryshon kompleksitetin e rastit më të keq të Dijkstra.
-
-**Invalidimi selektiv i cache-it kundrejt kërkimit nga zero**
-
-| Varianti | Koha mediane | Nyje të eksploruara | Kërkime Dijkstra |
-|---|---:|---:|---:|
-| Cache selektiv | 32.0952 ms | 16,294 | 2 |
-| Nga zero | 433.5051 ms | 207,111 | 40 |
-
-U bllokua skaji me ID `97312`; **2 nga 40** kërkesat e ruajtura u invaliduan. Për këtë ngjarje, cache-i selektiv arriti **13.51×** përshpejtim, **95%** më pak kërkime Dijkstra dhe rreth **92.1%** më pak nyje të eksploruara. Rezultatet e rrugëve pas ngjarjes u kontrolluan kundrejt Dijkstra nga zero. Këto shifra përfaqësojnë vetëm **invalidimin dhe kërkimet pas ngjarjes me cache të ngrohtë**, jo kohën totale të ri-planifikimit të misioneve apo ndërtimin fillestar të cache-it.
-
-**Matja e memories Java heap**
-
-| Treguesi | Matja |
-|---|---:|
-| Heap pas leximit të grafit | 55.85 MiB |
-| Heap pas mbushjes së cache-it | 92.05 MiB |
-| Heap pas kopjimit të grafit | 112.05 MiB |
-| Heap pas rillogaritjes | 59.95 MiB |
-| Piku maksimal i kampionuar | **176.05 MiB** |
-| Kufiri i konfiguruar i Java heap (`-Xmx2g`) | 2,048 MiB |
-
-Piku është marrë nga **kampionimi i heap-it afërsisht çdo 5 ms**, në një ekzekutim të veçantë nga benchmark-et e kohës. Ai **nuk është maksimumi absolut** dhe **nuk mat RAM-in total të procesit (RSS)**. Snapshot-et e heap-it ndikohen edhe nga pastrimi automatik i memories (Garbage Collector). Kufiri prej 2,048 MiB është kufi i konfiguruar, jo konsum real.
-
-**Artefaktet e krijuara:** `rezultate/large_matje.csv`, `rezultate/large_memorie.csv`, `docs/rezultate/large_permbledhje.csv`, `docs/grafike/large_rruge_koha.png` dhe `docs/grafike/large_cache_koha.png`. Ekzekutimi riprodhohet me `.\eksperimente_shkallezueshmeri.bat` në Windows; parametrat e matjeve përshkruhen më sipër.
-
-**Kufizime:** Në Large janë matur Dijkstra, cache-i dhe Java heap, **jo** planifikimi i plotë i resurseve, misioneve dhe infrastrukturës. Dataset-i Extreme nuk është testuar. Rezultatet varen nga grafi dhe grupi i kërkesave të gjeneruara; pesë përsëritje nuk justifikojnë një garanci universale performance.
+Artefaktet: `rezultate/large_matje.csv`, `rezultate/large_memorie.csv`, `docs/rezultate/large_permbledhje.csv`, `docs/grafike/large_rruge_koha.png` dhe `docs/grafike/large_cache_koha.png`.
 
 ### Shkallëzueshmëria e simulimit të integruar (24.11.2026)
 
@@ -734,11 +687,11 @@ Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi 30 s për p
 
 | Dataset | Dijkstra: 40 kërkesa | Heap Dijkstra | Simulimi i zakonshëm, 24 h | Simulimi i grupuar (1 h), 24 h | Heap i grupuar |
 |---|---:|---:|---|---|---:|
-| Small | — | — | OK, pa matje të re në këtë seri | 0.527 s | 45.15 MiB |
-| Medium | 0.342 s | 40.15 MiB | TIMEOUT, 30 s | **16.388 s** | 218.90 MiB |
+| Small | — | — | OK, pa matje të re në këtë seri | 0.527 s (Hapi 6) | 45.15 MiB |
+| Medium | 0.342 s | 40.15 MiB | TIMEOUT, 30 s | **20.059 s** | 215.56 MiB |
 | Large | 1.253 s | 101.53 MiB | TIMEOUT, 30 s | **TIMEOUT, 30 s** | N/A |
 
-Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar; për Large nuk është vërtetuar përfundimi i sistemit të integruar brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/shkallezueshmeri.csv`.
+Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar (matja më e fundit e Hapit 8); për Large nuk është vërtetuar përfundimi i sistemit të integruar brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/hapi8_shkallezueshmeri.csv` (matja e Hapit 8); rezultatet e mëparshme ruhen te `rezultate/shkallezueshmeri.csv`.
 
 ### `CivilizationScore` para dhe pas bllokimit (21.11.2026)
 
@@ -796,7 +749,7 @@ Demonstrimi i menaxhimit të vendndodhjeve krijoi 7 nyje gjithsej: `1001=KOLONI`
 
 ### Analiza statistikore e pasigurisë së misioneve (24.11.2026)
 
-`MatjePasigurie` kryen prova Monte Carlo mbi **të njëjtin plan statik** me `seed`-e të njëjta për vonesa maksimale 0, 4 dhe 8 orë. Modeli përdor dështime Bernoulli sipas besueshmërisë së misionit dhe vonesa të kampionuara uniformisht. Raportohen mesatarja, devijimi standard, percentilat P05/P50/P95 dhe intervali i besimit 95% për mesataren (`mes ± 1.96·s/√n`); diferencat kundrejt vonesës zero llogariten në çifte sipas `seed`-it.
+`MatjePasigurie` kryen prova Monte Carlo mbi **të njëjtin plan statik** me `seed`-e të njëjta për vonesa maksimale 0, 4 dhe 8 orë. Modeli përdor dështime Bernoulli sipas besueshmërisë së misionit dhe vonesa të kampionuara uniformisht. Mesatarja, devijimi standard, percentilat P05/P50/P95 dhe intervali i besimit 95% llogariten nga provat individuale; diferencat kundrejt vonesës zero llogariten në çifte sipas `seed`-it.
 
 | Dataset / horizonti | Përsëritje | Vonesa maks. | Dorëzuara, mes. | IC 95% | Diferenca mes. kundrejt 0 h |
 |---|---:|---:|---:|---|---:|
@@ -807,9 +760,19 @@ Demonstrimi i menaxhimit të vendndodhjeve krijoi 7 nyje gjithsej: `1001=KOLONI`
 | `small` / 24 h | 100 | 4 h | 1047.28 | [1020.35, 1074.21] | −223.64 |
 | `small` / 24 h | 100 | 8 h | 1020.04 | [992.59, 1047.49] | −250.88 |
 
-Në `test5` me horizont **168 h** dhe 200 përsëritje, të tre skenarët dhanë mesataren **316.11** njësi të dorëzuara (IC 95%: [310.09, 322.13]), me diferencë të çiftuar zero. Kjo tregon ndikim të vonesave në dorëzimet brenda horizontit, jo domosdoshmërisht në totalin përfundimtar. `HumburaMes` në horizonte të shkurtra nuk përfshin ngarkesat ende në udhëtim; nuk duhet interpretuar si ulje e riskut prej vonesës.
+Në `test5` me horizont **168 h** dhe 200 përsëritje, të tre skenarët dhanë mesataren **316.11** njësi të dorëzuara (IC 95%: [310.09, 322.13]), me diferencë të çiftuar zero. Vonesat ndikojnë dorëzimet brenda horizontit, jo domosdoshmërisht totalin përfundimtar. Modeli nuk është kalibruar mbi të dhëna empirike dhe **nuk** përfshin ri-planifikim kronologjik ose `CivilizationScoreFaktik`. Rezultatet ruhen në `rezultate/pasiguri_prova.csv` dhe `rezultate/pasiguri_permbledhje.csv`; përsëritja e komandës shton rreshta.
 
-**Kufizimet:** intervalet e besimit janë përafrime normale, jo garanci; probabilitetet nuk janë kalibruar me të dhëna empirike. Provat nuk përfshijnë ri-planifikim kronologjik, ndryshimin e burimeve ose `CivilizationScoreFaktik`. Rezultatet e verifikuara në Windows ruhen te `rezultate/pasiguri_prova.csv` dhe `rezultate/pasiguri_permbledhje.csv`; ekzekutimet e përsëritura u shtojnë rreshta CSV-ve.
+### Konsolidimi i rezultateve eksperimentale – Hapi 8 (24.11.2026)
+
+Skripti `scripts/raport_perfundimtar.py` konsolidon matjet e Dijkstra-s, Knapsack, cache-it, resurseve, misioneve, shkallëzueshmërisë dhe analizës Monte Carlo. Ai kontrollon përputhjen e kostove të Dijkstra-s, vlerën DP ≥ Greedy, saktësinë e intervaleve statistikore dhe mungesën e përsëritjeve të dyfishuara sipas konfigurimit. **`TIMEOUT` raportohet si status, jo si kohë përfundimi;** matjet nga konfigurime të ndryshme mbahen të ndara.
+
+Ekzekutimi i verifikuar në Windows prodhoi **45 grupe matjesh dhe 15 krahasime algoritmike**, të ruajtura në `rezultate/hapi8_matje.csv` dhe `rezultate/hapi8_krahasime.csv`. Kopjet për dorëzim publikohen te [`docs/rezultate/hapi8_matje.csv`](docs/rezultate/hapi8_matje.csv) dhe [`docs/rezultate/hapi8_krahasime.csv`](docs/rezultate/hapi8_krahasime.csv). Për ri-ekzekutim, pasi të jenë gjeneruar CSV-të burimore:
+
+```bat
+python scripts\raport_perfundimtar.py --algoritme rezultate\faza7_matje.csv --large rezultate\large_matje.csv --cache rezultate\kontributi_riplanifikim.csv --shkalle rezultate\hapi8_shkallezueshmeri.csv --prova rezultate\pasiguri_prova.csv --statistika rezultate\pasiguri_permbledhje.csv --dalja rezultate
+```
+
+Mediana e kohës nuk është interval besimi; Monte Carlo mat vetëm planin statik dhe rezultatet varen nga dataset-et/parametrat. CSV-të e performancës duhet të jenë nga i njëjti version i kodit.
 
 ### Simulimi kronologjik i integruar në `test5`
 
@@ -866,11 +829,11 @@ Grafikët e mëposhtëm janë krijuar nga matjet e ruajtura; emrat historikë t�
 | Misionet | [Koha](docs/grafike/faza7_misione_koha.png) | [Sasia e caktuar](docs/grafike/faza7_misione_rezultat.png) |
 | Large | [Dijkstra](docs/grafike/large_rruge_koha.png) | [Cache](docs/grafike/large_cache_koha.png) |
 
-Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.csv), [Përmbledhja Large](docs/rezultate/large_permbledhje.csv). CSV-të e papërpunuara gjenerohen në `rezultate/`; mund të mos jenë në Git për shkak të `.gitignore`.
+Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.csv), [Përmbledhja Large](docs/rezultate/large_permbledhje.csv). Raporti i Hapit 8: [grupet e matjeve](docs/rezultate/hapi8_matje.csv) dhe [krahasimet](docs/rezultate/hapi8_krahasime.csv). CSV-të e papërpunuara gjenerohen në `rezultate/`; mund të mos jenë në Git për shkak të `.gitignore`.
 
 ## 8. Testet automatike
 
-Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar në Windows pas eksperimenteve të pasigurisë: **621/621 teste** (614 Java, 7 Python).
+Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Rezultati i konfirmuar në Windows pas konsolidimit eksperimental: **637/637 teste** (614 Java, 23 Python).
 
 | Funksionaliteti | Testet | Numri |
 |---|---|---:|
@@ -890,9 +853,10 @@ Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Jav
 | Përgatitja e demonstrimeve | `TestPergatitjeDemonstrimi` | 5 |
 | Vendndodhjet | `TestVendndodhje` | 21 |
 | Gjenerimi i dataset-eve, Python | `scripts/testo_gjenerim.py` | 7 |
-| **Gjithsej** | | **621** |
+| Validimi i raportit eksperimental, Python | `scripts/testo_raport_perfundimtar.py` | 16 |
+| **Gjithsej** | | **637** |
 
-Testet mbulojnë validimin e hyrjeve, ruajtjen e resurseve, kufizimet fizike të misioneve, korrektësinë e ri-planifikimit, `CivilizationScoreFaktik`, grupimin heuristik dhe statistikat e provave Monte Carlo. Kalimi i tyre vërteton skenarët e testuar, **jo** përfundimin e simulimit Large/Extreme brenda një buxheti të caktuar.
+Testet mbulojnë validimin e hyrjeve, ruajtjen e resurseve, kufizimet fizike të misioneve, korrektësinë e ri-planifikimit, `CivilizationScoreFaktik`, grupimin heuristik dhe statistikat e provave Monte Carlo. Raporti final ka gjithashtu kontrolle për rezultate jokonsistente dhe `seed` të dyfishuara. Kalimi i testeve vërteton skenarët e testuar, **jo** përfundimin e simulimit Large/Extreme brenda një buxheti të caktuar.
 
 ## 9. Struktura e projektit
 
@@ -922,7 +886,7 @@ ChronosNexus/
 │   ├── test5/
 │   ├── shembuj/
 │   └── small/                             # dataset-e të tjera gjenerohen sipas nevojës
-├── scripts/                              # gjenerim, testim Python, grafikë, përmbledhje
+├── scripts/                              # gjenerim, raporte CSV, testim dhe grafikë
 ├── docs/
 │   ├── grafike/
 │   └── rezultate/
@@ -957,9 +921,9 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 - **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; mbeten efektet e justifikuara për llojet e tjera të ndikimit (popullsi, teknologji, mbrojtje).
 - **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Nuk ka ende pasiguri probabilistike të integruar në këtë mënyrë.
 - **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
-- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (16.388 s), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
+- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (20.059 s në matjen e Hapit 8), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kontributi algoritmik personal dokumentohet me pseudokod, korrektësi, kompleksitet dhe tri skenarë kontrolli në Small. Matjet Medium/Large dhe eksperimentet shumë-`seed` të pasigurisë së planit statik janë raportuar; mbeten testet e rasteve të vështira, pasiguria e integruar kronologjike dhe auditimi final.
+- **Raporti akademik:** kontributi algoritmik dokumentohet me pseudokod, korrektësi, kompleksitet dhe eksperimente krahasuese. Raporti i konsoliduar verifikon 45 grupe dhe 15 krahasime; mbeten pasiguria e integruar kronologjike, shkallëzueshmëria Large/Extreme dhe auditimi përfundimtar.
 
 ## 11. Përfundimet
 
