@@ -49,18 +49,18 @@ public final class PlanifikimMisioneve {
 
     public static RezultatMisioneve sipasRadhes(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, false, List.of(), null);
+        return planifiko(graf, plani, anijet, horizontDite, false, List.of(), null, false);
     }
 
     public static RezultatMisioneve mePrioritet(Graf graf,
             RezultatShperndarjeje plani, List<Anije> anijet, int horizontDite) {
-        return planifiko(graf, plani, anijet, horizontDite, true, List.of(), null);
+        return planifiko(graf, plani, anijet, horizontDite, true, List.of(), null, false);
     }
 
     /** Bashkon kerkesat nga CSV me transferimet ekzistuese pa dyfishuar rezervimet. */
     public static RezultatMisioneve mePrioritet(Graf graf, RezultatShperndarjeje plani,
             List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat) {
-        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat, null);
+        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat, null, false);
     }
 
     /** Cache i menaxhuar nga kontrolluesi: validohet sa here ndryshojne skajet. */
@@ -68,13 +68,19 @@ public final class PlanifikimMisioneve {
             List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat,
             Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
         return planifiko(graf, plani, anijet, horizontDite, true, kerkesat,
-                Objects.requireNonNull(cacheKerkesash));
+                Objects.requireNonNull(cacheKerkesash), false);
+    }
+
+    /** Variant eksperimental: vetem pas deshtimit te caktimit lokal/ndarjes. */
+    public static RezultatMisioneve meRipozicionim(Graf graf, RezultatShperndarjeje plani,
+            List<Anije> anijet, int horizontDite, List<KerkeseMisioni> kerkesat) {
+        return planifiko(graf, plani, anijet, horizontDite, true, kerkesat, null, true);
     }
 
     private static RezultatMisioneve planifiko(Graf graf, RezultatShperndarjeje plani,
             List<Anije> anijet, int horizontDite, boolean mePrioritet,
             List<KerkeseMisioni> kerkesat,
-            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, boolean ripoziciono) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(plani, "Plani i Fazes 4 nuk mund te jete null");
         Objects.requireNonNull(anijet, "Anijet nuk mund te jene null");
@@ -105,6 +111,12 @@ public final class PlanifikimMisioneve {
             sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>())
                     .put(g.anija.id(), g);
 
+        // Cache lokal: topologjia nuk ndryshon gjate nje planifikimi.
+        Map<CacheRrugesh.Celes, RezultatRruge> cacheBosh = new LinkedHashMap<>(128, .75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<CacheRrugesh.Celes, RezultatRruge> e) {
+                return size() > 2048;
+            }
+        };
         int idPjese = (int) misionet.stream().filter(m -> m.id() < 1_000_000).count() + 1;
         for (Mision m : rendi) {
             if (shtyra.containsKey(m.id())) continue;
@@ -145,6 +157,15 @@ public final class PlanifikimMisioneve {
                         ? ndajTransferimin(graf, caktimet, m,
                             sipasPlanetit.getOrDefault(t.nga(), Map.of()), karburant, koheBaze, idPjese)
                         : List.of();
+                if (pjeset.isEmpty() && ripoziciono) {
+                    CaktimMisioni c = gjejAnijeNgaLarg(graf, caktimet, m, gjendjet,
+                            karburant, koheBaze, cacheBosh);
+                    if (c != null) {
+                        caktimet.add(c);
+                        leviz(gjendjet.get(c.idAnije()), c, sipasPlanetit);
+                        continue;
+                    }
+                }
                 if (pjeset.isEmpty()) {
                     shtyra.put(m.id(), "Pa anije te realizueshme (pozicion, ngarkese, karburant, afat ose magazine)");
                     continue;
@@ -165,8 +186,39 @@ public final class PlanifikimMisioneve {
             caktimet.add(c);
             leviz(g, c, sipasPlanetit);
         }
-        return new RezultatMisioneve(mePrioritet ? "PRIORITET" : "RADHE",
+        return new RezultatMisioneve(ripoziciono ? "PRIORITET_RIPOZICIONIM" : mePrioritet ? "PRIORITET" : "RADHE",
                 misionet, caktimet, shtyra);
+    }
+
+    private static CaktimMisioni gjejAnijeNgaLarg(Graf graf, List<CaktimMisioni> ekzistuese,
+            Mision m, Map<Integer, GjendjeAnije> gjendjet, double fuel, double kohe,
+            Map<CacheRrugesh.Celes, RezultatRruge> cache) {
+        PlanTransferimi t = m.transferimi();
+        CaktimMisioni meIMiri = null;
+        Comparator<CaktimMisioni> rend = Comparator.comparingDouble(CaktimMisioni::mberritjeOre)
+                .thenComparingDouble(CaktimMisioni::kostoOperative)
+                .thenComparing(Comparator.comparingDouble(CaktimMisioni::besueshmeriaTotale).reversed())
+                .thenComparingInt(CaktimMisioni::idAnije);
+        for (GjendjeAnije g : gjendjet.values()) {
+            Anije a = g.anija;
+            if (g.planeti == t.nga() || !a.pranon(t.lloji()) || a.kapacitetiNgarkeses() < t.sasia()
+                    || g.karburanti + EPS < fuel || !neAfat(m, g.eLireNgaOra + kohe / a.shpejtesia())) continue;
+            var key = new CacheRrugesh.Celes(g.planeti, t.nga(), KostoRruges.Profili.NORMAL);
+            RezultatRruge r = cache.computeIfAbsent(key, k -> Dijkstra.gjejRrugen(graf, k.nga(), k.te(), k.profili()));
+            if (!r.uGjet() || g.karburanti + EPS < fuel + r.karburanti()) continue;
+            double marrje = g.eLireNgaOra + r.koha() / a.shpejtesia();
+            double fund = marrje + kohe / a.shpejtesia();
+            double kostoBosh = (marrje - g.eLireNgaOra) * a.kostoPerOre();
+            double kosto = (fund - g.eLireNgaOra) * a.kostoPerOre();
+            if (!Double.isFinite(fund) || !Double.isFinite(kosto) || marrje <= g.eLireNgaOra
+                    || fund <= marrje || !neAfat(m, fund) || !kaVendNeMagazine(graf, ekzistuese, m, fund)) continue;
+            var bosh = new CaktimMisioni.Ripozicionim(g.planeti, r.idRrugeve(), marrje,
+                    r.karburanti(), kostoBosh, r.besueshmeria());
+            var c = new CaktimMisioni(m, a.id(), g.eLireNgaOra, fund, fuel + r.karburanti(), kosto,
+                    t.besueshmeria() * r.besueshmeria() * a.besueshmeria(), bosh);
+            if (meIMiri == null || rend.compare(c, meIMiri) < 0) meIMiri = c;
+        }
+        return meIMiri;
     }
 
     private static void leviz(GjendjeAnije g, CaktimMisioni c,

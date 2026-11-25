@@ -59,10 +59,11 @@ public final class VleresimCivilizimi {
         }
 
         Map<String, Long> nePlan = new HashMap<>();
-        Set<PlanTransferimi> transferimeTePlanifikuara = new HashSet<>(shperndarja.planet());
+        Map<PlanTransferimi, Long> transferimeTePlanifikuara = new HashMap<>();
         long totalPlane = 0;
         // Sasia e parashikuar ne transferime; kjo nuk eshte derguar fizikisht.
         for (PlanTransferimi t : shperndarja.planet()) {
+            transferimeTePlanifikuara.merge(paSasi(t), t.sasia(), Math::addExact);
             totalPlane = Math.addExact(totalPlane, t.sasia());
             nePlan.merge(celesi(t), t.sasia(), Math::addExact);
         }
@@ -79,11 +80,15 @@ public final class VleresimCivilizimi {
             totalAnije = Math.addExact(totalAnije, sasia);
             // Misionet e jashtme qe s'vijne nga Faza 4 mund te maten si misione,
             // por nuk mbulojne mungesa te Fazes 4 pa nje transferim perkates.
-            if (transferimeTePlanifikuara.contains(t)) {
+            PlanTransferimi ky = paSasi(t);
+            if (c.mision().id() < 1_000_000 && transferimeTePlanifikuara.containsKey(ky)) {
+                long mbetur = transferimeTePlanifikuara.get(ky);
+                if (sasia > mbetur) throw new IllegalArgumentException("Misionet tejkalojne transferimin");
+                transferimeTePlanifikuara.put(ky, mbetur - sasia);
                 meAnije.merge(celesi(t), sasia, Math::addExact);
             }
             double distancaMisionit = 0;
-            for (int id : t.idRrugeve()) {
+            for (int id : c.idRrugeveTeUdhetimit()) {
                 Rruge r = rruget.get(id);
                 if (r == null || !r.disponueshme()) {
                     throw new IllegalArgumentException("Mision i caktuar ne rruge joaktive ose te panjohur");
@@ -307,11 +312,11 @@ public final class VleresimCivilizimi {
                 : vlereEPerfuduar / (double) vlereKandidate;
 
         long kryer = ek.numero("PERFUNDUAR"), deshtuar = ek.numero("DESHTUAR");
-        long neUdhetim = ek.numero("NE_UDHETIM"), caktuar = ek.numero("CAKTUAR");
+        long neUdhetim = Math.addExact(ek.numero("NE_UDHETIM"), ek.numero("NE_RIPOZICIONIM")), caktuar = ek.numero("CAKTUAR");
         long shtyre = Math.addExact(ek.numero("SHTYRE"), rezultati.misioneTeShtyraNePlan());
         long misioneGjithsej = 0;
         for (String status : ek.statuset().values()) {
-            if (!Set.of("PERFUNDUAR", "DESHTUAR", "NE_UDHETIM", "CAKTUAR", "SHTYRE").contains(status))
+            if (!Set.of("PERFUNDUAR", "DESHTUAR", "NE_UDHETIM", "NE_RIPOZICIONIM", "CAKTUAR", "SHTYRE").contains(status))
                 throw new IllegalArgumentException("Status i panjohur i misionit");
             misioneGjithsej = Math.addExact(misioneGjithsej, 1);
         }
@@ -346,6 +351,11 @@ public final class VleresimCivilizimi {
         if (humbur == 0) return 0;
         // Double shmang overflow e humbur+dorezuar me numra shume te medhenj.
         return humbur / ((double) humbur + dorezuar);
+    }
+
+    private static PlanTransferimi paSasi(PlanTransferimi t) {
+        return new PlanTransferimi(t.nga(), t.te(), t.lloji(), 1, t.planetet(), t.idRrugeve(),
+                t.kostoRruges(), t.kohaOre(), t.besueshmeria());
     }
 
     private static String celesi(PlanTransferimi t) {

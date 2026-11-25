@@ -96,6 +96,11 @@ public final class RiplanifikimSelektiv {
     public List<Anije> anijet() { return anijet; }
     public RezultatShperndarjeje shperndarja() { return shperndarja; }
     public RezultatMisioneve misionet() { return misionet; }
+    /** Variant i llogaritur mbi gjendjen aktuale; nuk zevendeson planin baze. */
+    public RezultatMisioneve misionetMeRipozicionim() {
+        return PlanifikimMisioneve.meRipozicionim(graf, shperndarja, anijet,
+                horizontDite, kerkesatJashtme);
+    }
     public CacheRrugesh.Statistika statistikaCache() { return cache.statistika(); }
     public RezultatRruge kerkoRrugen(int nga, int te, KostoRruges.Profili profili) {
         return cache.kerko(nga, te, profili);

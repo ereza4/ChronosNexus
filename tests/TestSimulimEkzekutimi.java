@@ -291,7 +291,45 @@ public final class TestSimulimEkzekutimi {
                 paInvestime(), List.of(), List.of(), 3, Double.POSITIVE_INFINITY));
     }
 
+    private static void testoRipozicionimin() {
+        Graf g = transport();
+        g.shtoPlanet(new Planet(3, 2, 0, 100, 2, 2, 5));
+        g.shtoRruge(new Rruge(2, 3, 1, 7, 1, 2, 0, 100, 1, true));
+        var a = new Anije(1, 3, 100, 10, 10, 1, 0, 1, 5, Set.of("USHQIM"));
+        var flota = List.of(a);
+        var p = ShperndarjeGreedy.meUrgjence(g, 7, 2);
+        var baz = PlanifikimMisioneve.mePrioritet(g, p, flota, 7);
+        var r = PlanifikimMisioneve.meRipozicionim(g, p, flota, 7, List.of());
+        ok(baz.sasiaCaktuar() == 0 && r.sasiaCaktuar() == 35, "Ripozicionimi mbulon mungesen");
+        var c = r.caktimet().get(0);
+        ok(c.planetiNisjes() == 3 && c.ripozicionim().oraMarrjes() == 1 && c.mberritjeOre() == 3, "Dy fazat kohore");
+        ok(c.karburantPerdorur() == 5 && c.kostoOperative() == 15 && c.idRrugeveTeUdhetimit().equals(List.of(2, 1)), "Kosto dhe karburant te plote");
+        var score = VleresimCivilizimi.llogarit(g, List.of(), paInvestime(), p, r);
+        ok(score.distancaEPlanifikuar() == 17 && score.mungesaPasCaktimeve() == 0, "Score perfshin dy rruget");
+        var para = SimulimEkzekutimi.ekzekuto(g, flota, r, .5);
+        ok(para.stokuFinal().get("1:USHQIM") == 100 && para.numero("NE_RIPOZICIONIM") == 1 && para.karburantPerdorur() == 2, "Pa ngarkim para mberritjes");
+        var fund = SimulimEkzekutimi.ekzekuto(g, flota, r, 3);
+        ok(fund.njesiDorezuara() == 35 && fund.karburantPerdorur() == 5 && fund.kostoOperative() == 15, "Ekzekutim statik i dy fazave");
+        var paraK = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(), .5, 0, true);
+        ok(paraK.anijetFinale().get(1).neUdhetim() && paraK.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Kronologjia nuk teleporton anijen");
+        VleresimCivilizimi.llogaritFaktik(List.of(), paInvestime(), paraK);
+        var fundK = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(), 3, 0, true);
+        ok(fundK.ekzekutimi().njesiDorezuara() == 35 && fundK.ekzekutimi().karburantPerdorur() == 5, "Kronologjia dorezon pas ripozicionimit");
+        var prish = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.prishAnije(1), null)), 3, 0, true);
+        ok(prish.ekzekutimi().njesiDorezuara() == 0 && prish.ekzekutimi().njesiHumbura() == 0 && prish.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Prishja bosh nuk humb ngarkese");
+        var bllok = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.blloko(1), null)), 3, 0, true);
+        ok(bllok.ekzekutimi().njesiDorezuara() == 0 && bllok.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Bllokimi para ngarkimit pengon transportin");
+        var pak = new Anije(1, 3, 100, 4, 10, 1, 0, 1, 5, Set.of("USHQIM"));
+        ok(PlanifikimMisioneve.meRipozicionim(g, p, List.of(pak), 7, List.of()).sasiaCaktuar() == 0, "Karburant i pamjaftueshem per dy fazat");
+        var ndarje = List.of(new Anije(1, 1, 20, 10, 10, 1, 0, 1, 5, Set.of("USHQIM")), new Anije(2, 1, 20, 10, 10, 1, 0, 1, 5, Set.of("USHQIM")));
+        var ndare = PlanifikimMisioneve.mePrioritet(g, p, ndarje, 7);
+        ok(ndare.caktimet().size() == 2 && VleresimCivilizimi.llogarit(g, List.of(), paInvestime(), p, ndare).mungesaPasCaktimeve() == 0, "Score njeh pjeset e transferimit");
+        var ndareK = SimulimEkzekutimi.ekzekutoIntegruar(g, ndarje, 7, 2, paInvestime(), List.of(), List.of(), 3, 0, true);
+        ok(ndareK.ekzekutimi().njesiDorezuara() == 35 && ndareK.ekzekutimi().njesiHumbura() == 0, "Ndarja kronologjike pa dyfishim");
+    }
+
     public static void main(String[] args) throws Exception {
+        testoRipozicionimin();
         var g = graf(20, 2, 30);
         var a = List.of(anije());
         var p = plan(8, 0, 2);

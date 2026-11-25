@@ -68,8 +68,9 @@ final class DemoKronologji {
 
     public static void main(String[] args) {
         try {
-            if (args.length > 3)
-                throw new IllegalArgumentException("Perdor: DemoKronologji [dosjaCSV] [ore] [buxheti]");
+            if (args.length > 4 || (args.length == 4 && !args[3].equals("ripozicionim")))
+                throw new IllegalArgumentException("Perdor: DemoKronologji [dosjaCSV] [ore] [buxheti] [ripozicionim]");
+            boolean ripoziciono = args.length == 4;
             Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
             double ore = args.length > 1 ? Double.parseDouble(args[1]) : 336;
             int buxheti = args.length > 2 ? Integer.parseInt(args[2]) : 100;
@@ -87,7 +88,7 @@ final class DemoKronologji {
                     ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
                     : java.util.List.<model.KerkeseMisioni>of();
             var rezultat = SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
-                    7, 2, investimet, kerkesat, ngjarjet, ore);
+                    7, 2, investimet, kerkesat, ngjarjet, ore, 0, ripoziciono);
             var ek = rezultat.ekzekutimi();
             System.out.printf(Locale.US,
                     "=== SIMULIMI KRONOLOGJIK ===%n" +
@@ -97,7 +98,7 @@ final class DemoKronologji {
                     "Karburant=%.2f Kosto=%.2f%n",
                     ore, rezultat.ngjarjeTePerpunuara(), rezultat.ndertimeTePerfunduara(),
                     rezultat.riplanifikime(), ek.numero("PERFUNDUAR"), ek.numero("DESHTUAR"),
-                    ek.numero("NE_UDHETIM"), ek.numero("CAKTUAR"),
+                    ek.numero("NE_UDHETIM") + ek.numero("NE_RIPOZICIONIM"), ek.numero("CAKTUAR"),
                     rezultat.misioneTeShtyraNePlan(), ek.njesiDorezuara(),
                     ek.njesiHumbura(), rezultat.mungesaReale(),
                     rezultat.humbjeNgaKapaciteti(), ek.karburantPerdorur(), ek.kostoOperative());
