@@ -20,7 +20,7 @@ import model.Rruge;
 
 /**
  * Greedy per misionet e Fazes 4: krahasim sipas rendit fillestar / prioritetit.
- * Nje transfer eshte i pandashem; anija duhet te jete ne planetin e nisjes.
+ * Transferimet e brendshme mund te ndahen; anijet duhet te jene ne origjine.
  * Koha/pozicioni/karburanti i seciles anije azhurnohen VETEM ne kete simulim.
  */
 public final class PlanifikimMisioneve {
@@ -105,6 +105,7 @@ public final class PlanifikimMisioneve {
             sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>())
                     .put(g.anija.id(), g);
 
+        int idPjese = (int) misionet.stream().filter(m -> m.id() < 1_000_000).count() + 1;
         for (Mision m : rendi) {
             if (shtyra.containsKey(m.id())) continue;
             PlanTransferimi t = m.transferimi();
@@ -139,22 +140,79 @@ public final class PlanifikimMisioneve {
                 if (meIMiri == null || krahaso(k, meIMiri) < 0) meIMiri = k;
             }
             if (meIMiri == null) {
-                shtyra.put(m.id(), "Pa anije te realizueshme (pozicion, ngarkese, karburant, afat ose magazine)");
+                // Kerkesat e jashtme mbeten atomike (identiteti i urgjences).
+                List<CaktimMisioni> pjeset = m.id() < 1_000_000
+                        ? ndajTransferimin(graf, caktimet, m,
+                            sipasPlanetit.getOrDefault(t.nga(), Map.of()), karburant, koheBaze, idPjese)
+                        : List.of();
+                if (pjeset.isEmpty()) {
+                    shtyra.put(m.id(), "Pa anije te realizueshme (pozicion, ngarkese, karburant, afat ose magazine)");
+                    continue;
+                }
+                misionet.set(misionet.indexOf(m), pjeset.get(0).mision());
+                for (int i = 1; i < pjeset.size(); i++) misionet.add(pjeset.get(i).mision());
+                idPjese += pjeset.size() - 1;
+                for (CaktimMisioni c : pjeset) {
+                    caktimet.add(c);
+                    leviz(gjendjet.get(c.idAnije()), c, sipasPlanetit);
+                }
                 continue;
             }
             GjendjeAnije g = meIMiri.gjendje();
-            caktimet.add(new CaktimMisioni(m, g.anija.id(), meIMiri.nisje(),
+            CaktimMisioni c = new CaktimMisioni(m, g.anija.id(), meIMiri.nisje(),
                     meIMiri.mberritje(), meIMiri.karburant(), meIMiri.kosto(),
-                    t.besueshmeria() * g.anija.besueshmeria()));
-            sipasPlanetit.get(g.planeti).remove(g.anija.id());
-            g.planeti = t.te();
-            sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>())
-                    .put(g.anija.id(), g);
-            g.eLireNgaOra = meIMiri.mberritje();
-            g.karburanti = Math.max(0, g.karburanti - meIMiri.karburant());
+                    t.besueshmeria() * g.anija.besueshmeria());
+            caktimet.add(c);
+            leviz(g, c, sipasPlanetit);
         }
         return new RezultatMisioneve(mePrioritet ? "PRIORITET" : "RADHE",
                 misionet, caktimet, shtyra);
+    }
+
+    private static void leviz(GjendjeAnije g, CaktimMisioni c,
+            Map<Integer, Map<Integer, GjendjeAnije>> sipasPlanetit) {
+        sipasPlanetit.get(g.planeti).remove(g.anija.id());
+        g.planeti = c.mision().transferimi().te();
+        sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>()).put(g.anija.id(), g);
+        g.eLireNgaOra = c.mberritjeOre();
+        g.karburanti = Math.max(0, g.karburanti - c.karburantPerdorur());
+    }
+
+    /** Greedy me kapacitet zbrites; commit vetem kur mbulohet e gjithe sasia. */
+    private static List<CaktimMisioni> ndajTransferimin(Graf graf, List<CaktimMisioni> ekzistuese,
+            Mision m, Map<Integer, GjendjeAnije> lokale, double karburant, double koheBaze, int idPjese) {
+        PlanTransferimi t = m.transferimi();
+        List<Kandidat> kandidatet = new ArrayList<>();
+        for (GjendjeAnije g : lokale.values()) {
+            Anije a = g.anija;
+            if (!a.pranon(t.lloji()) || g.karburanti + EPS < karburant) continue;
+            double nisje = g.eLireNgaOra, mberritje = nisje + koheBaze / a.shpejtesia();
+            double kosto = (mberritje - nisje) * a.kostoPerOre();
+            if (Double.isFinite(mberritje) && Double.isFinite(kosto) && neAfat(m, mberritje))
+                kandidatet.add(new Kandidat(g, nisje, mberritje, karburant, kosto));
+        }
+        if (kandidatet.size() < 2) return List.of();
+        kandidatet.sort(Comparator.comparingLong((Kandidat k) -> k.gjendje().anija.kapacitetiNgarkeses())
+                .reversed().thenComparing(PlanifikimMisioneve::krahaso));
+        List<CaktimMisioni> prova = new ArrayList<>(ekzistuese);
+        List<CaktimMisioni> pjeset = new ArrayList<>();
+        long mbetur = t.sasia();
+        for (Kandidat k : kandidatet) {
+            long sasia = Math.min(mbetur, k.gjendje().anija.kapacitetiNgarkeses());
+            int id = pjeset.isEmpty() ? m.id() : idPjese + pjeset.size() - 1;
+            if (id >= 1_000_000) return List.of();
+            Mision pjese = new Mision(id, new PlanTransferimi(t.nga(), t.te(), t.lloji(), sasia,
+                    t.planetet(), t.idRrugeve(), t.kostoRruges(), t.kohaOre(), t.besueshmeria()),
+                    m.rendesia(), m.afatiOre(), m.afatStrikt());
+            if (!kaVendNeMagazine(graf, prova, pjese, k.mberritje())) continue;
+            CaktimMisioni c = new CaktimMisioni(pjese, k.gjendje().anija.id(), k.nisje(),
+                    k.mberritje(), k.karburant(), k.kosto(), t.besueshmeria() * k.gjendje().anija.besueshmeria());
+            prova.add(c);
+            pjeset.add(c);
+            mbetur -= sasia;
+            if (mbetur == 0) return pjeset;
+        }
+        return List.of();
     }
 
     /**

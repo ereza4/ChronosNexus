@@ -107,6 +107,36 @@ public class TestMisione {
         ok(suksesi.caktimet().get(0).nisjeOre() == 0,
                 "Disponueshmeria e menjehershme jep nisje ne t=0");
 
+        List<Anije> dyAnije = List.of(
+                anije(10, 1, 5, 10, 1, 0, 1, 2, Set.of("USHQIM")),
+                anije(11, 1, 4, 10, 1, 0, 1, 2, Set.of("USHQIM")));
+        RezultatMisioneve ndare = PlanifikimMisioneve.mePrioritet(dy, plan, dyAnije, 2);
+        ok(ndare.caktimet().size() == 2 && ndare.sasiaCaktuar() == 8
+                && ndare.sasiaShtyre() == 0, "Dy anije mbulojne transferimin prej 8 njesish");
+        ok(ndare.caktimet().get(0).mision().transferimi().sasia() == 5
+                && ndare.caktimet().get(1).mision().transferimi().sasia() == 3
+                && ndare.misionet().stream().map(m -> m.id()).distinct().count() == 2,
+                "Pjeset 5 dhe 3 kane ID unike dhe nuk dyfishojne sasine");
+        ok(kontrolloKufizimet(ndare, dyAnije) && kontrolloMagazinat(ndare, dy)
+                && ndare.caktimet().stream().mapToDouble(CaktimMisioni::karburantPerdorur).sum() == 4,
+                "Cdo udhetim paguan karburantin dhe respekton kufizimet");
+        ok(PlanifikimMisioneve.sipasRadhes(dy, plan, dyAnije, 2).sasiaCaktuar() == 8
+                && PlanifikimMisioneve.mePrioritet(dy, plan, List.of(dyAnije.get(1), dyAnije.get(0)), 2)
+                    .caktimet().equals(ndare.caktimet()), "Ndarja funksionon ne dy variantet dhe eshte deterministe");
+        RezultatMisioneve pamjaftueshem = PlanifikimMisioneve.mePrioritet(dy, plan,
+                List.of(dyAnije.get(0), anije(12, 1, 2, 10, 1, 0, 1, 2, Set.of("USHQIM"))), 2);
+        ok(pamjaftueshem.sasiaCaktuar() == 0 && pamjaftueshem.sasiaShtyre() == 8
+                && pamjaftueshem.misionet().size() == 1,
+                "Kur shuma e kapaciteteve nuk mjafton nuk kryhet rezervim i pjesshem");
+        ok(PlanifikimMisioneve.mePrioritet(dy, plan, List.of(dyAnije.get(0),
+                anije(12, 1, 4, 10, 1, 50, 1, 2, Set.of("USHQIM"))), 2).sasiaCaktuar() == 0,
+                "Anija e vonuar nuk perdoret per ndarje");
+        ok(PlanifikimMisioneve.mePrioritet(dy, plan, List.of(dyAnije.get(0),
+                anije(12, 1, 4, 1, 1, 0, 1, 2, Set.of("USHQIM"))), 2).sasiaCaktuar() == 0,
+                "Anija pa karburant nuk perdoret per ndarje");
+        ok(PlanifikimMisioneve.mePrioritet(dy, plan, List.of(dyAnije.get(0), dyAnije.get(1), a), 2)
+                .caktimet().size() == 1, "Kur nje anije mjafton ruhet zgjedhja e plote");
+
         Graf tre = trePlanete();
         RezultatShperndarjeje shperndarja3 = ShperndarjeGreedy.baze(tre, 2, 0);
         ok(shperndarja3.planet().size() == 2, "Dy transfere zinxhir ne nje graf te vogel");
