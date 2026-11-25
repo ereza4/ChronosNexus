@@ -100,8 +100,10 @@ public final class PlanifikimMisioneve {
         }
         Map<Integer, String> shtyra = new LinkedHashMap<>(refuzime);
         List<CaktimMisioni> caktimet = new ArrayList<>();
-        Map<Integer, Rruge> rruget = new HashMap<>();
-        for (Rruge r : graf.rruget()) rruget.put(r.id(), r);
+        Map<Integer, Map<Integer, GjendjeAnije>> sipasPlanetit = new HashMap<>();
+        for (GjendjeAnije g : gjendjet.values())
+            sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>())
+                    .put(g.anija.id(), g);
 
         for (Mision m : rendi) {
             if (shtyra.containsKey(m.id())) continue;
@@ -109,7 +111,7 @@ public final class PlanifikimMisioneve {
             double karburant = 0;
             double koheBaze = 0;
             for (int id : t.idRrugeve()) {
-                Rruge r = rruget.get(id);
+                Rruge r = graf.gjejRruge(id);
                 if (r == null || !r.disponueshme()) {
                     karburant = Double.POSITIVE_INFINITY;
                     break;
@@ -122,7 +124,7 @@ public final class PlanifikimMisioneve {
                 continue;
             }
             Kandidat meIMiri = null;
-            for (GjendjeAnije g : gjendjet.values()) {
+            for (GjendjeAnije g : sipasPlanetit.getOrDefault(t.nga(), Map.of()).values()) {
                 Anije a = g.anija;
                 if (g.planeti != t.nga() || !a.pranon(t.lloji())
                         || a.kapacitetiNgarkeses() < t.sasia()
@@ -144,7 +146,10 @@ public final class PlanifikimMisioneve {
             caktimet.add(new CaktimMisioni(m, g.anija.id(), meIMiri.nisje(),
                     meIMiri.mberritje(), meIMiri.karburant(), meIMiri.kosto(),
                     t.besueshmeria() * g.anija.besueshmeria()));
+            sipasPlanetit.get(g.planeti).remove(g.anija.id());
             g.planeti = t.te();
+            sipasPlanetit.computeIfAbsent(g.planeti, x -> new LinkedHashMap<>())
+                    .put(g.anija.id(), g);
             g.eLireNgaOra = meIMiri.mberritje();
             g.karburanti = Math.max(0, g.karburanti - meIMiri.karburant());
         }
@@ -165,8 +170,6 @@ public final class PlanifikimMisioneve {
             Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
         Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
         Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
-        Map<Integer, Rruge> sipasId = new HashMap<>();
-        for (Rruge r : graf.rruget()) sipasId.put(r.id(), r);
         java.util.Set<Integer> idTe = new java.util.HashSet<>();
         for (KerkeseMisioni k : kerkesat) {
             if (k == null || !idTe.add(k.id()) || graf.gjejPlanet(k.nga()) == null
@@ -211,7 +214,7 @@ public final class PlanifikimMisioneve {
             boolean kaKapacitet = true;
             for (int skaj : transfer.idRrugeve()) {
                 long zene = rruge.getOrDefault(skaj, 0L);
-                if (k.sasia() > sipasId.get(skaj).kapaciteti() - zene)
+                if (k.sasia() > graf.gjejRruge(skaj).kapaciteti() - zene)
                     kaKapacitet = false;
             }
             if (!kaKapacitet) {
@@ -269,8 +272,6 @@ public final class PlanifikimMisioneve {
     /** Verifikon integritetin e planit dhe lidh afatin me parashikimin e Fazes 4. */
     private static List<Mision> krijoMisionet(Graf graf,
             RezultatShperndarjeje plani, int horizontDite) {
-        Map<Integer, Rruge> sipasId = new HashMap<>();
-        for (Rruge r : graf.rruget()) sipasId.put(r.id(), r);
         Map<String, ParashikimResursi> parashikimet = new HashMap<>();
         for (ParashikimResursi p : plani.parashikimet()) {
             if (parashikimet.putIfAbsent(p.celesi(), p) != null) {
@@ -289,7 +290,7 @@ public final class PlanifikimMisioneve {
             double koha = 0, besueshmeria = 1, kosto = 0;
             for (int i = 0; i < t.idRrugeve().size(); i++) {
                 int id = t.idRrugeve().get(i);
-                Rruge r = sipasId.get(id);
+                Rruge r = graf.gjejRruge(id);
                 if (r == null || !r.disponueshme() || r.nga() != t.planetet().get(i)
                         || r.te() != t.planetet().get(i + 1)) {
                     throw new IllegalArgumentException("Rruga e transferimit eshte e pavlefshme ose e bllokuar");
@@ -320,7 +321,7 @@ public final class PlanifikimMisioneve {
                     graf.gjejPlanet(t.te()).rendesiaStrategjike(), afatOre, strikt));
         }
         for (Map.Entry<Integer, Long> e : perdorimRrugesh.entrySet()) {
-            if (e.getValue() > sipasId.get(e.getKey()).kapaciteti()) {
+            if (e.getValue() > graf.gjejRruge(e.getKey()).kapaciteti()) {
                 throw new IllegalArgumentException("Kapaciteti i rruges u tejkalua ne plan");
             }
         }

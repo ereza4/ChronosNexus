@@ -421,6 +421,9 @@ public final class SimulimEkzekutimi {
 
         private List<Anije> flotaAktuale() {
             List<Anije> rezultat = new ArrayList<>();
+            Map<Integer, CaktimMisioni> udhetimeSipasAnijes = new HashMap<>();
+            for (CaktimMisioni c : neUdhetim.values())
+                udhetimeSipasAnijes.putIfAbsent(c.idAnije(), c);
             for (Anije metadata : flota.values()) {
                 GjendjeAnije g = anijet.get(metadata.id());
                 if (g == null) continue;
@@ -428,12 +431,10 @@ public final class SimulimEkzekutimi {
                 // jo para saj. Nese udhetimi deshton, nisja e dyte anulohet.
                 int planeti = g.planeti;
                 double eLire = Math.max(0, g.lireNga - ora);
-                for (CaktimMisioni c : neUdhetim.values()) {
-                    if (c.idAnije() == metadata.id()) {
-                        planeti = c.mision().transferimi().te();
-                        eLire = Math.max(0, c.mberritjeOre() - ora);
-                        break;
-                    }
+                CaktimMisioni c = udhetimeSipasAnijes.get(metadata.id());
+                if (c != null) {
+                    planeti = c.mision().transferimi().te();
+                    eLire = Math.max(0, c.mberritjeOre() - ora);
                 }
                 rezultat.add(new Anije(metadata.id(), planeti, metadata.kapacitetiNgarkeses(),
                         g.karburanti, metadata.kapacitetiKarburantit(),
@@ -501,7 +502,7 @@ public final class SimulimEkzekutimi {
                 a.planeti = t.te();
                 a.lireNga = ora;
                 String k = t.te() + ":" + t.lloji();
-                ResursPlanet r = kontrollues.gjendjaGrafit().gjejResurs(t.te(), t.lloji());
+                ResursPlanet r = kontrollues.lexoResurs(t.te(), t.lloji());
                 if (c.mision().afatStrikt() && ora > c.mision().afatiOre() + EPS) {
                     humbur = Math.addExact(humbur, t.sasia());
                     status.put(id, "DESHTUAR");
@@ -524,7 +525,7 @@ public final class SimulimEkzekutimi {
         private void akumuloDeriNe(double fund) {
             double interval = fund - oraIntegrimit;
             if (interval <= 0) return;
-            for (ResursPlanet r : kontrollues.gjendjaGrafit().resurset()) {
+            for (ResursPlanet r : kontrollues.lexoResurset()) {
                 String k = r.idPlaneti() + ":" + r.lloji();
                 long neto = r.prodhimiDitor() - r.konsumiDitor();
                 double ndryshimi = ((double) neto / 24.0) * interval;
@@ -538,7 +539,7 @@ public final class SimulimEkzekutimi {
 
         /** Mbyllja ditore ruan pjesen fraksionale, pa krijuar njesi nga rrumbullakimi. */
         private void prodhoDheKonsumo() {
-            for (ResursPlanet r : kontrollues.gjendjaGrafit().resurset()) {
+            for (ResursPlanet r : kontrollues.lexoResurset()) {
                 String k = r.idPlaneti() + ":" + r.lloji();
                 double llogari = netoDitor.getOrDefault(k, 0.0)
                         + mbetjeFraksionale.getOrDefault(k, 0.0);
@@ -593,10 +594,8 @@ public final class SimulimEkzekutimi {
                 String k = t.nga() + ":" + t.lloji();
                 boolean rrugeELejueshme = true;
                 for (int id : t.idRrugeve()) {
-                    boolean hapur = false;
-                    for (Rruge r : kontrollues.gjendjaGrafit().rruget())
-                        if (r.id() == id && r.disponueshme()) { hapur = true; break; }
-                    if (!hapur) { rrugeELejueshme = false; break; }
+                    Rruge r = kontrollues.lexoRruge(id);
+                    if (r == null || !r.disponueshme()) { rrugeELejueshme = false; break; }
                 }
                 if (a == null || !rrugeELejueshme || a.planeti != t.nga()
                         || a.lireNga > ora + EPS || a.karburanti + EPS < c.karburantPerdorur()

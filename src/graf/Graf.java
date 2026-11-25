@@ -52,6 +52,9 @@ public class Graf {
         return planetet.get(id);
     }
 
+    /** Kerkim sipas ID-se, O(1) mesatarisht; kthen null kur mungon. */
+    public Rruge gjejRruge(int id) { return rruget.get(id); }
+
     public Collection<Planet> planetet() {
         return Collections.unmodifiableCollection(planetet.values());
     }

@@ -24,6 +24,10 @@ public class TestGraf {
         kontrollo(graf.gjejResurs(2, "USHQIM").stoku() == 180,
                 "Leximi i resursit");
 
+        kontrollo(graf.rruget().stream().allMatch(r -> graf.gjejRruge(r.id()).equals(r)),
+                "Indeksi sipas ID ruan cdo rruge, edhe te bllokuarat");
+        kontrollo(graf.gjejRruge(-1) == null, "ID e panjohur kthen null");
+
         provoGabim("planetet.csv", "2,3,0,900,6,5,7", "1,3,0,900,6,5,7",
                 "ID e planetit e perseritur");
         provoGabim("rruget.csv", "1,1,2,3,4,6,0.05,400,0.98,true",

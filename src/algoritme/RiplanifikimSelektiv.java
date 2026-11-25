@@ -88,6 +88,11 @@ public final class RiplanifikimSelektiv {
     }
 
     public Graf gjendjaGrafit() { return kopjo(graf, null, null); }
+
+    // Vetem lexime te brendshme; rekordet jane te pandryshueshme.
+    Rruge lexoRruge(int id) { return graf.gjejRruge(id); }
+    ResursPlanet lexoResurs(int id, String lloji) { return graf.gjejResurs(id, lloji); }
+    java.util.Collection<ResursPlanet> lexoResurset() { return graf.resurset(); }
     public List<Anije> anijet() { return anijet; }
     public RezultatShperndarjeje shperndarja() { return shperndarja; }
     public RezultatMisioneve misionet() { return misionet; }
@@ -231,10 +236,8 @@ public final class RiplanifikimSelektiv {
                 || iRi.numriPlanetave() != graf.numriPlanetave()
                 || iRi.numriResurseve() != graf.numriResurseve())
             throw new IllegalArgumentException("Topologjia ndryshon jashte mekanizmit te ngjarjeve");
-        Map<Integer, Rruge> skajet = new HashMap<>();
-        for (Rruge r : graf.rruget()) skajet.put(r.id(), r);
         for (Rruge r : iRi.rruget())
-            if (!r.equals(skajet.get(r.id())))
+            if (!r.equals(graf.gjejRruge(r.id())))
                 throw new IllegalArgumentException("Rruga u ndryshua pa invalidim cache-i");
         for (ResursPlanet r : iRi.resurset()) {
             ResursPlanet vjeter = graf.gjejResurs(r.idPlaneti(), r.lloji());
@@ -303,8 +306,7 @@ public final class RiplanifikimSelektiv {
     }
 
     private static Rruge kerkoSkaj(Graf g, int id) {
-        for (Rruge r : g.rruget()) if (r.id() == id) return r;
-        return null;
+        return g.gjejRruge(id);
     }
 
     private static Rruge meDisponueshmeri(Rruge r, boolean hapur) {
