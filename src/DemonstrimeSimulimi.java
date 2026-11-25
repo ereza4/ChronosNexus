@@ -68,9 +68,12 @@ final class DemoKronologji {
 
     public static void main(String[] args) {
         try {
-            if (args.length > 4 || (args.length == 4 && !args[3].equals("ripozicionim")))
-                throw new IllegalArgumentException("Perdor: DemoKronologji [dosjaCSV] [ore] [buxheti] [ripozicionim]");
-            boolean ripoziciono = args.length == 4;
+            boolean probabilistik = args.length == 6 || args.length == 7;
+            if (args.length > 7 || (args.length == 4 && !args[3].equals("ripozicionim"))
+                    || args.length == 5 || (probabilistik && (!args[3].equals("pasiguri")
+                    || (args.length == 7 && !args[6].equals("ripozicionim")))))
+                throw new IllegalArgumentException("Perdor: DemoKronologji [dosjaCSV] [ore] [buxheti] [ripozicionim | pasiguri seed vonesaMaksOre [ripozicionim]]");
+            boolean ripoziciono = args.length == 4 || args.length == 7;
             Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
             double ore = args.length > 1 ? Double.parseDouble(args[1]) : 336;
             int buxheti = args.length > 2 ? Integer.parseInt(args[2]) : 100;
@@ -87,7 +90,10 @@ final class DemoKronologji {
             var kerkesat = java.nio.file.Files.exists(kerkesatCsv)
                     ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
                     : java.util.List.<model.KerkeseMisioni>of();
-            var rezultat = SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
+            var rezultat = probabilistik ? SimulimEkzekutimi.ekzekutoProbabilistik(grafi, anijet,
+                    7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
+                    new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])))
+                    : SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
                     7, 2, investimet, kerkesat, ngjarjet, ore, 0, ripoziciono);
             var ek = rezultat.ekzekutimi();
             System.out.printf(Locale.US,
@@ -110,7 +116,9 @@ final class DemoKronologji {
                     vleresimi.siguriaEResurseve(), vleresimi.infrastrukturaERealizuar(),
                     vleresimi.realizimiIMisioneve());
             System.out.println("KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; "
-                    + "shkenca/zgjerimi te pamatura, pa pasiguri probabilistike ose ndryshime popullsie.");
+                    + "shkenca/zgjerimi te pamatura, pa ndryshime popullsie."
+                    + (probabilistik ? " Pasiguri: seed=" + args[4] + ", vonesaMaksOre=" + args[5]
+                    : " Pa pasiguri probabilistike."));
         } catch (Exception e) {
             System.err.println("GABIM: " + e.getMessage());
             System.exit(1);

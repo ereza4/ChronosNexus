@@ -328,8 +328,59 @@ public final class TestSimulimEkzekutimi {
         ok(ndareK.ekzekutimi().njesiDorezuara() == 35 && ndareK.ekzekutimi().njesiHumbura() == 0, "Ndarja kronologjike pa dyfishim");
     }
 
+    private static SimulimEkzekutimi.RezultatIntegruar probabilistik(Graf g, List<Anije> flota,
+            double ore, double vonesa, boolean bosh) {
+        return SimulimEkzekutimi.ekzekutoProbabilistik(g, flota, 7, 2, paInvestime(),
+                List.of(), List.of(), ore, bosh, new SimulimEkzekutimi.PasiguriKronologjike(2026, vonesa));
+    }
+    private static void testoPasigurineKronologjike() {
+        Graf g = transport();
+        var flota = List.of(anije());
+        var baz = integruar(g, flota, paInvestime(), List.of(), 2);
+        var paVonese = probabilistik(g, flota, 2, 0, false);
+        ok(baz.ekzekutimi().njesiDorezuara() == paVonese.ekzekutimi().njesiDorezuara(), "Besueshmeri 1 dhe pa vonese");
+        var vonuar = probabilistik(g, flota, 2, 4, false);
+        ok(vonuar.ekzekutimi().njesiDorezuara() == 0 && vonuar.anijetFinale().get(1).neUdhetim(), "Vonesa ruan anijen ne udhetim");
+        ok(vonuar.anijetFinale().get(1).eLireNgaOra() > 2, "Disponueshmeria e perditesuar");
+        var fund = probabilistik(g, flota, 6, 4, false);
+        var perserit = probabilistik(g, flota, 6, 4, false);
+        ok(fund.ekzekutimi().njesiDorezuara() == 35 && fund.ekzekutimi().kostoOperative() > 10, "Dorezim i vonuar dhe kosto shtese");
+        ok(fund.ekzekutimi().equals(perserit.ekzekutimi()) && fund.riplanifikime() == perserit.riplanifikime(), "Seed i riprodhueshem");
+        ok(vonuar.riplanifikime() > 1, "Ri-planifikim pas ndryshimit te orarit");
+        var paBesim = new Anije(1, 1, 100, 10, 10, 1, 0, 0, 5, Set.of("USHQIM"));
+        var deshtim = probabilistik(g, List.of(paBesim), 2, 0, false);
+        ok(deshtim.ekzekutimi().njesiDorezuara() == 0 && deshtim.ekzekutimi().njesiHumbura() == 35, "Deshtim me probabilitet 1");
+        ok(deshtim.ekzekutimi().numero("DESHTUAR") == 1 && deshtim.riplanifikime() > 1, "Deshtimi regjistrohet dhe riplanifikohet");
+        g.shtoPlanet(new Planet(3, 2, 0, 100, 2, 2, 5));
+        g.shtoRruge(new Rruge(2, 3, 1, 7, 1, 2, 0, 100, 1, true));
+        var larg = List.of(new Anije(1, 3, 100, 10, 10, 1, 0, 1, 5, Set.of("USHQIM")));
+        var bosh = probabilistik(g, larg, 1, 4, true);
+        ok(bosh.anijetFinale().get(1).neUdhetim() && bosh.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Vonesa bosh nuk ngarkon paraprakisht");
+        var komplet = probabilistik(g, larg, 12, 4, true);
+        ok(komplet.ekzekutimi().njesiDorezuara() == 35 && komplet.ekzekutimi().karburantPerdorur() == 5, "Pasiguri ne dy faza");
+        Graf rrugeBoshZero = transport();
+        rrugeBoshZero.shtoPlanet(new Planet(3, 2, 0, 100, 2, 2, 5));
+        rrugeBoshZero.shtoRruge(new Rruge(2, 3, 1, 7, 1, 2, 0, 100, 0, true));
+        var boshDeshtuar = probabilistik(rrugeBoshZero, larg, 1, 0, true);
+        ok(boshDeshtuar.ekzekutimi().njesiDorezuara() == 0
+                && boshDeshtuar.ekzekutimi().njesiHumbura() == 0
+                && boshDeshtuar.ekzekutimi().stokuFinal().get("1:USHQIM") == 100
+                && boshDeshtuar.anijetFinale().get(1).planetParaMberritjes() == 3,
+                "Deshtimi bosh nuk teleporton anijen dhe nuk humb ngarkese");
+        var prishjeVonuar = SimulimEkzekutimi.ekzekutoProbabilistik(transport(), flota,
+                7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(2,
+                NgjarjeGalaktike.prishAnije(1), null)), 6, false,
+                new SimulimEkzekutimi.PasiguriKronologjike(2026, 4));
+        ok(prishjeVonuar.ekzekutimi().njesiHumbura() == 35
+                && prishjeVonuar.ekzekutimi().njesiDorezuara() == 0
+                && prishjeVonuar.anijetFinale().isEmpty(), "Ngjarja gjate voneses nuk numeron dy here ngarkesen");
+        gabim(() -> new SimulimEkzekutimi.PasiguriKronologjike(1, -1));
+        gabim(() -> new SimulimEkzekutimi.PasiguriKronologjike(1, Double.NaN));
+    }
+
     public static void main(String[] args) throws Exception {
         testoRipozicionimin();
+        testoPasigurineKronologjike();
         var g = graf(20, 2, 30);
         var a = List.of(anije());
         var p = plan(8, 0, 2);
