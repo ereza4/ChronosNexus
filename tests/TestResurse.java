@@ -1,3 +1,4 @@
+import java.util.Map;
 import algoritme.ParashikimResursesh;
 import algoritme.RezultatShperndarjeje;
 import algoritme.ShperndarjeGreedy;
@@ -171,6 +172,25 @@ public class TestResurse {
         rruga(shpejtPorVone, 1, 1, 2, 1, 12, 100, true);
         kontrollo(ShperndarjeGreedy.baze(shpejtPorVone, 5, 1).planet().isEmpty(),
                 "Dergesa pas renies nen rezerve refuzohet kur ende s'ka emergjence");
+
+        Graf alternative = planetet(3);
+        res(alternative, 1, "USHQIM", 100, 0, 0, 100);
+        res(alternative, 2, "USHQIM", 2, 0, 10, 100);
+        rruga(alternative, 1, 1, 2, 1, 10, 100, true);
+        rruga(alternative, 2, 1, 3, 30, 1, 3, true);
+        rruga(alternative, 3, 3, 2, 30, 1, 3, true);
+        rruga(alternative, 4, 1, 2, 100, 3, 100, true);
+        rruga(alternative, 5, 1, 2, 100, 0.1, 100, false);
+        var planAlternativ = ShperndarjeGreedy.baze(alternative, 1, 0);
+        kontrollo(planAlternativ.sasiaPlanifikuar() == 8
+                && planAlternativ.planet().size() == 2,
+                "Rruga me e shpejte mbulon mungesen edhe kur rruga e lire vonohet");
+        kontrollo(planAlternativ.kapacitetRezervuar().equals(Map.of(2, 3L, 3, 3L, 4, 5L)),
+                "Pas shterimit te rruges se shpejte cache per kohen perditesohet");
+        kontrollo(ruanKufizimet(planAlternativ, alternative, 1, 0),
+                "Alternativat ruajne stokun dhe kapacitetin");
+        kontrollo(ShperndarjeGreedy.meUrgjence(alternative, 1, 0).sasiaPlanifikuar() == 8,
+                "Alternativa funksionon edhe me urgjence");
 
         Graf magazine = planetet(2);
         res(magazine, 1, "USHQIM", 100, 0, 0, 100);

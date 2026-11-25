@@ -42,14 +42,14 @@ public final class ShperndarjeGreedy {
                                 Map<Integer, Rruge> hapiTjeter) { }
 
     /**
-     * Nje Dijkstra ne graf te kthyer gjen kufijte e sakte te kostos minimale
+     * Nje Dijkstra ne graf te kthyer gjen kufijte e sakte te kostos ose kohes minimale
      * nga cdo furnizues drejt nje marresi. Skajet e shteruara nuk eksplorohen.
      * Dijkstra origjinal perdoret per rikonstruktimin e rruges dhe kontrollet
      * e kohes/kapacitetit per kandidatet qe ende mund te fitojne.
      */
     private static KufijRrugesh kufijteDrejtMarresit(
             int marresi, Map<Integer, List<Rruge>> hyrjet,
-            Map<Integer, Long> kapacitetRezervuar) {
+            Map<Integer, Long> kapacitetRezervuar, boolean sipasKohes) {
         Map<Integer, Double> dist = new HashMap<>();
         Map<Integer, Rruge> hapiTjeter = new HashMap<>();
         Set<Integer> perfunduar = new HashSet<>();
@@ -65,7 +65,7 @@ public final class ShperndarjeGreedy {
                 if (!r.disponueshme()
                         || kapacitetRezervuar.getOrDefault(r.id(), 0L) >= r.kapaciteti()) continue;
                 int nga = r.nga();
-                double kosto = dist.get(te) + KostoRruges.llogarit(r, KostoRruges.Profili.FURNIZIM);
+                double kosto = dist.get(te) + (sipasKohes ? r.koha() : KostoRruges.llogarit(r, KostoRruges.Profili.FURNIZIM));
                 if (!perfunduar.contains(nga)
                         && kosto < dist.getOrDefault(nga, Double.POSITIVE_INFINITY)) {
                     dist.put(nga, kosto);
@@ -79,7 +79,7 @@ public final class ShperndarjeGreedy {
 
     /** Rikonstrukton rrugen optimale ne graf te drejtuar, pa kerkime shtese. */
     private static RezultatRruge rrugaNgaKufijte(int nga, int te, KufijRrugesh k,
-            Graf grafAktiv, Map<Integer, Long> kapacitetRezervuar) {
+            Graf grafAktiv, Map<Integer, Long> kapacitetRezervuar, boolean sipasKohes) {
         if (!k.dist().containsKey(nga)) return RezultatRruge.paRruge(0);
         List<Integer> planetet = new ArrayList<>();
         List<Integer> idRrugeve = new ArrayList<>();
@@ -91,9 +91,9 @@ public final class ShperndarjeGreedy {
             Rruge r = k.hapiTjeter().get(aktual);
             if (r == null || planetet.size() > k.dist().size())
                 throw new IllegalStateException("Rruga e kthyer nuk u rikonstruktua");
-            // Per rruget me te njejten kosto, Dijkstra origjinal percakton
+            // Vetem per kerkimin sipas kostos, Dijkstra origjinal percakton
             // perfundimisht zgjedhjen, duke ruajtur semantiken e tie-break.
-            for (Rruge alternativ : grafAktiv.rrugetNga(aktual)) {
+            for (Rruge alternativ : sipasKohes ? List.<Rruge>of() : grafAktiv.rrugetNga(aktual)) {
                 if (alternativ.id() == r.id() || !alternativ.disponueshme()
                         || kapacitetRezervuar.getOrDefault(alternativ.id(), 0L)
                            >= alternativ.kapaciteti()) continue;
@@ -168,6 +168,7 @@ public final class ShperndarjeGreedy {
             ResursPlanet marresi = kerkesa.resurs();
             long mbetur = kerkesa.mungesa();
             long ePlanifikuarPerMarrës = 0;
+            KufijRrugesh kufijKohe = null;
             while (mbetur > 0) {
                 // Fillimisht filtro furnizuesit qe kane stok te lire.
                 // Kufijte ne graf te kthyer lejojne pruning pa ndryshuar
@@ -183,7 +184,7 @@ public final class ShperndarjeGreedy {
                 if (furnizuesit.isEmpty()) break;
                 KufijRrugesh kufij = kufijtePerMarres.get(marresi.idPlaneti());
                 if (kufij == null) {
-                    kufij = kufijteDrejtMarresit(marresi.idPlaneti(), hyrjet, kapacitetRezervuar);
+                    kufij = kufijteDrejtMarresit(marresi.idPlaneti(), hyrjet, kapacitetRezervuar, false);
                     kufijtePerMarres.put(marresi.idPlaneti(), kufij);
                     kerkime++; // Nje kerkese Dijkstra ne graf te kthyer.
                 }
@@ -203,10 +204,23 @@ public final class ShperndarjeGreedy {
                     ParashikimResursi burimi = f.burimi();
                     ResursPlanet furnizuesi = burimi.resurs();
                     RezultatRruge rruga = rrugaNgaKufijte(furnizuesi.idPlaneti(),
-                            marresi.idPlaneti(), kufij, grafAktiv, kapacitetRezervuar);
+                            marresi.idPlaneti(), kufij, grafAktiv, kapacitetRezervuar, false);
                     // Ne rast barazie rruga zgjidhet nga Dijkstra origjinal.
                     if (rruga.nyjeEksploruara() > 0) kerkime++;
-                    if (!rruga.uGjet() || !mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) continue;
+                    if (!rruga.uGjet()) continue;
+                    if (!mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) {
+                        // Nje kerkese e kundert sipas kohes per te gjithe furnizuesit.
+                        // Pesha e kostos mbetet FURNIZIM kur krahasohen kandidatet.
+                        if (kufijKohe == null) {
+                            kufijKohe = kufijteDrejtMarresit(marresi.idPlaneti(),
+                                    hyrjet, kapacitetRezervuar, true);
+                            kerkime++;
+                        }
+                        rruga = rrugaNgaKufijte(furnizuesi.idPlaneti(),
+                                marresi.idPlaneti(), kufijKohe, grafAktiv,
+                                kapacitetRezervuar, true);
+                        if (!rruga.uGjet() || !mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) continue;
+                    }
                     long neStok = llogaritDisponueshmeri(burimi, stokRezervuar);
                     long neRruge = kapacitetiLire(rruga, sipasRruges, kapacitetRezervuar);
                     long neMagazine = hapesiraNeMberritje(
@@ -240,6 +254,7 @@ public final class ShperndarjeGreedy {
                 if (uShteruaRruge) {
                     // Vetem ndryshimi i grafit aktiv e ben cache-in te pavlefshem.
                     kufijtePerMarres.clear();
+                    kufijKohe = null;
                     grafAktiv = krijoGrafMeKapacitet(graf, kapacitetRezervuar);
                 }
                 ePlanifikuarPerMarrës = Math.addExact(ePlanifikuarPerMarrës, sasia);
@@ -293,7 +308,7 @@ public final class ShperndarjeGreedy {
     /**
      * Per rastet ende mbi rezerve: para renies nen rezerve.
      * Per emergjencat tashme nen rezerve: para shterimit fizik.
-     * Kontrollohet edhe horizonti. Rruga alternative me e shpejte nuk kerkohet.
+     * Kontrollohet edhe horizonti, edhe per rrugen alternative me te shpejte.
      */
     private static boolean mbrrinNeKohe(ParashikimResursi p,
             double ore, int horizontDite) {
