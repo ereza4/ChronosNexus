@@ -13,7 +13,12 @@ public record RezultatShperndarjeje(
         Map<String, Long> mungesaPaMbuluara,
         Map<String, Long> stokRezervuar,
         Map<Integer, Long> kapacitetRezervuar,
-        int kerkimeDijkstra) {
+        int kerkimeDijkstra, long nyjeEksploruara, long kandidateVleresuar, long furnizuesArritshem) {
+    public RezultatShperndarjeje(String varianti, List<ParashikimResursi> parashikimet,
+            List<PlanTransferimi> planet, Map<String, Long> mungesaPaMbuluara,
+            Map<String, Long> stokRezervuar, Map<Integer, Long> kapacitetRezervuar, int kerkimeDijkstra) {
+        this(varianti, parashikimet, planet, mungesaPaMbuluara, stokRezervuar, kapacitetRezervuar, kerkimeDijkstra, 0, 0, 0);
+    }
     public RezultatShperndarjeje {
         parashikimet = List.copyOf(parashikimet);
         planet = List.copyOf(planet);

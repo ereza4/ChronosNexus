@@ -162,6 +162,7 @@ public final class ShperndarjeGreedy {
         Graf grafAktiv = graf;
         List<PlanTransferimi> transferet = new ArrayList<>();
         int kerkime = 0;
+        long nyje = 0, kandidate = 0, arritshem = 0;
 
         // Nje konsumator mund te kete disa furnizues; rezervimet ndahen mes resurseve.
         for (ParashikimResursi kerkesa : nevojat) {
@@ -186,6 +187,7 @@ public final class ShperndarjeGreedy {
                 if (kufij == null) {
                     kufij = kufijteDrejtMarresit(marresi.idPlaneti(), hyrjet, kapacitetRezervuar, false);
                     kufijtePerMarres.put(marresi.idPlaneti(), kufij);
+                    nyje += kufij.dist().size();
                     kerkime++; // Nje kerkese Dijkstra ne graf te kthyer.
                 }
                 List<FurnizuesIRenditur> teArritshem = new ArrayList<>();
@@ -196,17 +198,20 @@ public final class ShperndarjeGreedy {
                 }
                 teArritshem.sort(Comparator.comparingDouble(FurnizuesIRenditur::kufiriKostos)
                         .thenComparingInt(f -> f.burimi().resurs().idPlaneti()));
+                arritshem += teArritshem.size();
                 Kandidat meIMiri = null;
                 for (FurnizuesIRenditur f : teArritshem) {
                     // Nuk mund te fitoje as ne rast te nje rruge me kosto minimale.
                     // Toleranca mbulon diferencat e rrumbullakimit ne double.
                     if (meIMiri != null && f.kufiriKostos() > meIMiri.rruga().kosto() + 1e-9) break;
+                    kandidate++;
                     ParashikimResursi burimi = f.burimi();
                     ResursPlanet furnizuesi = burimi.resurs();
                     RezultatRruge rruga = rrugaNgaKufijte(furnizuesi.idPlaneti(),
                             marresi.idPlaneti(), kufij, grafAktiv, kapacitetRezervuar, false);
                     // Ne rast barazie rruga zgjidhet nga Dijkstra origjinal.
                     if (rruga.nyjeEksploruara() > 0) kerkime++;
+                    nyje += rruga.nyjeEksploruara();
                     if (!rruga.uGjet()) continue;
                     if (!mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) {
                         // Nje kerkese e kundert sipas kohes per te gjithe furnizuesit.
@@ -214,11 +219,14 @@ public final class ShperndarjeGreedy {
                         if (kufijKohe == null) {
                             kufijKohe = kufijteDrejtMarresit(marresi.idPlaneti(),
                                     hyrjet, kapacitetRezervuar, true);
+                            nyje += kufijKohe.dist().size();
                             kerkime++;
                         }
                         rruga = rrugaNgaKufijte(furnizuesi.idPlaneti(),
                                 marresi.idPlaneti(), kufijKohe, grafAktiv,
                                 kapacitetRezervuar, true);
+                        if (rruga.nyjeEksploruara() > 0) kerkime++;
+                        nyje += rruga.nyjeEksploruara();
                         if (!rruga.uGjet() || !mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) continue;
                     }
                     long neStok = llogaritDisponueshmeri(burimi, stokRezervuar);
@@ -264,7 +272,7 @@ public final class ShperndarjeGreedy {
         }
         return new RezultatShperndarjeje(urgjenca ? "URGJENCE" : "BAZE",
                 parashikimet, transferet, mbetje, stokRezervuar,
-                kapacitetRezervuar, kerkime);
+                kapacitetRezervuar, kerkime, nyje, kandidate, arritshem);
     }
 
     /** Minimumi i stokut te lire sot dhe te stoku te lire ne fund te horizontit. */

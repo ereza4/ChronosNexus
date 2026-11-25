@@ -315,7 +315,10 @@ public final class TestSimulimEkzekutimi {
         VleresimCivilizimi.llogaritFaktik(List.of(), paInvestime(), paraK);
         var fundK = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(), 3, 0, true);
         ok(fundK.ekzekutimi().njesiDorezuara() == 35 && fundK.ekzekutimi().karburantPerdorur() == 5, "Kronologjia dorezon pas ripozicionimit");
+        ok(paraK.statistika().nisjeBosh() == 1 && paraK.statistika().boshAktive() == 1 && paraK.statistika().distanceBoshPerf() == 0, "Bosh aktiv nuk eshte perfunduar");
+        ok(fundK.statistika().suksesBosh() == 1 && fundK.statistika().boshAktive() == 0 && fundK.statistika().distanceBoshPerf() == 7 && fundK.statistika().distanceNgarkuarPerf() == 10, "Distanca e perfunduar e dy fazave");
         var prish = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.prishAnije(1), null)), 3, 0, true);
+        ok(prish.statistika().deshtimBosh() == 1 && prish.statistika().boshAktive() == 0 && prish.statistika().distanceBoshPerf() == 0, "Prishja bosh ne statistika");
         ok(prish.ekzekutimi().njesiDorezuara() == 0 && prish.ekzekutimi().njesiHumbura() == 0 && prish.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Prishja bosh nuk humb ngarkese");
         var bllok = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.blloko(1), null)), 3, 0, true);
         ok(bllok.ekzekutimi().njesiDorezuara() == 0 && bllok.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Bllokimi para ngarkimit pengon transportin");
@@ -344,6 +347,11 @@ public final class TestSimulimEkzekutimi {
         ok(vonuar.anijetFinale().get(1).eLireNgaOra() > 2, "Disponueshmeria e perditesuar");
         var fund = probabilistik(g, flota, 6, 4, false);
         var perserit = probabilistik(g, flota, 6, 4, false);
+        ok(baz.statistika().udhetimeMeVonese() == 0 && baz.statistika().vonesaCaktuarOre() == 0, "Pa vonese deterministe");
+        ok(fund.statistika().udhetimeMeVonese() == 1 && fund.statistika().vonesaCaktuarOre() > 0 && fund.statistika().vonesaCaktuarOre() <= 4, "Vonesa e matur");
+        ok(fund.statistika().vonesaCaktuarOre() == perserit.statistika().vonesaCaktuarOre(), "Statistikat e voneses riprodhohen");
+        ok(fund.statistika().riplanifikimNs() > 0 && fund.statistika().kerkimeDijkstraResurse() > 0 && fund.statistika().nyjeDijkstraResurse() > 0, "Matje reale te riplanifikimit dhe kerkimit");
+        ok(fund.statistika().kandidateResurse() > 0 && fund.statistika().furnizuesTeArritshem() >= fund.statistika().kandidateResurse(), "Kandidate dhe pruning konsistent");
         ok(fund.ekzekutimi().njesiDorezuara() == 35 && fund.ekzekutimi().kostoOperative() > 10, "Dorezim i vonuar dhe kosto shtese");
         ok(fund.ekzekutimi().equals(perserit.ekzekutimi()) && fund.riplanifikime() == perserit.riplanifikime(), "Seed i riprodhueshem");
         ok(vonuar.riplanifikime() > 1, "Ri-planifikim pas ndryshimit te orarit");
@@ -351,6 +359,7 @@ public final class TestSimulimEkzekutimi {
         var deshtim = probabilistik(g, List.of(paBesim), 2, 0, false);
         ok(deshtim.ekzekutimi().njesiDorezuara() == 0 && deshtim.ekzekutimi().njesiHumbura() == 35, "Deshtim me probabilitet 1");
         ok(deshtim.ekzekutimi().numero("DESHTUAR") == 1 && deshtim.riplanifikime() > 1, "Deshtimi regjistrohet dhe riplanifikohet");
+        ok(deshtim.statistika().deshtimProbabilistikNgarkuar() == 1 && deshtim.statistika().distanceNgarkuarPerf() == 0, "Deshtim probabilistik i matur");
         g.shtoPlanet(new Planet(3, 2, 0, 100, 2, 2, 5));
         g.shtoRruge(new Rruge(2, 3, 1, 7, 1, 2, 0, 100, 1, true));
         var larg = List.of(new Anije(1, 3, 100, 10, 10, 1, 0, 1, 5, Set.of("USHQIM")));

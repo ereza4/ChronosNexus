@@ -68,6 +68,11 @@ final class DemoKronologji {
 
     public static void main(String[] args) {
         try {
+            Path eksport = null;
+            if (args.length >= 2 && args[args.length-2].equals("--csv")) {
+                eksport = Path.of(args[args.length-1]);
+                args = java.util.Arrays.copyOf(args, args.length-2);
+            }
             boolean probabilistik = args.length == 6 || args.length == 7;
             if (args.length > 7 || (args.length == 4 && !args[3].equals("ripozicionim"))
                     || args.length == 5 || (probabilistik && (!args[3].equals("pasiguri")
@@ -90,11 +95,13 @@ final class DemoKronologji {
             var kerkesat = java.nio.file.Files.exists(kerkesatCsv)
                     ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
                     : java.util.List.<model.KerkeseMisioni>of();
+            long fillimi = System.nanoTime();
             var rezultat = probabilistik ? SimulimEkzekutimi.ekzekutoProbabilistik(grafi, anijet,
                     7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
                     new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])))
                     : SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
                     7, 2, investimet, kerkesat, ngjarjet, ore, 0, ripoziciono);
+            long kohaNs = System.nanoTime() - fillimi;
             var ek = rezultat.ekzekutimi();
             System.out.printf(Locale.US,
                     "=== SIMULIMI KRONOLOGJIK ===%n" +
@@ -115,6 +122,26 @@ final class DemoKronologji {
                     vleresimi.civilizationScore(), vleresimi.mbulimiIPopullsise(),
                     vleresimi.siguriaEResurseve(), vleresimi.infrastrukturaERealizuar(),
                     vleresimi.realizimiIMisioneve());
+            var st = rezultat.statistika();
+            System.out.printf(Locale.US, "Statistika: koheNs=%d RiplanifikimNs=%d DijkstraResurse=%d NyjeResurse=%d Kandidate=%d Arritshem=%d Reduktim=%.2f%%%n",
+                    kohaNs, st.riplanifikimNs(), st.kerkimeDijkstraResurse(), st.nyjeDijkstraResurse(), st.kandidateResurse(), st.furnizuesTeArritshem(), st.reduktimKandidate());
+            System.out.printf(Locale.US, "Ripozicionime: nisur=%d sukses=%d deshtim=%d aktive=%d DistancaBoshPerf=%.2f DistancaNgarkuarPerf=%.2f%n",
+                    st.nisjeBosh(), st.suksesBosh(), st.deshtimBosh(), st.boshAktive(), st.distanceBoshPerf(), st.distanceNgarkuarPerf());
+            System.out.printf(Locale.US, "NisjeNgarkuar=%d DeshtimeProbNgarkuar=%d UdhetimeMeVonese=%d VonesaCaktuarOre=%.6f%n",
+                    st.nisjeNgarkuar(), st.deshtimProbabilistikNgarkuar(), st.udhetimeMeVonese(), st.vonesaCaktuarOre());
+            if (eksport != null) {
+                String header = "varianti,seed,vonesaMaksOre,ore,koheNs,riplanifikime,riplanifikimNs,riplanifikimMesatarNs,kerkimeDijkstraResurse,nyjeDijkstraResurse,kandidateResurse,furnizuesTeArritshem,reduktimKandidatePct,nisjeBosh,suksesBosh,deshtimBosh,boshAktive,nisjeNgarkuar,deshtimProbNgarkuar,udhetimeMeVonese,vonesaCaktuarOre,distanceBoshPerf,distanceNgarkuarPerf,dorezuar,humbur,karburant,kosto,civilizationScore";
+                String row = String.join(",", java.util.stream.Stream.of(
+                        (probabilistik ? "probabilistik" : "determinist") + (ripoziciono ? "_ripozicionim" : ""),
+                        probabilistik ? args[4] : "", probabilistik ? args[5] : "", ore, kohaNs,
+                        rezultat.riplanifikime(), st.riplanifikimNs(), rezultat.riplanifikime() == 0 ? 0 : (double) st.riplanifikimNs()/rezultat.riplanifikime(),
+                        st.kerkimeDijkstraResurse(), st.nyjeDijkstraResurse(), st.kandidateResurse(), st.furnizuesTeArritshem(),
+                        st.reduktimKandidate(), st.nisjeBosh(), st.suksesBosh(), st.deshtimBosh(), st.boshAktive(), st.nisjeNgarkuar(),
+                        st.deshtimProbabilistikNgarkuar(), st.udhetimeMeVonese(), st.vonesaCaktuarOre(), st.distanceBoshPerf(), st.distanceNgarkuarPerf(),
+                        ek.njesiDorezuara(), ek.njesiHumbura(), ek.karburantPerdorur(), ek.kostoOperative(), vleresimi.civilizationScore())
+                        .map(String::valueOf).toList());
+                java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
+            }
             System.out.println("KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; "
                     + "shkenca/zgjerimi te pamatura, pa ndryshime popullsie."
                     + (probabilistik ? " Pasiguri: seed=" + args[4] + ", vonesaMaksOre=" + args[5]

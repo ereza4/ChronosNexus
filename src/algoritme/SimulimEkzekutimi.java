@@ -211,6 +211,18 @@ public final class SimulimEkzekutimi {
     public record GjendjaAnije(int id, int planetParaMberritjes,
             double karburantiMbetur, double eLireNgaOra, boolean neUdhetim) { }
 
+    /** Distanca e perfunduar: vetem udhetimet qe arrijne me sukses fizik.
+     * Vonesa e caktuar: shuma e vonesave te gjeneruara ne nisje, edhe per udhetimet aktive. */
+    public record StatistikaKronologjike(long riplanifikimNs, long kerkimeDijkstraResurse,
+            long nyjeDijkstraResurse, long kandidateResurse, long furnizuesTeArritshem,
+            long nisjeBosh, long suksesBosh, long deshtimBosh, long nisjeNgarkuar,
+            long deshtimProbabilistikNgarkuar, long udhetimeMeVonese,
+            double vonesaCaktuarOre, double distanceBoshPerf, double distanceNgarkuarPerf) {
+        public long boshAktive() { return nisjeBosh - suksesBosh - deshtimBosh; }
+        public double reduktimKandidate() { return furnizuesTeArritshem == 0 ? 0 :
+                100.0 * (furnizuesTeArritshem - kandidateResurse) / furnizuesTeArritshem; }
+    }
+
     public record RezultatIntegruar(RezultatEkzekutimi ekzekutimi, Graf gjendjaFinale,
             Map<Integer, GjendjaAnije> anijetFinale,
             long mungesaReale, long humbjeNgaKapaciteti,
@@ -218,8 +230,9 @@ public final class SimulimEkzekutimi {
             int riplanifikime, int misioneTeShtyraNePlan,
             Map<String, Long> nevojaNetoSipasResursit,
             Map<String, Long> mungesaSipasResursit,
-            List<Integer> idsNdertimeveTePerfunduara) {
+            List<Integer> idsNdertimeveTePerfunduara, StatistikaKronologjike statistika) {
         public RezultatIntegruar {
+            Objects.requireNonNull(statistika);
             Objects.requireNonNull(ekzekutimi);
             Objects.requireNonNull(gjendjaFinale);
             anijetFinale = Map.copyOf(anijetFinale);
@@ -317,10 +330,20 @@ public final class SimulimEkzekutimi {
         private final Map<Integer, KerkeseMisioni> urgjencaNeUdhetim = new HashMap<>();
         private boolean ndryshimOrari;
 
+        private long riplanNs, kerkimeResurse, nyjeResurse, kandidateResurse, furnizuesArritshem;
+        private long nisjeBosh, suksesBosh, deshtimBosh, nisjeNgarkuar, deshtimProbNgarkuar, meVonese;
+        private double vonesaTotale, distanceBosh, distanceNgarkuar;
+        private final Map<Integer, Double> distancaNisjes = new HashMap<>();
+        private double distanca(List<Integer> ids) {
+            double d = 0; for (int id : ids) d += kontrollues.lexoRruge(id).distanca(); return d;
+        }
         private double vonesa(int id, double besueshmeria) {
             if (rast == null) return 0;
             if (rast.nextDouble() >= besueshmeria) deshtimeProbabilistike.add(id);
-            return rast.nextDouble() * pasiguri.vonesaMaksOre();
+            double d = rast.nextDouble() * pasiguri.vonesaMaksOre();
+            if (d > EPS) meVonese++;
+            vonesaTotale += d;
+            return d;
         }
         private void riktheUrgjencen(int id) {
             KerkeseMisioni k = urgjencaNeUdhetim.remove(id);
@@ -471,7 +494,10 @@ public final class SimulimEkzekutimi {
             return new RezultatIntegruar(rezultati, grafMeStok(), gjendjaAnijeve(),
                     mungesa, mbetje, ngjarjeKryera, ndertimeKryera,
                     numriRiplanifikimeve, teShtyra, nevojaNetoSipasResursit,
-                    mungesaSipasResursit, idNdertimeveTePerfunduara);
+                    mungesaSipasResursit, idNdertimeveTePerfunduara,
+                    new StatistikaKronologjike(riplanNs, kerkimeResurse, nyjeResurse, kandidateResurse, furnizuesArritshem,
+                    nisjeBosh, suksesBosh, deshtimBosh, nisjeNgarkuar, deshtimProbNgarkuar, meVonese,
+                    vonesaTotale, distanceBosh, distanceNgarkuar));
         }
 
         /** Per anijet ne udhetim pozicioni eshte origjina e fundit, jo destinacioni. */
@@ -553,6 +579,7 @@ public final class SimulimEkzekutimi {
         }
 
         private void riplanifiko() {
+            long fillim = System.nanoTime();
             // Hiq vetem vendimet ende te PA-NISURA, jo transportet ne udhetim.
             for (CaktimMisioni c : tePlanifikuara) {
                 status.remove(c.mision().id());
@@ -563,6 +590,11 @@ public final class SimulimEkzekutimi {
             sinkronizo();
             RezultatMisioneve plan = ripoziciono && udhetimeBosh.isEmpty()
                     ? kontrollues.misionetMeRipozicionim() : kontrollues.misionet();
+            var sr = kontrollues.shperndarja();
+            kerkimeResurse += sr.kerkimeDijkstra();
+            nyjeResurse += sr.nyjeEksploruara();
+            kandidateResurse += sr.kandidateVleresuar();
+            furnizuesArritshem += sr.furnizuesArritshem();
             teShtyra = plan.arsyetEShtyrjes().size();
             for (CaktimMisioni c : plan.caktimet()) {
                 if (idMisioni == Integer.MAX_VALUE)
@@ -584,6 +616,7 @@ public final class SimulimEkzekutimi {
                 status.put(id, "CAKTUAR");
             }
             numriRiplanifikimeve++;
+            riplanNs += System.nanoTime() - fillim;
         }
 
         private boolean mberritjetBosh() {
@@ -595,12 +628,16 @@ public final class SimulimEkzekutimi {
                 GjendjeAnije a = anijet.get(e.getKey());
                 a.lireNga = ora;
                 if (deshtimeProbabilistike.remove(u.idMisioni())) {
+                    deshtimBosh++;
                     // Udhetim bosh i deshtuar: anija kthehet ne origjine.
                     status.remove(u.idMisioni());
                 } else {
+                    suksesBosh++;
+                    distanceBosh += distancaNisjes.get(u.idMisioni());
                     a.planeti = u.destinacion();
                     status.remove(u.idMisioni());
                 }
+                distancaNisjes.remove(u.idMisioni());
                 it.remove();
                 ndryshoi = true;
             }
@@ -622,6 +659,7 @@ public final class SimulimEkzekutimi {
                 String k = t.te() + ":" + t.lloji();
                 ResursPlanet r = kontrollues.lexoResurs(t.te(), t.lloji());
                 if (deshtimeProbabilistike.remove(id)) {
+                    deshtimProbNgarkuar++;
                     humbur = Math.addExact(humbur, t.sasia());
                     status.put(id, "DESHTUAR");
                     arsye.put(id, "Deshtim probabilistik i transportit");
@@ -639,6 +677,10 @@ public final class SimulimEkzekutimi {
                     dorezuar = Math.addExact(dorezuar, t.sasia());
                     status.put(id, "PERFUNDUAR");
                 }
+                // Mberritja fizike pa deshtim probabilistik, edhe kur dorezimi refuzohet.
+                if (!"Deshtim probabilistik i transportit".equals(arsye.get(id)))
+                    distanceNgarkuar += distancaNisjes.get(id);
+                distancaNisjes.remove(id);
                 if ("DESHTUAR".equals(status.get(id))) riktheUrgjencen(id);
                 else urgjencaNeUdhetim.remove(id);
                 ndryshoi = true;
@@ -699,6 +741,8 @@ public final class SimulimEkzekutimi {
             anijet.remove(idAnije);
             UdhetimBosh bosh = udhetimeBosh.remove(idAnije);
             if (bosh != null) {
+                deshtimBosh++;
+                distancaNisjes.remove(bosh.idMisioni());
                 status.remove(bosh.idMisioni());
                 deshtimeProbabilistike.remove(bosh.idMisioni());
             } // Nuk kishte ngarkese ne anije.
@@ -709,6 +753,7 @@ public final class SimulimEkzekutimi {
                     humbur = Math.addExact(humbur, c.mision().transferimi().sasia());
                     status.put(c.mision().id(), "DESHTUAR");
                     arsye.put(c.mision().id(), "Anija u shkaterrua gjate udhetimit");
+                    distancaNisjes.remove(c.mision().id());
                     deshtimeProbabilistike.remove(c.mision().id());
                     riktheUrgjencen(c.mision().id());
                     it.remove();
@@ -739,6 +784,8 @@ public final class SimulimEkzekutimi {
                         arsye.put(c.mision().id(), "Ripozicionimi i pamundur");
                     } else {
                         a.karburanti = Math.max(0, a.karburanti - bosh.karburant());
+                        nisjeBosh++;
+                        distancaNisjes.put(c.mision().id(), distanca(bosh.idRrugeve()));
                         double shtese = vonesa(c.mision().id(), bosh.besueshmeria());
                         a.lireNga = bosh.oraMarrjes() + shtese;
                         udhetimeBosh.put(c.idAnije(), new UdhetimBosh(c.mision().id(), t.nga(), a.lireNga));
@@ -767,6 +814,8 @@ public final class SimulimEkzekutimi {
                 }
                 stok.put(k, stok.get(k) - t.sasia());
                 a.karburanti -= c.karburantPerdorur();
+                nisjeNgarkuar++;
+                distancaNisjes.put(c.mision().id(), distanca(t.idRrugeve()));
                 double shtese = vonesa(c.mision().id(), c.besueshmeriaTotale());
                 a.lireNga = c.mberritjeOre() + shtese;
                 double kostoShtese = shtese * flota.get(c.idAnije()).kostoPerOre();
