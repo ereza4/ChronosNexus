@@ -50,3 +50,4 @@ data/extreme/
 
 # Profilizimi Hapi 7.1 - JFR, CSV, dataset-e dhe log-e lokale
 rezultate/profil_hapi71*/
+/rezultate/profil_hapi721/
