@@ -1,3 +1,4 @@
+import graf.Dijkstra.RezultatRruge;
 import algoritme.*;
 import graf.*;
 import model.*;
@@ -51,10 +52,10 @@ public class TestEksperimente {
         }
         ok(total==1200,"1200 kerkesa te perseritshme me seed 2026");
         var lista=List.of(new Infrastrukture(1,1,"A",4,60,60,60,60,1),new Infrastrukture(2,1,"B",5,80,80,80,80,1),new Infrastrukture(3,1,"C",5,65,65,65,65,1));
-        var dp=KnapsackDP.zgjidh(lista,9);var greedy=KnapsackGreedy.zgjidh(lista,9);
+        var dp=Knapsack.dp(lista,9);var greedy=Knapsack.greedy(lista,9);
         ok(dp.kostoPerdorur()<=9 && greedy.kostoPerdorur()<=9,"Buxheti i Knapsack respektohet");
         ok(dp.pike10()>=greedy.pike10(),"DP nuk mund te jete me i dobet se Greedy");
-        Graf orig=LexuesIDhenave.lexo(Path.of("data","test5"));
+        Graf orig=LexuesCSV.lexoGraf(Path.of("data","test5"));
         ok(orig.numriPlanetave()==5,"Dataset-i ekzistues lexohet");
         for(int i=1;i<=5;i++)for(int j=1;j<=5;j++)for(var pr:KostoRruges.Profili.values())njejte(Dijkstra.gjejRrugen(orig,i,j,pr),Dijkstra.gjejRrugen(orig,i,j,pr,false));
         ok(true,"75 kerkesa test5 perputhen me Dijkstra standard");

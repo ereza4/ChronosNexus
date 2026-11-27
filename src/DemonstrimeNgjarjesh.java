@@ -1,16 +1,13 @@
 // Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.CacheRrugesh;
 import algoritme.KostoRruges;
-import algoritme.LexuesAnijesh;
-import algoritme.LexuesKerkesashMisioni;
-import algoritme.LexuesNgjarjeshKohore;
+import graf.LexuesCSV;
 import algoritme.MenaxhimVendndodhjesh;
 import algoritme.ProcesuesNgjarjeshKohore;
 import algoritme.RiplanifikimSelektiv;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,8 +32,8 @@ class DemoRiplanifikim {
             int horizont = args.length > 0 ? Integer.parseInt(args[0]) : 7;
             int rezerve = args.length > 1 ? Integer.parseInt(args[1]) : 2;
             Path dosja = args.length > 2 ? Path.of(args[2]) : Path.of("data", "test5");
-            Graf graf = LexuesIDhenave.lexo(dosja);
-            List<Anije> anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+            Graf graf = LexuesCSV.lexoGraf(dosja);
+            List<Anije> anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
             RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(graf, anijet, horizont, rezerve);
             Set<CacheRrugesh.Celes> kerkesat = new LinkedHashSet<>();
             for (PlanTransferimi p : kontrollues.shperndarja().planet())
@@ -125,13 +122,13 @@ final class DemoNgjarje {
             Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
             Path csv = args.length > 1 ? Path.of(args[1]) : dosja.resolve("ngjarjet.csv");
             int horizont = args.length > 2 ? Integer.parseInt(args[2]) : 7;
-            var graf = LexuesIDhenave.lexo(dosja);
-            var anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+            var graf = LexuesCSV.lexoGraf(dosja);
+            var anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
             Path csvMisione = dosja.resolve("kerkesat_misioneve.csv");
             List<KerkeseMisioni> kerkesat = Files.exists(csvMisione)
-                    ? LexuesKerkesashMisioni.lexo(csvMisione, graf) : List.of();
+                    ? LexuesCSV.lexoKerkesaMisioni(csvMisione, graf) : List.of();
             var kontrollues = new RiplanifikimSelektiv(graf, anijet, horizont, 2, kerkesat);
-            var ngjarjet = LexuesNgjarjeshKohore.lexo(csv, graf);
+            var ngjarjet = LexuesCSV.lexoNgjarje(csv, graf);
             var hapat = ProcesuesNgjarjeshKohore.perpuno(kontrollues, ngjarjet);
             System.out.println("Ngjarje te perpunuara: " + hapat.size());
             for (var h : hapat)
@@ -151,8 +148,8 @@ final class DemoVendndodhje {
     private DemoVendndodhje() { }
     public static void main(String[] args) throws Exception {
         Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
-        var graf = LexuesIDhenave.lexo(dosja);
-        var anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+        var graf = LexuesCSV.lexoGraf(dosja);
+        var anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
         var kontrollues = new RiplanifikimSelektiv(graf, anijet, 7, 2);
         var menaxhues = new MenaxhimVendndodhjesh(kontrollues);
         long vjeter = kontrollues.gjendjaGrafit().gjejPlanet(1).popullsia();

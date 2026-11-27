@@ -1,20 +1,16 @@
-import algoritme.KnapsackDP;
-import algoritme.KnapsackGreedy;
+import algoritme.Knapsack;
 import algoritme.KostoRruges;
-import algoritme.LexuesAnijesh;
-import algoritme.LexuesKerkesashMisioni;
-import algoritme.LexuesInfrastrukture;
+import graf.LexuesCSV;
 import algoritme.ParashikimResursesh;
-import algoritme.RezultatKnapsack;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
-import algoritme.RezultatCivilizimi;
+import algoritme.Knapsack.RezultatKnapsack;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
+import algoritme.VleresimCivilizimi.RezultatCivilizimi;
 import algoritme.VleresimCivilizimi;
 import algoritme.RiplanifikimSelektiv;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -71,16 +67,16 @@ public final class Main {
             throw new IllegalArgumentException("Dosja, horizonti, rezerva, buxheti ose ngjarja jane te pavlefshme");
         }
 
-        Graf graf = LexuesIDhenave.lexo(dosja);
-        List<Anije> anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
-        var projektet = LexuesInfrastrukture.lexo(
+        Graf graf = LexuesCSV.lexoGraf(dosja);
+        List<Anije> anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
+        var projektet = LexuesCSV.lexoInfrastrukture(
                 dosja.resolve("infrastruktura.csv"), dosja.resolve("planetet.csv"));
         // Mbron tabelen dydimensionale te Knapsack nga buxhetet jorealiste.
         if (((long) projektet.size() + 1) * ((long) buxheti + 1) > 8_000_000L) {
             throw new IllegalArgumentException("Tabela Knapsack DP do te ishte shume e madhe");
         }
-        RezultatKnapsack dp = KnapsackDP.zgjidh(projektet, buxheti);
-        RezultatKnapsack greedy = KnapsackGreedy.zgjidh(projektet, buxheti);
+        RezultatKnapsack dp = Knapsack.dp(projektet, buxheti);
+        RezultatKnapsack greedy = Knapsack.greedy(projektet, buxheti);
         List<ParashikimResursi> parashikimet =
                 ParashikimResursesh.llogarit(graf, horizontDite, diteRezerve);
 
@@ -88,7 +84,7 @@ public final class Main {
         // llogarisim dy here te njejtat plane gjate integrimit.
         Path csvMisione = dosja.resolve("kerkesat_misioneve.csv");
         var kerkesatJashtme = Files.exists(csvMisione)
-                ? LexuesKerkesashMisioni.lexo(csvMisione, graf) : List.<model.KerkeseMisioni>of();
+                ? LexuesCSV.lexoKerkesaMisioni(csvMisione, graf) : List.<model.KerkeseMisioni>of();
         RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(
                 graf, anijet, horizontDite, diteRezerve, kerkesatJashtme);
         RezultatShperndarjeje shperndarja = kontrollues.shperndarja();

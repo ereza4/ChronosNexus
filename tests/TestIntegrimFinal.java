@@ -1,11 +1,11 @@
-import algoritme.LexuesAnijesh;
+import graf.LexuesCSV;
 import algoritme.PlanifikimMisioneve;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.ShperndarjeGreedy;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.nio.file.Path;
 import java.util.List;
 import model.Anije;
@@ -48,7 +48,7 @@ public class TestIntegrimFinal {
     public static void main(String[] args) throws Exception {
         Main.RezultatIntegrimi fill = Main.ekzekuto(DATA, 7, 2, 100, "pa");
         Graf g = fill.grafFillestar();
-        List<Anije> flota = LexuesAnijesh.lexo(DATA.resolve("anijet.csv"), g);
+        List<Anije> flota = LexuesCSV.lexoAnije(DATA.resolve("anijet.csv"), g);
         kontrollo(g.numriPlanetave() == 5 && g.numriRrugeve() == 8 && g.numriResurseve() == 10,
                 "Leximi i grafit, rrugeve dhe resurseve nga Main");
         kontrollo(fill.nrAnijesh() == 7 && fill.nrProjektesh() == 6,

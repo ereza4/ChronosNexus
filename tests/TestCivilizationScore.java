@@ -1,8 +1,9 @@
-import algoritme.KnapsackDP;
-import algoritme.RezultatCivilizimi;
-import algoritme.RezultatKnapsack;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
+import graf.LexuesCSV;
+import algoritme.Knapsack;
+import algoritme.VleresimCivilizimi.RezultatCivilizimi;
+import algoritme.Knapsack.RezultatKnapsack;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.VleresimCivilizimi;
 import algoritme.SimulimEkzekutimi;
 import graf.Graf;
@@ -74,7 +75,7 @@ public class TestCivilizationScore {
                                 karburant, kosto, besueshmeri)), Map.of())
                 : new RezultatMisioneve("PRIORITET", List.of(m), List.of(),
                         Map.of(1, "Nuk ka anije"));
-        return new Rast(g, List.of(), KnapsackDP.zgjidh(List.of(), 0), s, rm);
+        return new Rast(g, List.of(), Knapsack.dp(List.of(), 0), s, rm);
     }
 
 
@@ -96,7 +97,7 @@ public class TestCivilizationScore {
     }
 
     private static void testoFaktikun() {
-        RezultatKnapsack bosh = KnapsackDP.zgjidh(List.of(), 0);
+        RezultatKnapsack bosh = Knapsack.dp(List.of(), 0);
         Graf kritike = njePlanet(100, 0, 10, 5, 30);
         var fillim = faktik(kritike, List.of(), bosh, List.of(), List.of(), 0);
         ok(fillim.nevojaNetoGjithsej() == 0 && fillim.mungesaReale() == 0,
@@ -152,7 +153,7 @@ public class TestCivilizationScore {
 
         Infrastrukture p1 = new Infrastrukture(101, 1, "Qender 1", 10, 0, 0, 0, 50, 1);
         Infrastrukture p2 = new Infrastrukture(102, 1, "Qender 2", 10, 0, 0, 0, 50, 2);
-        var teZgjedhura = KnapsackDP.zgjidh(List.of(p1, p2), 20);
+        var teZgjedhura = Knapsack.dp(List.of(p1, p2), 20);
         var paPerfundim = faktik(njePlanet(100, 0, 0, 10, 100),
                 List.of(p1, p2), teZgjedhura, List.of(), List.of(), 0);
         ok(paPerfundim.ndertimeTePerfunduara() == 0
@@ -212,11 +213,11 @@ public class TestCivilizationScore {
 
         var dataset = java.nio.file.Path.of("data/test5");
         try {
-            Graf real = graf.LexuesIDhenave.lexo(dataset);
-            var flota = algoritme.LexuesAnijesh.lexo(dataset.resolve("anijet.csv"), real);
-            var proj = algoritme.LexuesInfrastrukture.lexo(
+            Graf real = LexuesCSV.lexoGraf(dataset);
+            var flota = LexuesCSV.lexoAnije(dataset.resolve("anijet.csv"), real);
+            var proj = LexuesCSV.lexoInfrastrukture(
                     dataset.resolve("infrastruktura.csv"), dataset.resolve("planetet.csv"));
-            var inv = KnapsackDP.zgjidh(proj, 100);
+            var inv = Knapsack.dp(proj, 100);
             var integruar = SimulimEkzekutimi.ekzekutoIntegruar(
                     real, flota, 7, 2, inv, List.of(), List.of(), 336);
             var score = VleresimCivilizimi.llogaritFaktik(proj, inv, integruar);
@@ -328,7 +329,7 @@ public class TestCivilizationScore {
         RezultatMisioneve mi = new RezultatMisioneve("PRIORITET", List.of(),
                 List.of(), Map.of());
         RezultatCivilizimi paTeDhena = VleresimCivilizimi.llogarit(bosh, List.of(),
-                KnapsackDP.zgjidh(List.of(), 0), sh, mi);
+                Knapsack.dp(List.of(), 0), sh, mi);
         ok(paTeDhena.siguriaEResurseve() == 0 && paTeDhena.mbulimiIPopullsise() == 0,
                 "Pa resurse, nuk supozohet mbulim 100% i popullsise");
         ok(paTeDhena.civilizationScore() == 0,
@@ -339,7 +340,7 @@ public class TestCivilizationScore {
         RezultatShperndarjeje paMungesa = new RezultatShperndarjeje("URGJENCE",
                 List.of(pr), List.of(), Map.of(), Map.of(), Map.of(), 0);
         RezultatCivilizimi sigurt = VleresimCivilizimi.llogarit(bosh, List.of(),
-                KnapsackDP.zgjidh(List.of(), 0), paMungesa, mi);
+                Knapsack.dp(List.of(), 0), paMungesa, mi);
         afer(sigurt.siguriaEResurseve(), 1, 1e-12,
                 "Kur ka regjistrim resursi dhe s'ka mungese, siguria=1");
         afer(sigurt.mbulimiIPopullsise(), 1, 1e-12,

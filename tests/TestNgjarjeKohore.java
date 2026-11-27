@@ -16,15 +16,15 @@ public final class TestNgjarjeKohore {
         ok(refuzoi, "Pritej refuzim");
     }
     public static void main(String[] args) throws Exception {
-        Graf g = LexuesIDhenave.lexo(Path.of("data/test5"));
-        var anijet = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), g);
+        Graf g = LexuesCSV.lexoGraf(Path.of("data/test5"));
+        var anijet = LexuesCSV.lexoAnije(Path.of("data/test5/anijet.csv"), g);
         Path csv = Files.createTempFile("ngjarjet-kohore-", ".csv");
         try {
             Files.writeString(csv, "ora,tipi,parametra\n"
                     + "4,MISION_URGJENT,88:1:2:USHQIM:1:24:10\n"
                     + "2,PRISH_ANIJE,1\n"
                     + "2,NDRYSHO_PRODHIM,1:USHQIM:1\n");
-            var n = LexuesNgjarjeshKohore.lexo(csv, g);
+            var n = LexuesCSV.lexoNgjarje(csv, g);
             ok(n.size() == 3, "Tre ngjarje");
             ok(n.get(0).ora() == 2 && n.get(1).ora() == 2 && n.get(2).ora() == 4,
                     "Renditje kronologjike");
@@ -52,15 +52,15 @@ public final class TestNgjarjeKohore {
                     new KerkeseMisioni(1,1,2,"USHQIM",1,2,1)));
             Files.writeString(csv, "gabim,tipi,parametra\n");
             boolean header = false;
-            try { LexuesNgjarjeshKohore.lexo(csv, g); } catch (IllegalArgumentException e) { header = true; }
+            try { LexuesCSV.lexoNgjarje(csv, g); } catch (IllegalArgumentException e) { header = true; }
             ok(header, "Kryetitulli i gabuar");
             Files.writeString(csv, "ora,tipi,parametra\n1,MISION_URGJENT,2:1:999:USHQIM:1:24:10\n");
             boolean planet = false;
-            try { LexuesNgjarjeshKohore.lexo(csv, g); } catch (IllegalArgumentException e) { planet = true; }
+            try { LexuesCSV.lexoNgjarje(csv, g); } catch (IllegalArgumentException e) { planet = true; }
             ok(planet, "Planet i panjohur refuzohet");
             Files.writeString(csv, "ora,tipi,parametra\n1,PRISH_ANIJE,notanumber\n");
             boolean numer = false;
-            try { LexuesNgjarjeshKohore.lexo(csv, g); } catch (IllegalArgumentException e) { numer = true; }
+            try { LexuesCSV.lexoNgjarje(csv, g); } catch (IllegalArgumentException e) { numer = true; }
             ok(numer, "Numer i pavlefshem refuzohet");
         } finally { Files.deleteIfExists(csv); }
         System.out.println("TE GJITHA TESTET E NGJARJEVE KOHORE KALUAN: " + teste + "/" + teste);

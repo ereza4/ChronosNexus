@@ -1,15 +1,14 @@
 import algoritme.CacheRrugesh;
 import algoritme.KostoRruges;
-import algoritme.LexuesAnijesh;
+import graf.LexuesCSV;
 import algoritme.PlanifikimMisioneve;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.RiplanifikimSelektiv;
 import algoritme.ShperndarjeGreedy;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,8 +70,8 @@ public class TestRiplanifikim {
         }
     }
     private static RiplanifikimSelektiv test5() throws Exception {
-        Graf graf = LexuesIDhenave.lexo(Path.of("data", "test5"));
-        List<Anije> flota = LexuesAnijesh.lexo(
+        Graf graf = LexuesCSV.lexoGraf(Path.of("data", "test5"));
+        List<Anije> flota = LexuesCSV.lexoAnije(
                 Path.of("data", "test5", "anijet.csv"), graf);
         return new RiplanifikimSelektiv(graf, flota, 7, 2);
     }

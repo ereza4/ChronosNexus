@@ -1,7 +1,11 @@
 package algoritme;
 
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
+
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+
 import graf.Graf;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.util.HashMap;
 import java.util.Collections;
 import java.util.TreeSet;

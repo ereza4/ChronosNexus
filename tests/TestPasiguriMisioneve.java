@@ -1,3 +1,4 @@
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
 import algoritme.*;
 import graf.*;
 import java.nio.file.Path;
@@ -105,8 +106,8 @@ public final class TestPasiguriMisioneve {
                 "Grafi origjinal nuk ndryshon");
         ok(anijet.get(0).karburantiAktual() == 12,
                 "Anija origjinale nuk ndryshon");
-        var real = LexuesIDhenave.lexo(Path.of("data/test5"));
-        var flota = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), real);
+        var real = LexuesCSV.lexoGraf(Path.of("data/test5"));
+        var flota = LexuesCSV.lexoAnije(Path.of("data/test5/anijet.csv"), real);
         var shperndarja = ShperndarjeGreedy.meUrgjence(real, 7, 2);
         var plani = PlanifikimMisioneve.mePrioritet(real, shperndarja, flota, 7);
         var ndikime = PasiguriMisioneve.gjenero(plani.caktimet(), 2026, 4);

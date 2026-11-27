@@ -1,3 +1,7 @@
+import graf.Dijkstra.RezultatRruge;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.Knapsack.RezultatKnapsack;
 // Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.*;
 import graf.*;
@@ -21,7 +25,7 @@ final class DemoEksperimente {
             int ngrohje=arg(args,3,2,0,100);
             int perseritje=arg(args,4,5,1,100);
             long seed=args.length>5?Long.parseLong(args[5]):2026;
-            Graf g=LexuesIDhenave.lexo(dosja);
+            Graf g=LexuesCSV.lexoGraf(dosja);
             Path csvDalje=menyra.equals("cache_skenare")
                     ? Path.of("rezultate","kontributi_riplanifikim.csv") : CSV;
             Files.createDirectories(csvDalje.getParent());
@@ -94,15 +98,15 @@ final class DemoEksperimente {
         System.out.println("Rruget: "+qs.size()+" kerkesa; rezultatet me/pa ndalim identike.");
     }
     private static void knapsack(BufferedWriter out,Graf g,Path dosja,int budget,int warm,int reps,long seed)throws IOException {
-        List<Infrastrukture> ps=LexuesInfrastrukture.lexo(dosja.resolve("infrastruktura.csv"),dosja.resolve("planetet.csv"));
+        List<Infrastrukture> ps=LexuesCSV.lexoInfrastrukture(dosja.resolve("infrastruktura.csv"),dosja.resolve("planetet.csv"));
         if((long)(ps.size()+1)*(budget+1)>8_000_000)throw new IllegalArgumentException("Tabele DP shume e madhe; zvogelo buxhetin ose projektet");
-        RezultatKnapsack dp=KnapsackDP.zgjidh(ps,budget),greedy=KnapsackGreedy.zgjidh(ps,budget);
+        RezultatKnapsack dp=Knapsack.dp(ps,budget),greedy=Knapsack.greedy(ps,budget);
         if(dp.pike10()<greedy.pike10())throw new IllegalStateException("DP nuk mund te jete me keq se Greedy");
-        for(int w=0;w<warm;w++){KnapsackDP.zgjidh(ps,budget);KnapsackGreedy.zgjidh(ps,budget);}
+        for(int w=0;w<warm;w++){Knapsack.dp(ps,budget);Knapsack.greedy(ps,budget);}
         for(int i=1;i<=reps;i++){
             boolean[] order=i%2==0?new boolean[]{false,true}:new boolean[]{true,false};
             for(boolean exact:order){
-                long t=System.nanoTime();RezultatKnapsack rez=exact?KnapsackDP.zgjidh(ps,budget):KnapsackGreedy.zgjidh(ps,budget);long ns=System.nanoTime()-t;
+                long t=System.nanoTime();RezultatKnapsack rez=exact?Knapsack.dp(ps,budget):Knapsack.greedy(ps,budget);long ns=System.nanoTime()-t;
                 ruaj(out,"knapsack",dosja,exact?"dp":"greedy",i,seed,g,ps.size(),ns,0,0,rez.pike());
             }
         }
@@ -242,7 +246,7 @@ final class DemoEksperimente {
 
     private static void integrim(BufferedWriter out,Graf g,Path dosja,int warm,int reps,long seed)throws IOException {
         if(g.numriPlanetave()>200)throw new IllegalArgumentException("Integrimi F4/F5 kufizohet ne 200 planete; per Large perdor rruge/cache/knapsack");
-        List<Anije> anije=LexuesAnijesh.lexo(dosja.resolve("anijet.csv"),g);
+        List<Anije> anije=LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"),g);
         for(int i=-warm;i<reps;i++) {
             RezultatShperndarjeje urgent=null;
             boolean[] rend=i%2==0?new boolean[]{true,false}:new boolean[]{false,true};

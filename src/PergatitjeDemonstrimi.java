@@ -1,10 +1,8 @@
-import algoritme.LexuesAnijesh;
-import algoritme.LexuesKerkesashMisioni;
+import graf.LexuesCSV;
 import algoritme.PlanifikimMisioneve;
-import algoritme.RezultatMisioneve;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
 import algoritme.ShperndarjeGreedy;
 import graf.Graf;
-import graf.LexuesIDhenave;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,12 +25,12 @@ public final class PergatitjeDemonstrimi {
 
     public static TeDhena lexoDhePlanifiko(Path dosja) throws IOException {
         Objects.requireNonNull(dosja, "Dosja mungon");
-        Graf graf = LexuesIDhenave.lexo(dosja);
-        List<Anije> anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+        Graf graf = LexuesCSV.lexoGraf(dosja);
+        List<Anije> anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
         var shperndarja = ShperndarjeGreedy.meUrgjence(graf, 7, 2);
         Path csv = dosja.resolve("kerkesat_misioneve.csv");
         List<KerkeseMisioni> kerkesat = Files.exists(csv)
-                ? LexuesKerkesashMisioni.lexo(csv, graf) : List.of();
+                ? LexuesCSV.lexoKerkesaMisioni(csv, graf) : List.of();
         RezultatMisioneve plani = PlanifikimMisioneve.mePrioritet(
                 graf, shperndarja, anijet, 7, kerkesat);
         return new TeDhena(graf, anijet, plani);

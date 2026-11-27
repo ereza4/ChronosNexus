@@ -1,18 +1,15 @@
 // Demonstrime te organizuara sipas funksionalitetit.
-import algoritme.KnapsackDP;
-import algoritme.KnapsackGreedy;
-import algoritme.LexuesAnijesh;
-import algoritme.LexuesInfrastrukture;
+import algoritme.Knapsack;
+import graf.LexuesCSV;
 import algoritme.MenaxhimInfrastrukture;
 import algoritme.RiplanifikimSelektiv;
 import algoritme.ParashikimResursesh;
 import algoritme.PlanifikimMisioneve;
-import algoritme.RezultatKnapsack;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
+import algoritme.Knapsack.RezultatKnapsack;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.ShperndarjeGreedy;
 import graf.Graf;
-import graf.LexuesIDhenave;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,13 +38,13 @@ class DemoInfrastrukture {
                     : Path.of("data", "test5", "infrastruktura.csv");
             Path planetet = args.length >= 3 ? Path.of(args[2])
                     : Path.of("data", "test5", "planetet.csv");
-            List<Infrastrukture> projektet = LexuesInfrastrukture.lexo(skedari, planetet);
+            List<Infrastrukture> projektet = LexuesCSV.lexoInfrastrukture(skedari, planetet);
 
             long t0 = System.nanoTime();
-            RezultatKnapsack dp = KnapsackDP.zgjidh(projektet, buxheti);
+            RezultatKnapsack dp = Knapsack.dp(projektet, buxheti);
             long dpNs = System.nanoTime() - t0;
             t0 = System.nanoTime();
-            RezultatKnapsack greedy = KnapsackGreedy.zgjidh(projektet, buxheti);
+            RezultatKnapsack greedy = Knapsack.greedy(projektet, buxheti);
             long greedyNs = System.nanoTime() - t0;
 
             System.out.println("=== CHRONOS NEXUS - FAZA 3: KNAPSACK 0/1 ===");
@@ -99,7 +96,7 @@ class DemoResurse {
             int horizont = args.length >= 1 ? Integer.parseInt(args[0]) : 7;
             int rezerve = args.length >= 2 ? Integer.parseInt(args[1]) : 2;
             Path dosja = args.length >= 3 ? Path.of(args[2]) : Path.of("data", "test5");
-            Graf graf = LexuesIDhenave.lexo(dosja);
+            Graf graf = LexuesCSV.lexoGraf(dosja);
             var parashikimet = ParashikimResursesh.llogarit(graf, horizont, rezerve);
             RezultatShperndarjeje baze = ShperndarjeGreedy.baze(graf, horizont, rezerve);
             RezultatShperndarjeje urgjence = ShperndarjeGreedy.meUrgjence(graf, horizont, rezerve);
@@ -188,8 +185,8 @@ class DemoMisione {
             int horizont = args.length > 0 ? Integer.parseInt(args[0]) : 7;
             int rezerve = args.length > 1 ? Integer.parseInt(args[1]) : 2;
             Path dosja = args.length > 2 ? Path.of(args[2]) : Path.of("data", "test5");
-            Graf graf = LexuesIDhenave.lexo(dosja);
-            List<Anije> anijet = LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf);
+            Graf graf = LexuesCSV.lexoGraf(dosja);
+            List<Anije> anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf);
             RezultatShperndarjeje shperndarja = ShperndarjeGreedy.meUrgjence(graf, horizont, rezerve);
             RezultatMisioneve radhe = PlanifikimMisioneve.sipasRadhes(
                     graf, shperndarja, anijet, horizont);
@@ -266,12 +263,12 @@ class DemoNdertime {
             throw new IllegalArgumentException("Perdor: DemoNdertime [buxheti] [dosjaCSV]");
         int buxheti = args.length == 0 ? 100 : Integer.parseInt(args[0]);
         Path dosja = args.length < 2 ? Path.of("data", "test5") : Path.of(args[1]);
-        Graf graf = LexuesIDhenave.lexo(dosja);
-        var projekte = LexuesInfrastrukture.lexo(dosja.resolve("infrastruktura.csv"),
+        Graf graf = LexuesCSV.lexoGraf(dosja);
+        var projekte = LexuesCSV.lexoInfrastrukture(dosja.resolve("infrastruktura.csv"),
                 dosja.resolve("planetet.csv"));
-        RezultatKnapsack zgjedhja = KnapsackDP.zgjidh(projekte, buxheti);
+        RezultatKnapsack zgjedhja = Knapsack.dp(projekte, buxheti);
         RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(graf,
-                LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), graf), 7, 2);
+                LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), graf), 7, 2);
         MenaxhimInfrastrukture ndertimet = new MenaxhimInfrastrukture(kontrollues);
         ndertimet.fillo(zgjedhja, 0);
         System.out.println("=== NDERTIMET E INFRASTRUKTURES ===");

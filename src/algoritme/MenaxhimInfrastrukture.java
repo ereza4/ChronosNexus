@@ -1,5 +1,7 @@
 package algoritme;
 
+import algoritme.Knapsack.RezultatKnapsack;
+
 import graf.Graf;
 import java.util.Comparator;
 import java.util.HashSet;

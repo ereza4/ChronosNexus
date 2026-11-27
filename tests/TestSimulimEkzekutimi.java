@@ -1,3 +1,5 @@
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.Knapsack.RezultatKnapsack;
 import algoritme.*;
 import graf.*;
 import java.nio.file.Path;
@@ -237,8 +239,8 @@ public final class TestSimulimEkzekutimi {
                 List.of(new NgjarjeKohore(5, NgjarjeGalaktike.blloko(1), null),
                         new NgjarjeKohore(1, NgjarjeGalaktike.prishAnije(1), null)), 8));
 
-        var df = LexuesIDhenave.lexo(Path.of("data/test5"));
-        var flota = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), df);
+        var df = LexuesCSV.lexoGraf(Path.of("data/test5"));
+        var flota = LexuesCSV.lexoAnije(Path.of("data/test5/anijet.csv"), df);
         var re = integruar(df, flota, paInvestime(), List.of(), 168);
         ok(re.ekzekutimi().stokuFinal().size() == df.numriResurseve(),
                 "Dataset real: stok faktik per cdo resurs");
@@ -405,7 +407,7 @@ public final class TestSimulimEkzekutimi {
         var score = VleresimCivilizimi.llogaritZgjeruar(List.of(), paInvestime(), a);
         ok(Math.abs(score.mbijetesa()-.81)<1e-9 && Math.abs(score.civilizationScore()-20.25)<1e-9, "Score perdor mbijetesen e modeluar");
         var p = new Infrastrukture(1,1,"Laborator",1,20,0,40,50,1);
-        var inv = KnapsackDP.zgjidh(List.of(p),1);
+        var inv = Knapsack.dp(List.of(p),1);
         var pa = SimulimEkzekutimi.ekzekutoCivilizim(g,List.of(),7,2,inv,List.of(),List.of(),23,false,null,cfg);
         var pas = SimulimEkzekutimi.ekzekutoCivilizim(g,List.of(),7,2,inv,List.of(),List.of(),24,false,null,cfg);
         ok(VleresimCivilizimi.llogaritZgjeruar(List.of(p),inv,pa).progresiShkencorProxy()==0, "Pa perfundim nuk ka progres");
@@ -460,8 +462,8 @@ public final class TestSimulimEkzekutimi {
         gabim(() -> SimulimEkzekutimi.ekzekuto(g, a, p, Double.NaN));
         gabim(() -> SimulimEkzekutimi.ekzekuto(g, List.of(), p, 2));
         // Regresion me dataset real: planifikimi dhe simulimi nuk ndryshojne grafikun.
-        var real = LexuesIDhenave.lexo(Path.of("data/test5"));
-        var anijet = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), real);
+        var real = LexuesCSV.lexoGraf(Path.of("data/test5"));
+        var anijet = LexuesCSV.lexoAnije(Path.of("data/test5/anijet.csv"), real);
         var shperndarja = ShperndarjeGreedy.meUrgjence(real, 7, 2);
         var misionet = PlanifikimMisioneve.mePrioritet(real, shperndarja, anijet, 7);
         var ekzekutim = SimulimEkzekutimi.ekzekuto(real, anijet, misionet, 168);

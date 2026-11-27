@@ -2,8 +2,8 @@ import algoritme.CacheRrugesh;
 import algoritme.KostoRruges;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.LexuesCSV;
+import graf.Dijkstra.RezultatRruge;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -53,7 +53,7 @@ public final class MatjeMemorieLarge {
             if (nr < 1 || nr > 10000) throw new IllegalArgumentException("Kerkesat: 1..10000");
 
             try (Monitor monitor = new Monitor()) {
-                Graf graf = LexuesIDhenave.lexo(dosja);
+                Graf graf = LexuesCSV.lexoGraf(dosja);
                 long pasLeximit = monitor.aktual();
                 List<Kerkese> kerkesat = krijoKerkesa(graf, nr, seed);
                 CacheRrugesh cache = new CacheRrugesh(graf);

@@ -1,10 +1,9 @@
-import algoritme.LexuesAnijesh;
+import graf.LexuesCSV;
 import algoritme.PlanifikimMisioneve;
-import algoritme.RezultatMisioneve;
-import algoritme.RezultatShperndarjeje;
+import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.ShperndarjeGreedy;
 import graf.Graf;
-import graf.LexuesIDhenave;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,8 +23,8 @@ public class TestMisione {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {
-        Graf graf = LexuesIDhenave.lexo(Path.of("data", "test5"));
-        List<Anije> flota = LexuesAnijesh.lexo(Path.of("data", "test5", "anijet.csv"), graf);
+        Graf graf = LexuesCSV.lexoGraf(Path.of("data", "test5"));
+        List<Anije> flota = LexuesCSV.lexoAnije(Path.of("data", "test5", "anijet.csv"), graf);
         RezultatShperndarjeje f4 = ShperndarjeGreedy.meUrgjence(graf, 7, 2);
         RezultatMisioneve radhe = PlanifikimMisioneve.sipasRadhes(graf, f4, flota, 7);
         RezultatMisioneve prioritet = PlanifikimMisioneve.mePrioritet(graf, f4, flota, 7);
@@ -225,13 +224,13 @@ public class TestMisione {
             String titull = "id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpejtesia,eLireNgaOra,besueshmeria,kostoPerOre,resursetLejuara\n";
             String rresht = "1,1,10,10,10,1,0,0.9,2,USHQIM\n";
             Files.writeString(skedar, titull + rresht + rresht);
-            gabimIO(() -> LexuesAnijesh.lexo(skedar, dy), "CSV refuzon ID te perseritur");
+            gabimIO(() -> LexuesCSV.lexoAnije(skedar, dy), "CSV refuzon ID te perseritur");
             Files.writeString(skedar, titull + "1,88,10,10,10,1,0,0.9,2,USHQIM\n");
-            gabimIO(() -> LexuesAnijesh.lexo(skedar, dy), "CSV refuzon planet te panjohur");
+            gabimIO(() -> LexuesCSV.lexoAnije(skedar, dy), "CSV refuzon planet te panjohur");
             Files.writeString(skedar, "titull,i,gabuar\n" + rresht);
-            gabimIO(() -> LexuesAnijesh.lexo(skedar, dy), "CSV refuzon kryetitull te gabuar");
+            gabimIO(() -> LexuesCSV.lexoAnije(skedar, dy), "CSV refuzon kryetitull te gabuar");
             Files.writeString(skedar, titull + "1,1,10,10,10,Infinity,0,0.9,2,USHQIM\n");
-            gabimIO(() -> LexuesAnijesh.lexo(skedar, dy), "CSV refuzon Infinity");
+            gabimIO(() -> LexuesCSV.lexoAnije(skedar, dy), "CSV refuzon Infinity");
         } finally {
             Files.deleteIfExists(skedar);
         }

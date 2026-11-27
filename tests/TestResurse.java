@@ -2,10 +2,10 @@ import graf.Dijkstra;
 import algoritme.KostoRruges;
 import java.util.Map;
 import algoritme.ParashikimResursesh;
-import algoritme.RezultatShperndarjeje;
+import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 import algoritme.ShperndarjeGreedy;
 import graf.Graf;
-import graf.LexuesIDhenave;
+import graf.LexuesCSV;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -20,7 +20,7 @@ public class TestResurse {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {
-        Graf original = LexuesIDhenave.lexo(Path.of("data", "test5"));
+        Graf original = LexuesCSV.lexoGraf(Path.of("data", "test5"));
         List<ParashikimResursi> parashikime = ParashikimResursesh.llogarit(original, 7, 2);
         kontrollo(parashikime.size() == 10, "Parashikim per 10 regjistrime CSV");
         kontrollo(gjej(parashikime, 2, "USHQIM").stokuFund() == 5

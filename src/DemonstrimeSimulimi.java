@@ -1,3 +1,5 @@
+import algoritme.Knapsack;
+import graf.LexuesCSV;
 // Demonstrime te organizuara sipas funksionalitetit.
 import algoritme.PasiguriMisioneve;
 import algoritme.SimulimEkzekutimi;
@@ -87,18 +89,18 @@ final class DemoKronologji {
             Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
             double ore = args.length > 1 ? Double.parseDouble(args[1]) : 336;
             int buxheti = args.length > 2 ? Integer.parseInt(args[2]) : 100;
-            graf.Graf grafi = graf.LexuesIDhenave.lexo(dosja);
-            var anijet = algoritme.LexuesAnijesh.lexo(dosja.resolve("anijet.csv"), grafi);
-            var projektet = algoritme.LexuesInfrastrukture.lexo(
+            graf.Graf grafi = LexuesCSV.lexoGraf(dosja);
+            var anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), grafi);
+            var projektet = LexuesCSV.lexoInfrastrukture(
                     dosja.resolve("infrastruktura.csv"), dosja.resolve("planetet.csv"));
-            var investimet = algoritme.KnapsackDP.zgjidh(projektet, buxheti);
+            var investimet = Knapsack.dp(projektet, buxheti);
             Path csv = dosja.resolve("ngjarjet.csv");
             var ngjarjet = java.nio.file.Files.exists(csv)
-                    ? algoritme.LexuesNgjarjeshKohore.lexo(csv, grafi)
+                    ? LexuesCSV.lexoNgjarje(csv, grafi)
                     : java.util.List.<model.NgjarjeKohore>of();
             Path kerkesatCsv = dosja.resolve("kerkesat_misioneve.csv");
             var kerkesat = java.nio.file.Files.exists(kerkesatCsv)
-                    ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
+                    ? LexuesCSV.lexoKerkesaMisioni(kerkesatCsv, grafi)
                     : java.util.List.<model.KerkeseMisioni>of();
             long fillimi = System.nanoTime();
             var rezultat = civilizim != null ? SimulimEkzekutimi.ekzekutoCivilizim(grafi, anijet, 7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,

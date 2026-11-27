@@ -1,13 +1,10 @@
-import algoritme.KnapsackDP;
+import algoritme.Knapsack;
 import algoritme.KostoRruges;
-import algoritme.LexuesAnijesh;
-import algoritme.LexuesInfrastrukture;
-import algoritme.LexuesKerkesashMisioni;
+import graf.LexuesCSV;
 import algoritme.SimulimEkzekutimi;
 import algoritme.VleresimCivilizimi;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
@@ -217,7 +214,7 @@ public final class MatjeShkallezueshmerie {
         monitor.setDaemon(true);
         monitor.start();
         try {
-            Graf g = LexuesIDhenave.lexo(p.dosja());
+            Graf g = LexuesCSV.lexoGraf(p.dosja());
             int anije = (int) numerRreshtash(p.dosja().resolve("anijet.csv"));
             int misione = (int) numerRreshtash(p.dosja().resolve("kerkesat_misioneve.csv"));
             System.out.printf("NGARKUAR|%d|%d|%d|%d|%d%n",
@@ -241,13 +238,13 @@ public final class MatjeShkallezueshmerie {
                     dj++; nyje += r.nyjeEksploruara();
                 }
             } else {
-                var flota = LexuesAnijesh.lexo(p.dosja().resolve("anijet.csv"), g);
-                var kandidatet = LexuesInfrastrukture.lexo(p.dosja().resolve("infrastruktura.csv"),
+                var flota = LexuesCSV.lexoAnije(p.dosja().resolve("anijet.csv"), g);
+                var kandidatet = LexuesCSV.lexoInfrastrukture(p.dosja().resolve("infrastruktura.csv"),
                         p.dosja().resolve("planetet.csv"));
-                var investimet = KnapsackDP.zgjidh(kandidatet,p.buxheti());
+                var investimet = Knapsack.dp(kandidatet,p.buxheti());
                 Path csvMisione = p.dosja().resolve("kerkesat_misioneve.csv");
                 var kerkesat = Files.exists(csvMisione)
-                        ? LexuesKerkesashMisioni.lexo(csvMisione, g)
+                        ? LexuesCSV.lexoKerkesaMisioni(csvMisione, g)
                         : List.<model.KerkeseMisioni>of();
                 var r = SimulimEkzekutimi.ekzekutoIntegruar(g,flota,7,2,investimet,
                         kerkesat,List.of(),p.ore(),

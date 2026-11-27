@@ -2,7 +2,7 @@ package algoritme;
 
 import graf.Dijkstra;
 import graf.Graf;
-import graf.RezultatRruge;
+import graf.Dijkstra.RezultatRruge;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;

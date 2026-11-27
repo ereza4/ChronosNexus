@@ -16,8 +16,8 @@ public class TestMisioneJashtme {
         kontrollo(gabim, "Pritej gabim validimi");
     }
     public static void main(String[] args) throws Exception {
-        Graf graf = LexuesIDhenave.lexo(Path.of("data/test5"));
-        List<Anije> anije = LexuesAnijesh.lexo(Path.of("data/test5/anijet.csv"), graf);
+        Graf graf = LexuesCSV.lexoGraf(Path.of("data/test5"));
+        List<Anije> anije = LexuesCSV.lexoAnije(Path.of("data/test5/anijet.csv"), graf);
         var plan = ShperndarjeGreedy.meUrgjence(graf, 7, 2);
         var orig = PlanifikimMisioneve.mePrioritet(graf, plan, anije, 7);
         var bosh = PlanifikimMisioneve.mePrioritet(graf, plan, anije, 7, List.of());
@@ -25,7 +25,7 @@ public class TestMisioneJashtme {
         Path skedar = Files.createTempFile("misione-", ".csv");
         try {
             Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre\n1,1,2,USHQIM,1,24\n");
-            var kerkesat = LexuesKerkesashMisioni.lexo(skedar, graf);
+            var kerkesat = LexuesCSV.lexoKerkesaMisioni(skedar, graf);
             kontrollo(kerkesat.size() == 1, "Leximi i kerkeses");
             kontrollo(kerkesat.get(0).rendesia() == graf.gjejPlanet(2).rendesiaStrategjike(), "Prioriteti");
             var rezultat = PlanifikimMisioneve.mePrioritet(graf, plan, anije, 7, kerkesat);
@@ -41,12 +41,12 @@ public class TestMisioneJashtme {
                     List.of(kerkesat.get(0), kerkesat.get(0))));
             Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre\n1,999,2,USHQIM,1,24\n");
             pretGabim(() -> {
-                try { LexuesKerkesashMisioni.lexo(skedar, graf); }
+                try { LexuesCSV.lexoKerkesaMisioni(skedar, graf); }
                 catch (java.io.IOException e) { throw new RuntimeException(e); }
             });
             Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre\n1,1,2,USHQIM,1,24\n1,1,2,USHQIM,2,24\n");
             pretGabim(() -> {
-                try { LexuesKerkesashMisioni.lexo(skedar, graf); }
+                try { LexuesCSV.lexoKerkesaMisioni(skedar, graf); }
                 catch (java.io.IOException e) { throw new RuntimeException(e); }
             });
             var paStok = new KerkeseMisioni(9, 1, 2, "USHQIM", Long.MAX_VALUE, 24, 10);
@@ -83,14 +83,14 @@ public class TestMisioneJashtme {
         kontrollo(!raport.resurseRillogaritur() && p.shperndarja() == plan, "Ruaj planin e resurseve");
         kontrollo(raport.misioneRillogaritur() && raport.misioneNdryshuara().contains(1_000_001), "Invalidim i misionit te jashtem");
         kontrollo(p.misionet().caktimet().size() == 1 && p.misionet().caktimet().get(0).mision().transferimi().idRrugeve().equals(List.of(2, 3)), "Rruge alternative");
-        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), KnapsackDP.zgjidh(List.of(), 0), p.shperndarja(), p.misionet());
+        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), Knapsack.dp(List.of(), 0), p.shperndarja(), p.misionet());
         raport = p.perpuno(NgjarjeGalaktike.perditeso(new Rruge(2, 1, 3, 10, 10, 5, .01, 4, .99, true)));
         kontrollo(!raport.resurseRillogaritur() && raport.misioneRillogaritur(), "Ulje kapaciteti");
         kontrollo(p.misionet().caktimet().isEmpty() && p.misionet().arsyetEShtyrjes().containsKey(1_000_001), "Kapacitet i pamjaftueshem");
         raport = p.perpuno(NgjarjeGalaktike.blloko(2));
         kontrollo(raport.misioneRillogaritur() && !raport.resurseRillogaritur(), "Edhe misioni i shtyre rishqyrtohet");
         kontrollo(p.misionet().arsyetEShtyrjes().get(1_000_001).equals("Nuk ekziston rruge aktive"), "Pa rruge alternative");
-        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), KnapsackDP.zgjidh(List.of(), 0), p.shperndarja(), p.misionet());
+        VleresimCivilizimi.llogarit(p.gjendjaGrafit(), List.of(), Knapsack.dp(List.of(), 0), p.shperndarja(), p.misionet());
         raport = p.perpuno(NgjarjeGalaktike.hap(1));
         kontrollo(raport.misioneRillogaritur() && p.misionet().caktimet().size() == 1, "Rihapja rikthen misionin");
     }

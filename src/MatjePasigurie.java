@@ -1,6 +1,6 @@
 import algoritme.NdikimPasigurie;
 import algoritme.PasiguriMisioneve;
-import algoritme.RezultatEkzekutimi;
+import algoritme.SimulimEkzekutimi.RezultatEkzekutimi;
 import algoritme.SimulimEkzekutimi;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -2,8 +2,8 @@
 import algoritme.KostoRruges;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.LexuesCSV;
+import graf.Dijkstra.RezultatRruge;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,7 +20,7 @@ class DemoGraf {
         Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
         long fillimi = System.nanoTime();
         try {
-            Graf graf = LexuesIDhenave.lexo(dosja);
+            Graf graf = LexuesCSV.lexoGraf(dosja);
             long kohaMs = (System.nanoTime() - fillimi) / 1_000_000;
             long aktive = graf.rruget().stream().filter(Rruge::disponueshme).count();
 
@@ -74,7 +74,7 @@ class DemoRruge {
                     : KostoRruges.Profili.FURNIZIM;
             Path dosja = args.length >= 4 ? Path.of(args[3]) : Path.of("data", "test5");
 
-            Graf graf = LexuesIDhenave.lexo(dosja);
+            Graf graf = LexuesCSV.lexoGraf(dosja);
             long fillimi = System.nanoTime();
             RezultatRruge rruga = Dijkstra.gjejRrugen(graf, nga, te, profili);
             long nanosekonda = System.nanoTime() - fillimi;

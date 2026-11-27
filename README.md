@@ -97,16 +97,16 @@ Demonstrime të tjera:
 
 | Funksionaliteti | Klasat kryesore | Zgjidhja dhe kufijtë |
 |---|---|---|
-| Grafi dhe rrugët | `Graf`, `LexuesIDhenave`, `Dijkstra`, `KostoRruges` | Lista fqinjësie, rrugë të drejtuara, tri profile peshe; **një implementim Dijkstra** me/pa ndalim të hershëm |
+| Grafi dhe rrugët | `Graf`, `LexuesCSV.lexoGraf`, `Dijkstra`, `KostoRruges` | Lista fqinjësie, rrugë të drejtuara, tri profile peshe; **një implementim Dijkstra** me/pa ndalim të hershëm |
 | Parashikimi i resurseve | `ParashikimResursesh`, `ParashikimResursi` | Bilanci determinist i stokut, prodhimit dhe konsumit |
 | Shpërndarja | `ShperndarjeGreedy`, `PlanTransferimi` | Greedy bazë/me urgjencë, rezervim stoku e kapacitetesh; krijon **plane**, jo dërgesa |
 | Anijet dhe misionet | `PlanifikimMisioneve`, `Anije`, `Mision`, `CaktimMisioni` | Greedy sipas radhës/prioritetit me kufizime kapaciteti, karburanti, pozicioni dhe afati |
-| Kërkesa të jashtme | `LexuesKerkesashMisioni`, `KerkeseMisioni` | Lexohen nga CSV; rezervohen pa dyfishim me transferimet e resurseve |
-| Infrastruktura | `KnapsackDP`, `KnapsackGreedy`, `MenaxhimInfrastrukture`, `Infrastrukture` | DP ekzakt për Knapsack 0/1; përfundimi i ndërtimit rrit normën ekzistuese të prodhimit, jo stokun e menjëhershëm; mund të integrohet në rrjedhën kronologjike |
+| Kërkesa të jashtme | `LexuesCSV.lexoKerkesaMisioni`, `KerkeseMisioni` | Lexohen nga CSV; rezervohen pa dyfishim me transferimet e resurseve |
+| Infrastruktura | `Knapsack.dp`, `Knapsack.greedy`, `MenaxhimInfrastrukture`, `Infrastrukture` | DP ekzakt për Knapsack 0/1; përfundimi i ndërtimit rrit normën ekzistuese të prodhimit, jo stokun e menjëhershëm; mund të integrohet në rrjedhën kronologjike |
 | Ngjarjet dhe cache-i | `CacheRrugesh`, `RiplanifikimSelektiv`, `ProcesuesNgjarjeshKohore` | Invalidim selektiv ose global dhe ri-planifikim; ngjarjet CSV përpunohen sipas orës logjike |
-| Simulimi | `SimulimEkzekutimi`, `RezultatEkzekutimi`, `PasiguriMisioneve` | Plani statik determinist/probabilistik dhe mënyra kronologjike deterministe: stok ditor, nisje/mbërritje, ndërtime, ngjarje, ri-planifikim, gjendje përfundimtare e anijeve |
+| Simulimi | `SimulimEkzekutimi`, `SimulimEkzekutimi.RezultatEkzekutimi`, `PasiguriMisioneve` | Plani statik determinist/probabilistik dhe mënyra kronologjike deterministe: stok ditor, nisje/mbërritje, ndërtime, ngjarje, ri-planifikim, gjendje përfundimtare e anijeve |
 | Vendndodhjet | `MenaxhimVendndodhjesh`, `Planet` | `PLANET`, `KOLONI`, `STACION` mbi të njëjtin model grafi |
-| Vlerësimi | `VleresimCivilizimi`, `RezultatCivilizimi`, `VleresimCivilizimi.RezultatFaktik` | `llogarit()` vlerëson **planin**; `llogaritFaktik()` përdor **rezultatet e ekzekutuara** nga simulimi kronologjik. Treguesit e popullsisë janë proxy, jo mbijetesë e matur |
+| Vlerësimi | `VleresimCivilizimi`, `VleresimCivilizimi.RezultatCivilizimi`, `VleresimCivilizimi.RezultatFaktik` | `llogarit()` vlerëson **planin**; `llogaritFaktik()` përdor **rezultatet e ekzekutuara** nga simulimi kronologjik. Treguesit e popullsisë janë proxy, jo mbijetesë e matur |
 | Eksperimentet | `DemoEksperimente`, `MatjeMemorieLarge`, `scripts/` | Seed i fiksuar, ngrohje, mediana, CSV dhe grafikë |
 
 Algoritmet bazohen në **tri teknika thelbësisht të ndryshme**: algoritme grafësh (Dijkstra), programim dinamik (Knapsack 0/1) dhe heuristika Greedy (shpërndarje dhe caktim). Politika e invalidimit të cache-it dhe e varësive të planeve është përshtatja algoritmike e projektit; nuk paraqitet si shpikje e një teknike të re shkencore.
@@ -263,7 +263,7 @@ Dijkstra(G, burim, destinacion, profil):
 ### Knapsack 0/1 me programim dinamik
 
 ```text
-KnapsackDP(projektet, buxheti B):
+Knapsack.dp(projektet, buxheti B):
     per b nga 0 deri B: DP[0][b] = 0
     per i nga 1 deri n:
         per b nga 0 deri B:
@@ -296,7 +296,7 @@ avancoDeriNe(ora):
 
 ### Simulimi kronologjik i integruar — korrektësia e gjendjes
 
-`SimulimEkzekutimi.ekzekutoIntegruar(...)` e zgjeron simulatorin ekzistues; nuk krijohet një simulator i dytë i pavarur. Përdor `RiplanifikimSelektiv` për planet e ardhshme dhe `MenaxhimInfrastrukture` për afatet e ndërtimeve. Gjendja e hyrjes kopjohet, kurse rezultatet përfshijnë `RezultatEkzekutimi`, grafikun fizik përfundimtar, gjendjet e anijeve dhe statistikat e mungesave, mbetjeve, ngjarjeve, ndërtimeve e ri-planifikimeve.
+`SimulimEkzekutimi.ekzekutoIntegruar(...)` e zgjeron simulatorin ekzistues; nuk krijohet një simulator i dytë i pavarur. Përdor `RiplanifikimSelektiv` për planet e ardhshme dhe `MenaxhimInfrastrukture` për afatet e ndërtimeve. Gjendja e hyrjes kopjohet, kurse rezultatet përfshijnë `SimulimEkzekutimi.RezultatEkzekutimi`, grafikun fizik përfundimtar, gjendjet e anijeve dhe statistikat e mungesave, mbetjeve, ngjarjeve, ndërtimeve e ri-planifikimeve.
 
 ```text
 krijo gjendjen fizike te kopjuar (stok, anije, ngjarje, ndertime)
@@ -498,7 +498,7 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 id,nga,te,lloji,sasia,afatiOre
 ```
 
-`id` identifikon kërkesën; `nga` dhe `te` janë ID planetësh; `lloji` është resursi, `sasia` është sasia që kërkohet të transportohet, ndërsa `afatiOre` është afati në orë. Nuk ka kolonë të veçantë për prioritetin ose aftësitë speciale të anijes. `LexuesKerkesashMisioni` përdor validimet dhe rëndësinë strategjike të destinacionit si rëndësi fillestare.
+`id` identifikon kërkesën; `nga` dhe `te` janë ID planetësh; `lloji` është resursi, `sasia` është sasia që kërkohet të transportohet, ndërsa `afatiOre` është afati në orë. Nuk ka kolonë të veçantë për prioritetin ose aftësitë speciale të anijes. `LexuesCSV.lexoKerkesaMisioni` përdor validimet dhe rëndësinë strategjike të destinacionit si rëndësi fillestare.
 
 **`data/test5/planetet.csv`**
 
@@ -520,7 +520,7 @@ idPlaneti,lloji,prodhimiDitor,konsumiDitor,stoku,kapacitetiMagazinimit
 ```csv
 id,planetId,emri,kosto,ndikimResurse,ndikimPopullsi,ndikimEnergji,vleraStrategjike,kohaNdertimit
 ```
-Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesInfrastrukture`.
+Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesCSV.lexoInfrastrukture`.
 
 **`data/test5/anijet.csv`**
 
@@ -550,7 +550,7 @@ Për `MISION_URGJENT`, parametrat janë `id:nga:te:lloji:sasia:afatiOre:rendesia
 | Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur për Dijkstra, cache dhe Java heap**; jo integrim i plotë |
 | Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | I parashikuar; **nuk është ekzekutuar në këtë seri** |
 
-Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesKerkesashMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium` dhe `data/large`, me kufizimet e shënuara në seksionin 7.
+Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesCSV.lexoKerkesaMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium` dhe `data/large`, me kufizimet e shënuara në seksionin 7.
 
 Komandat për gjenerimin opsional të dataset-eve të tjera:
 
@@ -879,7 +879,7 @@ ChronosNexus/
 │   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV
 │   ├── MatjePasigurie.java           # Monte Carlo i planit statik dhe dy CSV
 │   ├── model/                             # entitete dhe record të të dhënave
-│   ├── graf/                              # Graf, Dijkstra, LexuesIDhenave, RezultatRruge
+│   ├── graf/                              # Graf, Dijkstra, LexuesCSV.lexoGraf, Dijkstra.RezultatRruge
 │   └── algoritme/                         # planifikim, ndertime, optimizim, simulim, vlerësim
 ├── tests/                                # teste të emërtuara sipas funksionalitetit
 ├── data/
@@ -908,7 +908,7 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 - Parashikimi i shpërndarjes së resurseve supozon prodhim/konsum ditorë konstantë ndërmjet ngjarjeve dhe nuk përdor prodhimin e ardhshëm si stok fizik sot. Planet e shpërndarjes së resurseve supozojnë nisje në `t=0`; Planifikimi i misioneve llogarit nisjet dhe mbërritjet e anijeve, pa ndryshuar stokun fizik ose rezervimet e shpërndarjes së resurseve.
 
-- `LexuesIDhenave` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
+- `LexuesCSV.lexoGraf` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
 
 - Kërkesat e jashtme kërkojnë stok ekzistues dhe rezervohen në mënyrë konservative; nuk ka rifreskim dinamik të rezervimeve pas shtyrjes, ose kolonë eksplicite prioriteti në CSV. Misionet urgjente të shtuara përmes API-së rishqyrtojnë flotën e përbashkët, pa rivlerësuar shpërndarjen e resurseve.
 

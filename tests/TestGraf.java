@@ -1,5 +1,5 @@
 import graf.Graf;
-import graf.LexuesIDhenave;
+import graf.LexuesCSV;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -13,7 +13,7 @@ public class TestGraf {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {
-        Graf graf = LexuesIDhenave.lexo(BAZA);
+        Graf graf = LexuesCSV.lexoGraf(BAZA);
         kontrollo(graf.numriPlanetave() == 5 && graf.numriRrugeve() == 8
                 && graf.numriResurseve() == 10, "Numrat e objekteve");
         kontrollo(graf.rrugetNga(1).size() == 2
@@ -62,7 +62,7 @@ public class TestGraf {
             }
             Files.writeString(skedari, permbajtja.replace(tekstOrigjinal, tekstGabim), StandardCharsets.UTF_8);
             try {
-                LexuesIDhenave.lexo(temp);
+                LexuesCSV.lexoGraf(temp);
                 throw new AssertionError("DESHTOI: u pranua e dhena e pavlefshme");
             } catch (IllegalArgumentException ex) {
                 kontrollo(ex.getMessage().contains(mesazhIPritur),

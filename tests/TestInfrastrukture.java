@@ -1,14 +1,12 @@
-import algoritme.KnapsackDP;
-import algoritme.KnapsackGreedy;
+import algoritme.Knapsack;
 import algoritme.KostoRruges;
-import algoritme.LexuesInfrastrukture;
+import graf.LexuesCSV;
 import algoritme.MenaxhimInfrastrukture;
 import algoritme.RiplanifikimSelektiv;
 import graf.Graf;
-import graf.LexuesIDhenave;
 import model.Planet;
 import model.ResursPlanet;
-import algoritme.RezultatKnapsack;
+import algoritme.Knapsack.RezultatKnapsack;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -27,14 +25,14 @@ public class TestInfrastrukture {
     private static final String HEADER = "id,planetId,emri,kosto,ndikimResurse,ndikimPopullsi,ndikimEnergji,vleraStrategjike,kohaNdertimit\n";
 
     public static void main(String[] args) throws IOException {
-        List<Infrastrukture> p = LexuesInfrastrukture.lexo(
+        List<Infrastrukture> p = LexuesCSV.lexoInfrastrukture(
                 Path.of("data", "test5", "infrastruktura.csv"),
                 Path.of("data", "test5", "planetet.csv"));
         kontrollo(p.size() == 6, "Leximi i 6 projekteve nga CSV");
         kontrollo(p.get(0).pike10() == 600 && p.get(1).pike10() == 460
                 && p.get(2).pike10() == 800, "Formula e pikezimit te infrastruktures");
-        RezultatKnapsack dp = KnapsackDP.zgjidh(p, 100);
-        RezultatKnapsack greedy = KnapsackGreedy.zgjidh(p, 100);
+        RezultatKnapsack dp = Knapsack.dp(p, 100);
+        RezultatKnapsack greedy = Knapsack.greedy(p, 100);
         kontrollo(dp.pike10() == 1480 && dp.kostoPerdorur() == 100,
                 "DP: vlere optimale 148.0 me buxhet 100");
         kontrollo(ids(dp).equals(List.of(1, 3, 6)),
@@ -45,22 +43,22 @@ public class TestInfrastrukture {
                 "Greedy: renditja sipas raportit vlere/kosto");
         kontrollo(dp.pike10() > greedy.pike10(),
                 "Shembull ku Greedy NUK eshte optimal");
-        kontrollo(KnapsackDP.zgjidh(p, 0).projektet().isEmpty()
-                && KnapsackGreedy.zgjidh(p, 0).projektet().isEmpty(),
+        kontrollo(Knapsack.dp(p, 0).projektet().isEmpty()
+                && Knapsack.greedy(p, 0).projektet().isEmpty(),
                 "Buxheti zero");
-        kontrollo(KnapsackDP.zgjidh(p, 5).pike10() == 0,
+        kontrollo(Knapsack.dp(p, 5).pike10() == 0,
                 "Asnje projekt nuk futet brenda buxhetit 5");
-        kontrollo(ids(KnapsackDP.zgjidh(p, 20)).equals(List.of(4)),
+        kontrollo(ids(Knapsack.dp(p, 20)).equals(List.of(4)),
                 "Buxheti 20: zgjidhet vetem laboratori");
-        kontrollo(KnapsackDP.zgjidh(List.of(), 100).pike10() == 0
-                && KnapsackGreedy.zgjidh(List.of(), 100).pike10() == 0,
+        kontrollo(Knapsack.dp(List.of(), 100).pike10() == 0
+                && Knapsack.greedy(List.of(), 100).pike10() == 0,
                 "Lista boshe e projekteve");
-        kontrollo(KnapsackDP.zgjidh(p, 100).projektet().size() == 3
+        kontrollo(Knapsack.dp(p, 100).projektet().size() == 3
                 && new HashSet<>(ids(dp)).size() == dp.projektet().size(),
                 "Cdo projekt zgjidhet maksimumi nje here");
-        deshtoSiDuhet(() -> KnapsackDP.zgjidh(p, -1),
+        deshtoSiDuhet(() -> Knapsack.dp(p, -1),
                 "Buxheti negativ refuzohet");
-        deshtoSiDuhet(() -> KnapsackGreedy.zgjidh(p, -1),
+        deshtoSiDuhet(() -> Knapsack.greedy(p, -1),
                 "Buxheti negativ refuzohet edhe nga Greedy");
         deshtoSiDuhet(() -> new Infrastrukture(10, 1, "Gabim", 0,
                 10, 10, 10, 10, 2), "Kosto zero refuzohet");
@@ -94,7 +92,7 @@ public class TestInfrastrukture {
                         rastesor.nextInt(101), rastesor.nextInt(101),
                         rastesor.nextInt(101), rastesor.nextInt(10)));
             }
-            if (KnapsackDP.zgjidh(raste, buxheti).pike10()
+            if (Knapsack.dp(raste, buxheti).pike10()
                     != bruteforce(raste, buxheti)) {
                 teGjithaSakta = false;
                 break;
@@ -108,7 +106,7 @@ public class TestInfrastrukture {
     /** Teste per afatet, efektet ne prodhim, riplanifikimin dhe atomizimin. */
     private static void testoNdertimet(List<Infrastrukture> kandidat, RezultatKnapsack dp)
             throws IOException {
-        Graf baza = LexuesIDhenave.lexo(Path.of("data", "test5"));
+        Graf baza = LexuesCSV.lexoGraf(Path.of("data", "test5"));
         RiplanifikimSelektiv kontrollues = new RiplanifikimSelektiv(baza, List.of(), 7, 2);
         MenaxhimInfrastrukture m = new MenaxhimInfrastrukture(kontrollues);
         long stoku = baza.gjejResurs(1, "USHQIM").stoku();
@@ -257,7 +255,7 @@ public class TestInfrastrukture {
         Path temp = Files.createTempFile("chronos-infra-", ".csv");
         try {
             Files.writeString(temp, permbajtja, StandardCharsets.UTF_8);
-            LexuesInfrastrukture.lexo(temp, Set.of(1, 2, 3, 4, 5));
+            LexuesCSV.lexoInfrastrukture(temp, Set.of(1, 2, 3, 4, 5));
         } finally {
             Files.deleteIfExists(temp);
         }

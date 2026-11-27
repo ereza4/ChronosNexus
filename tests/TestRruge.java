@@ -1,8 +1,8 @@
 import algoritme.KostoRruges;
 import graf.Dijkstra;
 import graf.Graf;
-import graf.LexuesIDhenave;
-import graf.RezultatRruge;
+import graf.LexuesCSV;
+import graf.Dijkstra.RezultatRruge;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
@@ -14,7 +14,7 @@ public class TestRruge {
     private static int teste = 0;
 
     public static void main(String[] args) throws IOException {
-        Graf graf = LexuesIDhenave.lexo(Path.of("data", "test5"));
+        Graf graf = LexuesCSV.lexoGraf(Path.of("data", "test5"));
         RezultatRruge furnizim = Dijkstra.gjejRrugen(graf, 1, 5,
                 KostoRruges.Profili.FURNIZIM);
         kontrollo(furnizim.uGjet() && furnizim.planetet().equals(List.of(1, 3, 5)),
