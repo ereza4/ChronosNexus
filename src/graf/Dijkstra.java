@@ -31,6 +31,14 @@ public final class Dijkstra {
      */
     public static RezultatRruge gjejRrugen(Graf graf, int nga, int te,
             KostoRruges.Profili profili, boolean ndalimIHershem) {
+        return gjejRrugen(graf, nga, te, profili, ndalimIHershem, r -> true);
+    }
+
+    /** Filtrim i skajeve pa kopjuar graf-in; predikati duhet te mbetet stabil gjate kerkimit. */
+    public static RezultatRruge gjejRrugen(Graf graf, int nga, int te,
+            KostoRruges.Profili profili, boolean ndalimIHershem,
+            java.util.function.Predicate<Rruge> lejohet) {
+        Objects.requireNonNull(lejohet, "Filtri nuk mund te jete null");
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(profili, "Profili nuk mund te jete null");
         if (graf.gjejPlanet(nga) == null || graf.gjejPlanet(te) == null) {
@@ -61,7 +69,7 @@ public final class Dijkstra {
             if (ndalimIHershem && u == te) break;
 
             for (Rruge rruge : graf.rrugetNga(u)) {
-                if (!rruge.disponueshme()) continue;
+                if (!rruge.disponueshme() || !lejohet.test(rruge)) continue;
 
                 double kostoRe = dist.get(u) + KostoRruges.llogarit(rruge, profili);
                 int v = rruge.te();

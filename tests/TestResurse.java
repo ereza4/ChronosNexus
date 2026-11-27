@@ -1,3 +1,5 @@
+import graf.Dijkstra;
+import algoritme.KostoRruges;
 import java.util.Map;
 import algoritme.ParashikimResursesh;
 import algoritme.RezultatShperndarjeje;
@@ -277,6 +279,37 @@ public class TestResurse {
         var pl = ShperndarjeGreedy.meUrgjence(paLloj, 1, 0);
         kontrollo(pl.kerkimeDijkstra() == 0 && pl.furnizuesArritshem() == 0 && pl.mungesaTotale() == 5,
                 "Pa furnizues te llojit perkates nuk niset Dijkstra");
+
+        Graf selektiv = planetet(4);
+        res(selektiv, 1, "USHQIM", 30, 0, 0, 100);
+        res(selektiv, 1, "UJE", 30, 0, 0, 100);
+        res(selektiv, 2, "ENERGJI", 30, 0, 0, 100);
+        res(selektiv, 3, "USHQIM", 1, 0, 10, 100);
+        res(selektiv, 4, "ENERGJI", 2, 0, 10, 100);
+        res(selektiv, 3, "UJE", 3, 0, 10, 100);
+        rruga(selektiv, 1, 1, 3, 1, 1, 100, true);
+        rruga(selektiv, 2, 2, 4, 1, 1, 8, true);
+        var ps = ShperndarjeGreedy.meUrgjence(selektiv, 1, 0);
+        kontrollo(ps.planet().stream().map(t -> t.te() + ":" + t.lloji()).toList()
+                .equals(List.of("3:USHQIM", "4:ENERGJI", "3:UJE")),
+                "Shterimi ne komponent tjeter nuk ndryshon rendin e transfereve");
+        kontrollo(ps.kerkimeDijkstra() == 2 && ps.nyjeEksploruara() == 4,
+                "Cache selektiv ruan pemen e paprekur per marresin e meparshem");
+        kontrollo(ps.kapacitetRezervuar().equals(Map.of(1, 16L, 2, 8L))
+                && ps.mungesaTotale() == 0 && ruanKufizimet(ps, selektiv, 1, 0)
+                && selektiv.gjejRruge(2).disponueshme(),
+                "Shterimi virtual ruan graf-in dhe rezervimet fizike");
+        Graf filter = planetet(4);
+        rruga(filter, 1, 1, 2, 1, 1, 10, true);
+        rruga(filter, 2, 2, 4, 1, 1, 10, true);
+        rruga(filter, 3, 1, 3, 2, 2, 10, true);
+        rruga(filter, 4, 3, 4, 2, 2, 10, true);
+        var filtruar = Dijkstra.gjejRrugen(filter, 1, 4, KostoRruges.Profili.FURNIZIM,
+                true, r -> r.id() != 2);
+        kontrollo(filtruar.idRrugeve().equals(List.of(3, 4))
+                && Dijkstra.gjejRrugen(filter, 1, 4, KostoRruges.Profili.FURNIZIM)
+                        .idRrugeve().equals(List.of(1, 2)),
+                "Dijkstra me filter shmang skajin pa modifikuar graf-in");
 
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
