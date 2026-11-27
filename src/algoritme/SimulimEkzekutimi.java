@@ -230,7 +230,8 @@ public final class SimulimEkzekutimi {
             int riplanifikime, int misioneTeShtyraNePlan,
             Map<String, Long> nevojaNetoSipasResursit,
             Map<String, Long> mungesaSipasResursit,
-            List<Integer> idsNdertimeveTePerfunduara, StatistikaKronologjike statistika) {
+            List<Integer> idsNdertimeveTePerfunduara, StatistikaKronologjike statistika,
+            ModelCivilizimi.Rezultat demografia) {
         public RezultatIntegruar {
             Objects.requireNonNull(statistika);
             Objects.requireNonNull(ekzekutimi);
@@ -296,7 +297,7 @@ public final class SimulimEkzekutimi {
             throw new IllegalArgumentException("Interval i pavlefshem i riplanifikimit");
         return new Kronologji(graf, anijet, horizontDite, diteRezerve,
                 investimet, kerkesatFillestare, ngjarjet, deriNeOre,
-                intervalRiplanifikimiOre, ripoziciono, null).ekzekuto();
+                intervalRiplanifikimiOre, ripoziciono, null, null).ekzekuto();
     }
 
     /** Vonesa uniforme ne ore; deshtimi kontrollohet ne fund te udhetimit. */
@@ -313,12 +314,24 @@ public final class SimulimEkzekutimi {
             double deri, boolean ripoziciono, PasiguriKronologjike pasiguri) {
         return new Kronologji(graf, anijet, horizontDite, diteRezerve, investimet,
                 kerkesat, ngjarjet, deri, 0, ripoziciono,
-                Objects.requireNonNull(pasiguri)).ekzekuto();
+                Objects.requireNonNull(pasiguri), null).ekzekuto();
+    }
+
+    /** Modeli demografik opsional, i kombinueshem me pasigurine dhe ripozicionimin. */
+    public static RezultatIntegruar ekzekutoCivilizim(Graf graf, List<Anije> anijet,
+            int horizontDite, int diteRezerve, RezultatKnapsack investimet,
+            List<KerkeseMisioni> kerkesat, List<NgjarjeKohore> ngjarjet,
+            double deri, boolean ripoziciono, PasiguriKronologjike pasiguri,
+            ModelCivilizimi.Konfigurim konfigurim) {
+        return new Kronologji(graf, anijet, horizontDite, diteRezerve, investimet,
+                kerkesat, ngjarjet, deri, 0, ripoziciono, pasiguri,
+                Objects.requireNonNull(konfigurim)).ekzekuto();
     }
 
     /** Motori kronologjik eshte pjese e te njejtit simulator, jo simulator i dyte. */
     private static final class Kronologji {
         private final RiplanifikimSelektiv kontrollues;
+        private final ModelCivilizimi demografia;
         private final MenaxhimInfrastrukture ndertimet;
         private final List<NgjarjeKohore> ngjarjet;
         private final double deri;
@@ -378,7 +391,7 @@ public final class SimulimEkzekutimi {
                 int horizontDite, int diteRezerve, RezultatKnapsack investimet,
                 List<KerkeseMisioni> kerkesatFillestare,
                 List<NgjarjeKohore> ngjarjet, double deri,
-                double intervalRiplanifikimi, boolean ripoziciono, PasiguriKronologjike pasiguri) {
+                double intervalRiplanifikimi, boolean ripoziciono, PasiguriKronologjike pasiguri, ModelCivilizimi.Konfigurim konfigurim) {
             Objects.requireNonNull(graf, "Grafi mungon");
             Objects.requireNonNull(anijetFillestare, "Flota mungon");
             Objects.requireNonNull(investimet, "Investimet mungojne");
@@ -386,6 +399,7 @@ public final class SimulimEkzekutimi {
             if (!Double.isFinite(deri) || deri < 0)
                 throw new IllegalArgumentException("Ora perfundimtare e pavlefshme");
             this.deri = deri;
+            this.demografia = konfigurim == null ? null : new ModelCivilizimi(graf, konfigurim);
             this.intervalRiplanifikimi = intervalRiplanifikimi;
             this.ripoziciono = ripoziciono;
             this.pasiguri = pasiguri;
@@ -497,7 +511,8 @@ public final class SimulimEkzekutimi {
                     mungesaSipasResursit, idNdertimeveTePerfunduara,
                     new StatistikaKronologjike(riplanNs, kerkimeResurse, nyjeResurse, kandidateResurse, furnizuesArritshem,
                     nisjeBosh, suksesBosh, deshtimBosh, nisjeNgarkuar, deshtimProbNgarkuar, meVonese,
-                    vonesaTotale, distanceBosh, distanceNgarkuar));
+                    vonesaTotale, distanceBosh, distanceNgarkuar),
+                    demografia == null ? null : demografia.rezultat());
         }
 
         /** Per anijet ne udhetim pozicioni eshte origjina e fundit, jo destinacioni. */
@@ -522,12 +537,12 @@ public final class SimulimEkzekutimi {
         private Graf grafMeStok() {
             Graf baza = kontrollues.gjendjaGrafit();
             Graf fizik = new Graf();
-            for (var p : baza.planetet()) fizik.shtoPlanet(p);
+            for (var p : baza.planetet()) fizik.shtoPlanet(demografia == null ? p : demografia.planet(p));
             for (Rruge r : baza.rruget()) fizik.shtoRruge(r);
             for (ResursPlanet r : baza.resurset()) {
                 String k = r.idPlaneti() + ":" + r.lloji();
                 fizik.shtoResurs(new ResursPlanet(r.idPlaneti(), r.lloji(),
-                        r.prodhimiDitor(), r.konsumiDitor(), stok.get(k),
+                        r.prodhimiDitor(), demografia == null ? r.konsumiDitor() : demografia.konsum(r), stok.get(k),
                         r.kapacitetiMagazinimit()));
             }
             return fizik;
@@ -575,7 +590,7 @@ public final class SimulimEkzekutimi {
 
         private void sinkronizo() {
             kontrollues.perditesoGjendjenFizike(grafMeStok(),
-                    flotaAktuale(), urgjencatAktive());
+                    flotaAktuale(), urgjencatAktive(), demografia != null);
         }
 
         private void riplanifiko() {
@@ -706,6 +721,7 @@ public final class SimulimEkzekutimi {
 
         /** Mbyllja ditore ruan pjesen fraksionale, pa krijuar njesi nga rrumbullakimi. */
         private void prodhoDheKonsumo() {
+            Map<Integer, Double> mungesaKritike = new HashMap<>();
             for (ResursPlanet r : kontrollues.lexoResurset()) {
                 String k = r.idPlaneti() + ":" + r.lloji();
                 double llogari = netoDitor.getOrDefault(k, 0.0)
@@ -726,12 +742,15 @@ public final class SimulimEkzekutimi {
                     long ePerdorur = Math.min(para, humbjeNeto);
                     long mungeseDitore = humbjeNeto - ePerdorur;
                     stok.put(k, para - ePerdorur);
+                    if (demografia != null && r.konsumiDitor() > 0 && ModelCivilizimi.kritik(r.lloji()))
+                        mungesaKritike.merge(r.idPlaneti(), Math.min(1.0, mungeseDitore / (double) r.konsumiDitor()), Math::max);
                     nevojaNetoSipasResursit.merge(k, humbjeNeto, Math::addExact);
                     mungesaSipasResursit.merge(k, mungeseDitore, Math::addExact);
                     mungesa = Math.addExact(mungesa, mungeseDitore);
                 }
             }
             netoDitor.clear();
+            if (demografia != null) demografia.mbyllDiten(mungesaKritike);
         }
 
         private void prishAnijen(int idAnije) {

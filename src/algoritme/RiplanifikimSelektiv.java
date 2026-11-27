@@ -232,6 +232,11 @@ public final class RiplanifikimSelektiv {
      */
     void perditesoGjendjenFizike(Graf grafFizik, List<Anije> flotaFizike,
             List<KerkeseMisioni> kerkesatAktive) {
+        perditesoGjendjenFizike(grafFizik, flotaFizike, kerkesatAktive, false);
+    }
+
+    void perditesoGjendjenFizike(Graf grafFizik, List<Anije> flotaFizike,
+            List<KerkeseMisioni> kerkesatAktive, boolean konsumDinamik) {
         Objects.requireNonNull(grafFizik, "Grafi fizik mungon");
         Objects.requireNonNull(flotaFizike, "Flota fizike mungon");
         Objects.requireNonNull(kerkesatAktive, "Kerkesat aktive mungojne");
@@ -247,7 +252,7 @@ public final class RiplanifikimSelektiv {
         for (ResursPlanet r : iRi.resurset()) {
             ResursPlanet vjeter = graf.gjejResurs(r.idPlaneti(), r.lloji());
             if (vjeter == null || r.prodhimiDitor() != vjeter.prodhimiDitor()
-                    || r.konsumiDitor() != vjeter.konsumiDitor()
+                    || (!konsumDinamik && r.konsumiDitor() != vjeter.konsumiDitor())
                     || r.kapacitetiMagazinimit() != vjeter.kapacitetiMagazinimit())
                 throw new IllegalArgumentException("Ndryshimi i normave kerkon nje ngjarje");
         }

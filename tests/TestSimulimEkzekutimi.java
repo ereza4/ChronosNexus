@@ -387,7 +387,36 @@ public final class TestSimulimEkzekutimi {
         gabim(() -> new SimulimEkzekutimi.PasiguriKronologjike(1, Double.NaN));
     }
 
+    private static void testoCivilizimin() {
+        var cfg = new ModelCivilizimi.Konfigurim(.10);
+        var g = njePlanet(0, 100, 0, 100);
+        var a = SimulimEkzekutimi.ekzekutoCivilizim(g, List.of(), 7, 2, paInvestime(), List.of(), List.of(), 48, false, null, cfg);
+        ok(a.demografia().fillestare() == 100 && a.demografia().perfundimtare() == 81, "Humbje 10% ne dite");
+        ok(a.demografia().humbje() == 19 && a.demografia().dite() == 2, "Bilanc demografik");
+        ok(a.gjendjaFinale().gjejPlanet(1).popullsia() == 81 && a.gjendjaFinale().gjejResurs(1,"USHQIM").konsumiDitor() == 81, "Popullsi dhe konsum dinamik");
+        ok(a.mungesaReale() == 190, "Konsum 100 pastaj 90");
+        ok(g.gjejPlanet(1).popullsia() == 100 && g.gjejResurs(1,"USHQIM").konsumiDitor() == 100, "Origjinali i pandryshuar");
+        var baza = integruar(g, List.of(), paInvestime(), List.of(), 48);
+        ok(baza.demografia() == null && baza.mungesaReale() == 200, "Varianti baze ruhet");
+        var para = SimulimEkzekutimi.ekzekutoCivilizim(g, List.of(), 7, 2, paInvestime(), List.of(), List.of(), 23, false, null, cfg);
+        ok(para.demografia().dite() == 0 && para.demografia().humbje() == 0, "Pa mbyllje ditore");
+        var plote = SimulimEkzekutimi.ekzekutoCivilizim(njePlanet(100,100,0,100), List.of(),7,2,paInvestime(),List.of(),List.of(),48,false,null,cfg);
+        ok(plote.demografia().mbijetesa() == 1, "Pa mungese nuk ka humbje");
+        var score = VleresimCivilizimi.llogaritZgjeruar(List.of(), paInvestime(), a);
+        ok(Math.abs(score.mbijetesa()-.81)<1e-9 && Math.abs(score.civilizationScore()-20.25)<1e-9, "Score perdor mbijetesen e modeluar");
+        var p = new Infrastrukture(1,1,"Laborator",1,20,0,40,50,1);
+        var inv = KnapsackDP.zgjidh(List.of(p),1);
+        var pa = SimulimEkzekutimi.ekzekutoCivilizim(g,List.of(),7,2,inv,List.of(),List.of(),23,false,null,cfg);
+        var pas = SimulimEkzekutimi.ekzekutoCivilizim(g,List.of(),7,2,inv,List.of(),List.of(),24,false,null,cfg);
+        ok(VleresimCivilizimi.llogaritZgjeruar(List.of(p),inv,pa).progresiShkencorProxy()==0, "Pa perfundim nuk ka progres");
+        var z = VleresimCivilizimi.llogaritZgjeruar(List.of(p),inv,pas);
+        ok(z.progresiShkencorProxy()==1 && z.zhvillimiStrategjikProxy()==1, "Vetem ndertimi i perfunduar");
+        gabim(() -> new ModelCivilizimi.Konfigurim(-.1));
+        gabim(() -> new ModelCivilizimi.Konfigurim(Double.NaN));
+    }
+
     public static void main(String[] args) throws Exception {
+        testoCivilizimin();
         testoRipozicionimin();
         testoPasigurineKronologjike();
         var g = graf(20, 2, 30);

@@ -347,6 +347,33 @@ public final class VleresimCivilizimi {
                 realizimi, deshtime, kosto, karburant, humbje, mbetje, 0, 0, score);
     }
 
+    /** Score alternativ: mbijetesa e modeluar dhe mbulimi i ndikimeve te ndertimeve.
+     * Shkenca dhe zhvillimi strategjik jane proxy, jo zbulime ose kolonizim fizik. */
+    public record RezultatZgjeruar(RezultatFaktik baza, double mbijetesa,
+            double progresiShkencorProxy, double zhvillimiStrategjikProxy, double civilizationScore) { }
+
+    public static RezultatZgjeruar llogaritZgjeruar(List<Infrastrukture> kandidatet,
+            RezultatKnapsack investimet, SimulimEkzekutimi.RezultatIntegruar rezultat) {
+        var baza = llogaritFaktik(kandidatet, investimet, rezultat);
+        var dem = Objects.requireNonNull(rezultat.demografia(), "Modeli demografik nuk eshte aktiv");
+        Set<Integer> perf = new HashSet<>(rezultat.idsNdertimeveTePerfunduara());
+        double shk = 0, strategji = 0, totalShk = 0, totalStrategji = 0;
+        for (Infrastrukture p : kandidatet) {
+            // Vlera strategjike eshte e vetmja fushe e zhvillimit; energjia/resurset jane proxy teknologjik.
+            double potencial = (p.ndikimResurse() + p.ndikimEnergji()) / 2.0;
+            totalShk += potencial; totalStrategji += p.vleraStrategjike();
+            if (perf.contains(p.id())) { shk += potencial; strategji += p.vleraStrategjike(); }
+        }
+        shk = totalShk == 0 ? 0 : shk / totalShk;
+        strategji = totalStrategji == 0 ? 0 : strategji / totalStrategji;
+        double mbijetesa = dem.dite() == 0 || dem.planeteMeResurseKritike() == 0 ? 0 : dem.mbijetesa();
+        double bruto = .25 * mbijetesa + .30 * baza.siguriaEResurseve() + .15 * baza.infrastrukturaERealizuar()
+                + .20 * baza.realizimiIMisioneve() + .05 * shk + .05 * strategji;
+        double penalitete = .04 * baza.perqindjaEDeshtimeve() + .03 * baza.penalitetiIKostos()
+                + .03 * baza.penalitetiIKarburantit() + .02 * baza.penalitetiIHumbjeve() + .02 * baza.penalitetiIMbetjeve();
+        return new RezultatZgjeruar(baza, mbijetesa, shk, strategji, 100 * Math.max(0, Math.min(1, bruto-penalitete)));
+    }
+
     private static double raportiHumbjeve(long humbur, long dorezuar) {
         if (humbur == 0) return 0;
         // Double shmang overflow e humbur+dorezuar me numra shume te medhenj.

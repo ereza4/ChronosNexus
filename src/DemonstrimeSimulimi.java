@@ -73,6 +73,11 @@ final class DemoKronologji {
                 eksport = Path.of(args[args.length-1]);
                 args = java.util.Arrays.copyOf(args, args.length-2);
             }
+            algoritme.ModelCivilizimi.Konfigurim civilizim = null;
+            if (args.length >= 2 && args[args.length-2].equals("--civilizim")) {
+                civilizim = new algoritme.ModelCivilizimi.Konfigurim(Double.parseDouble(args[args.length-1]));
+                args = java.util.Arrays.copyOf(args, args.length-2);
+            }
             boolean probabilistik = args.length == 6 || args.length == 7;
             if (args.length > 7 || (args.length == 4 && !args[3].equals("ripozicionim"))
                     || args.length == 5 || (probabilistik && (!args[3].equals("pasiguri")
@@ -96,7 +101,9 @@ final class DemoKronologji {
                     ? algoritme.LexuesKerkesashMisioni.lexo(kerkesatCsv, grafi)
                     : java.util.List.<model.KerkeseMisioni>of();
             long fillimi = System.nanoTime();
-            var rezultat = probabilistik ? SimulimEkzekutimi.ekzekutoProbabilistik(grafi, anijet,
+            var rezultat = civilizim != null ? SimulimEkzekutimi.ekzekutoCivilizim(grafi, anijet, 7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
+                    probabilistik ? new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])) : null, civilizim)
+                    : probabilistik ? SimulimEkzekutimi.ekzekutoProbabilistik(grafi, anijet,
                     7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
                     new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])))
                     : SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
@@ -129,6 +136,14 @@ final class DemoKronologji {
                     st.nisjeBosh(), st.suksesBosh(), st.deshtimBosh(), st.boshAktive(), st.distanceBoshPerf(), st.distanceNgarkuarPerf());
             System.out.printf(Locale.US, "NisjeNgarkuar=%d DeshtimeProbNgarkuar=%d UdhetimeMeVonese=%d VonesaCaktuarOre=%.6f%n",
                     st.nisjeNgarkuar(), st.deshtimProbabilistikNgarkuar(), st.udhetimeMeVonese(), st.vonesaCaktuarOre());
+            var zgjeruar = civilizim == null ? null : VleresimCivilizimi.llogaritZgjeruar(projektet, investimet, rezultat);
+            if (zgjeruar != null) {
+                var d = rezultat.demografia();
+                System.out.printf(Locale.US, "Civilizim: PopullsiaFillestare=%d PopullsiaFinale=%d Humbje=%d Mbijetesa=%.6f Dite=%d PlaneteMeResurseKritike=%d%n",
+                        d.fillestare(), d.perfundimtare(), d.humbje(), d.mbijetesa(), d.dite(), d.planeteMeResurseKritike());
+                System.out.printf(Locale.US, "CivilizationScoreZgjeruar=%.6f MbijetesaNeScore=%.6f ShkencaProxy=%.6f ZhvillimiStrategjikProxy=%.6f%n",
+                        zgjeruar.civilizationScore(), zgjeruar.mbijetesa(), zgjeruar.progresiShkencorProxy(), zgjeruar.zhvillimiStrategjikProxy());
+            }
             if (eksport != null) {
                 String header = "varianti,seed,vonesaMaksOre,ore,koheNs,riplanifikime,riplanifikimNs,riplanifikimMesatarNs,kerkimeDijkstraResurse,nyjeDijkstraResurse,kandidateResurse,furnizuesTeArritshem,reduktimKandidatePct,nisjeBosh,suksesBosh,deshtimBosh,boshAktive,nisjeNgarkuar,deshtimProbNgarkuar,udhetimeMeVonese,vonesaCaktuarOre,distanceBoshPerf,distanceNgarkuarPerf,dorezuar,humbur,karburant,kosto,civilizationScore";
                 String row = String.join(",", java.util.stream.Stream.of(
@@ -140,10 +155,15 @@ final class DemoKronologji {
                         st.deshtimProbabilistikNgarkuar(), st.udhetimeMeVonese(), st.vonesaCaktuarOre(), st.distanceBoshPerf(), st.distanceNgarkuarPerf(),
                         ek.njesiDorezuara(), ek.njesiHumbura(), ek.karburantPerdorur(), ek.kostoOperative(), vleresimi.civilizationScore())
                         .map(String::valueOf).toList());
+                if (zgjeruar != null) {
+                    var d = rezultat.demografia();
+                    header += ",humbjeMaksDitore,popullsiaFillestare,popullsiaFinale,humbjePopullsie,mbijetesa,diteDemografike,planeteMeResurseKritike,mbijetesaNeScore,shkencaProxy,zhvillimiStrategjikProxy,civilizationScoreZgjeruar";
+                    row += "," + String.join(",", java.util.stream.Stream.of(civilizim.humbjeMaksDitore(), d.fillestare(), d.perfundimtare(), d.humbje(), d.mbijetesa(), d.dite(), d.planeteMeResurseKritike(), zgjeruar.mbijetesa(), zgjeruar.progresiShkencorProxy(), zgjeruar.zhvillimiStrategjikProxy(), zgjeruar.civilizationScore()).map(String::valueOf).toList());
+                }
                 java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
             }
-            System.out.println("KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; "
-                    + "shkenca/zgjerimi te pamatura, pa ndryshime popullsie."
+            System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura, pa ndryshime popullsie."
+                    : "KUFIZIM: Model demografik hipotetik, vetem humbje ditore; shkenca dhe zhvillimi strategjik jane proxy, jo zbulime ose kolonizim. MbulimPopullsie mbetet treguesi i vjeter.")
                     + (probabilistik ? " Pasiguri: seed=" + args[4] + ", vonesaMaksOre=" + args[5]
                     : " Pa pasiguri probabilistike."));
         } catch (Exception e) {
