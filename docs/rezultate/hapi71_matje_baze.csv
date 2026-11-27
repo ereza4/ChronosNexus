@@ -1,0 +1,5 @@
+dataset,varianti,seed,kufiriSekonda,kufiriHeapMiB,oreSimulimi,buxheti,kerkesaRrugesh,planetet,rruget,resurset,anijet,kerkesatMisioneve,status,kohaTotaleSekonda,kohaPasLeximitGrafitSekonda,heapPikMiB,kerkimeDijkstra,nyjeEksploruara,misionePerfunduara,misioneDeshtuara,njesiDorezuara,riplanifikime,scoreFaktik,shenim
+"small","integruar_grupuar","2026","30","2048","24.0","100","40","100","500","200","40","50","OK","0.452500","0.339938","31.611099","","","22","0","2138","19","56.965506","Grupim mberritjesh: interval 1 ore"
+"large","rruge","2026","30","2048","24.0","100","40","10000","100000","20000","500","5000","OK","1.084308","0.683704","102.048599","40","221840","","","","","",""
+"medium","integruar_grupuar","2026","30","2048","24.0","100","40","1000","10000","2000","200","500","OK","15.007333","14.817121","261.224640","","","143","0","12202","25","55.732893","Grupim mberritjesh: interval 1 ore"
+"large","integruar_grupuar","2026","30","2048","24.0","100","40","10000","100000","20000","500","5000","TIMEOUT","30.026440","","","","","","","","","","Grupim mberritjesh: interval 1 ore; U tejkalua kufiri kohor; procesi u ndal"

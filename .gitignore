@@ -47,3 +47,6 @@ data/extreme/
 
 # Ruaj dosjet boshe
 !rezultate/.gitkeep
+
+# Profilizimi Hapi 7.1 - JFR, CSV, dataset-e dhe log-e lokale
+rezultate/profil_hapi71*/

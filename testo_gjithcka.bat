@@ -54,5 +54,8 @@ if errorlevel 1 exit /b 1
 echo === Testet Python te raportit perfundimtar ===
 python scripts\testo_raport_perfundimtar.py
 if errorlevel 1 exit /b 1
+echo === Testet Python te profilizimit ===
+python scripts\testo_profilizim.py
+if errorlevel 1 exit /b 1
 echo TE GJITHA TESTET PERFUNDUAN ME SUKSES.
 endlocal
