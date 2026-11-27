@@ -302,7 +302,49 @@ public final class Main {
                 sc.riskMesatarIPonderuar()));
     }
 
+    /** Nje pike hyrjeje per demonstrimet, simulimin dhe eksperimentet. */
     public static void main(String[] args) {
+        if (args.length == 0) { integrim(args); return; }
+        String menyra = args[0];
+        String[] parametra = java.util.Arrays.copyOfRange(args, 1, args.length);
+        try {
+            switch (menyra) {
+                case "--help", "-h", "ndihme" -> ndihme();
+                case "integrim" -> integrim(parametra);
+                case "graf", "rruge", "infrastrukture", "resurse", "misione", "ndertime",
+                        "riplanifikim", "ngjarje", "vendndodhje" -> Demonstrime.ekzekuto(menyra, parametra);
+                case "ekzekutim", "pasiguri", "simulim" -> DemonstrimeSimulimi.ekzekuto(menyra, parametra);
+                case "eksperimente" -> DemonstrimeEksperimentesh.ekzekuto(parametra);
+                case "matje-pasigurie" -> MatjePasigurie.main(parametra);
+                case "matje-shkallezueshmeri" -> MatjeShkallezueshmerie.main(parametra);
+                case "matje-memorie" -> MatjeMemorieLarge.main(parametra);
+                default -> {
+                    // Kompatibilitet me sintaksen e vjeter Main <dosja> ...
+                    if (Files.isDirectory(Path.of(menyra))) integrim(args);
+                    else throw new IllegalArgumentException("Komande ose dosje e panjohur: " + menyra);
+                }
+            }
+        } catch (Exception gabimi) {
+            System.err.println("GABIM: " + gabimi.getMessage());
+            System.err.println("Per ndihme: java -cp out Main --help");
+            System.exit(1);
+        }
+    }
+
+    private static void ndihme() {
+        System.out.println("ChronosNexus - java -cp out Main <komanda> [argumentet]");
+        System.out.println("integrim [dosja] [horizontDite] [diteRezerve] [buxheti] [ngjarja]");
+        System.out.println("simulim [dosja] [ore] [buxheti] [ripozicionim | pasiguri seed vonesaMaksOre [ripozicionim]] [--civilizim norma] [--csv skedari]");
+        System.out.println("graf [dosja] | rruge [nga] [te] [profili] [dosja]");
+        System.out.println("resurse | misione | riplanifikim [horizontDite] [diteRezerve] [dosja]");
+        System.out.println("infrastrukture [buxheti] [infrastruktura.csv] [planetet.csv] | ndertime [buxheti] [dosja]");
+        System.out.println("ngjarje [dosja] [csv] [horizontDite] | vendndodhje [dosja]");
+        System.out.println("ekzekutim [dosja] [ore] | pasiguri [dosja] [ore] [seed] [vonesaMaksOre]");
+        System.out.println("eksperimente <rruge|cache|cache_skenare|knapsack|integrim> <dosja> [nr] [ngrohje] [perseritje] [seed]");
+        System.out.println("matje-pasigurie | matje-shkallezueshmeri | matje-memorie (argumentet ekzistuese)");
+    }
+
+    private static void integrim(String[] args) {
         try {
             if (args.length > 5) throw new IllegalArgumentException("Numer i tepert argumentesh");
             Path dosja = args.length > 0 ? Path.of(args[0]) : Path.of("data", "test5");
@@ -320,7 +362,7 @@ public final class Main {
             System.out.println("Raporti u ruajt te: " + raport);
         } catch (IOException | IllegalArgumentException | IllegalStateException gabimi) {
             System.err.println("GABIM INTEGRIMI: " + gabimi.getMessage());
-            System.err.println("Perdorimi: java -cp out Main [dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]");
+            System.err.println("Perdorimi: java -cp out Main integrim [dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]");
             System.err.println("Ngjarja: demo | pa | blloko:ID | hap:ID | prish:ID | prodhim:ID:LLOJ:VLERE");
             System.exit(1);
         }

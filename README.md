@@ -29,33 +29,34 @@ Projektit i nevojiten `javac` dhe `java` në `PATH`, si dhe Python për gjenerim
 ```bat
 .\kompilo.bat
 .\testo_gjithcka.bat
-java -cp out Main data\test5 7 2 100 pa
-java -cp out Main data\test5 7 2 100 blloko:5
-java -cp out DemoKronologji data\test5 336 100
+java -cp out Main --help
+java -cp out Main integrim data\test5 7 2 100 pa
+java -cp out Main integrim data\test5 7 2 100 blloko:5
+java -cp out Main simulim data\test5 336 100
 ```
 
-Argumentet e `Main` janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`. Ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. `Main` integron optimizimin e planit, por **nuk** e ekzekuton automatikisht simulimin kohor të misioneve. Simulimi kronologjik nis veçmas me `DemoKronologji [dosjaCSV] [orë] [buxheti]` (horizont parashikimi 7 ditë dhe rezervë 2 ditë të fiksuara në demonstrim).
+Argumentet e `Main integrim` janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`. Ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. `Main` integron optimizimin e planit, por **nuk** e ekzekuton automatikisht simulimin kohor të misioneve. Simulimi kronologjik nis veçmas me `Main simulim [dosjaCSV] [orë] [buxheti]` (horizont parashikimi 7 ditë dhe rezervë 2 ditë të fiksuara në demonstrim).
 
-Demonstrimet e veçanta janë grupuar në **pesë skedarë sipas funksionalitetit**, ku secili përmban hyrjet që përdorin komponentët ekzistues:
+Të gjitha demonstrimet nisen nga `Main` me nënkomanda. Shih `java -cp out Main --help`. Sintaksa e mëparshme `Main <dosja> ...` ruhet për dosje ekzistuese. Hyrjet e vjetra `Demo...` zëvendësohen nga komandat më poshtë. Klasat e matjeve mbeten të disponueshme edhe drejtpërdrejt për skriptet ekzistuese.
 
 | Qëllimi | Komanda pas kompilimit | Skedari burimor |
 |---|---|---|
-| Leximi i grafit | `java -cp out DemoGraf data\test5` | `src/DemonstrimeGrafi.java` |
-| Kërkimi i rrugëve | `java -cp out DemoRruge 1 5 FURNIZIM data\test5` | `src/DemonstrimeGrafi.java` |
-| Infrastruktura — krahasimi DP/Greedy | `java -cp out DemoInfrastrukture 100` | `src/DemonstrimePlanifikimi.java` |
-| Ndërtimet me afat dhe efektet | `java -cp out DemoNdertime 100 data\test5` | `src/DemonstrimePlanifikimi.java` |
-| Resurset | `java -cp out DemoResurse 7 2 data\test5` | `src/DemonstrimePlanifikimi.java` |
-| Misionet | `java -cp out DemoMisione 7 2 data\test5` | `src/DemonstrimePlanifikimi.java` |
-| Cache dhe ri-planifikim | `java -cp out DemoRiplanifikim 7 2 data\test5` | `src/DemonstrimeNgjarjesh.java` |
-| Ngjarjet me kohë | `java -cp out DemoNgjarje data\test5 data\shembuj\ngjarjet_kohore.csv 7` | `src/DemonstrimeNgjarjesh.java` |
-| Kolonitë dhe stacionet | `java -cp out DemoVendndodhje data\test5` | `src/DemonstrimeNgjarjesh.java` |
-| Simulimi determinist | `java -cp out DemoEkzekutim data\test5 168` | `src/DemonstrimeSimulimi.java` |
-| Simulimi me pasiguri | `java -cp out DemoPasiguri data\test5 168 2026 4` | `src/DemonstrimeSimulimi.java` |
-| Eksperimenti Monte Carlo mbi plan statik | `java -cp out MatjePasigurie data\test5 6 200 2026 0,4,8 rezultate\pasiguri_prova.csv rezultate\pasiguri_permbledhje.csv` | `src/MatjePasigurie.java` |
-| Simulimi kronologjik i integruar | `java -cp out DemoKronologji data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
-| Krahasimi i algoritmeve | `java -cp out DemoEksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
-| Kontributi algoritmik — 3 skenarë të cache-it | `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026` | `src/DemonstrimeEksperimentesh.java` |
-| Shkallëzueshmëria me buxhet kohor/memorie | `java -cp out MatjeShkallezueshmerie integruar_grupuar data\medium 30 2048 24 100 40 2026 rezultate\shkallezueshmeri.csv` | `src/MatjeShkallezueshmerie.java` |
+| Leximi i grafit | `java -cp out Main graf data\test5` | `src/Demonstrime.java` |
+| Kërkimi i rrugëve | `java -cp out Main rruge 1 5 FURNIZIM data\test5` | `src/Demonstrime.java` |
+| Infrastruktura — krahasimi DP/Greedy | `java -cp out Main infrastrukture 100` | `src/Demonstrime.java` |
+| Ndërtimet me afat dhe efektet | `java -cp out Main ndertime 100 data\test5` | `src/Demonstrime.java` |
+| Resurset | `java -cp out Main resurse 7 2 data\test5` | `src/Demonstrime.java` |
+| Misionet | `java -cp out Main misione 7 2 data\test5` | `src/Demonstrime.java` |
+| Cache dhe ri-planifikim | `java -cp out Main riplanifikim 7 2 data\test5` | `src/Demonstrime.java` |
+| Ngjarjet me kohë | `java -cp out Main ngjarje data\test5 data\shembuj\ngjarjet_kohore.csv 7` | `src/Demonstrime.java` |
+| Kolonitë dhe stacionet | `java -cp out Main vendndodhje data\test5` | `src/Demonstrime.java` |
+| Simulimi determinist | `java -cp out Main ekzekutim data\test5 168` | `src/DemonstrimeSimulimi.java` |
+| Simulimi me pasiguri | `java -cp out Main pasiguri data\test5 168 2026 4` | `src/DemonstrimeSimulimi.java` |
+| Eksperimenti Monte Carlo mbi plan statik | `java -cp out Main matje-pasigurie data\test5 6 200 2026 0,4,8 rezultate\pasiguri_prova.csv rezultate\pasiguri_permbledhje.csv` | `src/MatjePasigurie.java` |
+| Simulimi kronologjik i integruar | `java -cp out Main simulim data\test5 336 100` | `src/DemonstrimeSimulimi.java` |
+| Krahasimi i algoritmeve | `java -cp out Main eksperimente rruge data\test5 6 0 1 2026` | `src/DemonstrimeEksperimentesh.java` |
+| Kontributi algoritmik — 3 skenarë të cache-it | `java -cp out Main eksperimente cache_skenare data\small 80 2 5 2026` | `src/DemonstrimeEksperimentesh.java` |
+| Shkallëzueshmëria me buxhet kohor/memorie | `java -cp out Main matje-shkallezueshmeri integruar_grupuar data\medium 30 2048 24 100 40 2026 rezultate\shkallezueshmeri.csv` | `src/MatjeShkallezueshmerie.java` |
 
 Për eksperimentet e përsëritura:
 
@@ -77,11 +78,11 @@ CSV -> Lexuesit -> Grafi dhe modelet
     -> CivilizationScore i planit (bashkë me zgjedhjet Knapsack të infrastrukturës)
     -> Ngjarje -> Invalidim i cache-it / ri-planifikim i nevojshëm
 
-Menaxhimi i ndërtimeve (hyrje e veçantë DemoNdertime):
+Menaxhimi i ndërtimeve (hyrje e veçantë Main ndertime):
     Knapsack DP -> nisja e projekteve -> afati i ndërtimit
     -> përditësimi i normës së prodhimit -> rillogaritja e planeve
 
-DemoKronologji (i ndarë nga Main, por brenda SimulimEkzekutimi):
+Main simulim (nënkomandë e Main, logjika në SimulimEkzekutimi):
     Graf + anije + Knapsack + kërkesa/ngjarje opsionale
     -> përpunimi i momenteve kohore -> stok / nisje / mbërritje
     -> përfundimi i ndërtimeve dhe ngjarjet -> ri-planifikim i nisjeve të ardhshme
@@ -90,7 +91,7 @@ DemoKronologji (i ndarë nga Main, por brenda SimulimEkzekutimi):
 
 Demonstrime të tjera:
     Plani statik + gjendja e kopjuar -> SimulimEkzekutimi (+ PasiguriMisioneve)
-    Dataset-et -> DemoEksperimente -> CSV -> Python -> grafikë
+    Dataset-et -> Main eksperimente -> CSV -> Python -> grafikë
 ```
 
 ### Komponentët
@@ -107,7 +108,7 @@ Demonstrime të tjera:
 | Simulimi | `SimulimEkzekutimi`, `SimulimEkzekutimi.RezultatEkzekutimi`, `PasiguriMisioneve` | Plani statik determinist/probabilistik dhe mënyra kronologjike deterministe: stok ditor, nisje/mbërritje, ndërtime, ngjarje, ri-planifikim, gjendje përfundimtare e anijeve |
 | Vendndodhjet | `MenaxhimVendndodhjesh`, `Planet` | `PLANET`, `KOLONI`, `STACION` mbi të njëjtin model grafi |
 | Vlerësimi | `VleresimCivilizimi`, `VleresimCivilizimi.RezultatCivilizimi`, `VleresimCivilizimi.RezultatFaktik` | `llogarit()` vlerëson **planin**; `llogaritFaktik()` përdor **rezultatet e ekzekutuara** nga simulimi kronologjik. Treguesit e popullsisë janë proxy, jo mbijetesë e matur |
-| Eksperimentet | `DemoEksperimente`, `MatjeMemorieLarge`, `scripts/` | Seed i fiksuar, ngrohje, mediana, CSV dhe grafikë |
+| Eksperimentet | `Main eksperimente`, `MatjeMemorieLarge`, `scripts/` | Seed i fiksuar, ngrohje, mediana, CSV dhe grafikë |
 
 Algoritmet bazohen në **tri teknika thelbësisht të ndryshme**: algoritme grafësh (Dijkstra), programim dinamik (Knapsack 0/1) dhe heuristika Greedy (shpërndarje dhe caktim). Politika e invalidimit të cache-it dhe e varësive të planeve është përshtatja algoritmike e projektit; nuk paraqitet si shpikje e një teknike të re shkencore.
 
@@ -450,7 +451,7 @@ PERPUNO_NGJARJE(ngjarja):
 | Bllokim i skajit të papërdorur | 0/80 | 0.083 ms | 3.694 ms |
 | Përmirësim me invalidim global | 80/80 | 4.613 ms | 3.666 ms |
 
-Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, varianti me cache është më i ngadalshëm. Mbushja fillestare e cache-it matet veçmas dhe **nuk përfshihet** në këto kohë. Gjithashtu, nuk maten leximi CSV, kopjimi i grafit apo ri-planifikimi i plotë i resurseve dhe misioneve. Rezultatet ruhen në `rezultate/kontributi_riplanifikim.csv` dhe riprodhohen me `java -cp out DemoEksperimente cache_skenare data\small 80 2 5 2026`.
+Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, varianti me cache është më i ngadalshëm. Mbushja fillestare e cache-it matet veçmas dhe **nuk përfshihet** në këto kohë. Gjithashtu, nuk maten leximi CSV, kopjimi i grafit apo ri-planifikimi i plotë i resurseve dhe misioneve. Rezultatet ruhen në `rezultate/kontributi_riplanifikim.csv` dhe riprodhohen me `java -cp out Main eksperimente cache_skenare data\small 80 2 5 2026`.
 
 **Kufiri i kontributit.** Mekanizmi optimizon ripërdorimin e kërkimeve të rrugëve, por nuk është algoritëm *shortest-path* plotësisht inkremental dhe nuk garanton optimalitetin global të planeve Greedy. Selektiviteti i cache-it nuk nënkupton ri-planifikim individual të çdo misioni; kufizimet e përbashkëta mund të kërkojnë rillogaritje të plotë.
 
@@ -528,7 +529,7 @@ Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesCSV.lexoIn
 id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpejtesia,eLireNgaOra,besueshmeria,kostoPerOre,resursetLejuara
 ```
 
-Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e shpërndarjes së resurseve dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet e ri-planifikimit selektiv krijohen në kodin e demonstrimit; Skedari i ngjarjeve kronologjike lexohet veçmas nga `DemoNgjarje`.
+Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e shpërndarjes së resurseve dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet e ri-planifikimit selektiv krijohen në kodin e demonstrimit; Skedari i ngjarjeve kronologjike lexohet veçmas nga `Main ngjarje`.
 
 **Ngjarjet kohore (Ngjarjet kronologjike)** ruhen veçmas nga të dhënat bazë të galaktikës te `data/shembuj/ngjarjet_kohore.csv`:
 
@@ -586,7 +587,7 @@ Matje individuale me buxhet 100: DP `1.946 ms`, Greedy `11.736 ms`; me buxhet 70
 
 ### Ndërtimet infrastrukturore në `test5`
 
-Në demonstrimin `java -cp out DemoNdertime 100 data\test5`, DP shpenzon buxhetin `100/100` dhe zgjedh projektet `1, 3, 6`. Koha e nisjes është ora zero. Rezultatet e kontrolluara në Windows:
+Në demonstrimin `java -cp out Main ndertime 100 data\test5`, DP shpenzon buxhetin `100/100` dhe zgjedh projektet `1, 3, 6`. Koha e nisjes është ora zero. Rezultatet e kontrolluara në Windows:
 
 | Projekti | Planeti | Përfundimi | Ndryshimi i prodhimit ditor pas përfundimit |
 |---|---:|---:|---|
@@ -594,7 +595,7 @@ Në demonstrimin `java -cp out DemoNdertime 100 data\test5`, DP shpenzon buxheti
 | 1 | 1 | Ora 168 (dita 7) | USHQIM `120 → 222`; ENERGJI `70 → 112` |
 | 3 | 3 | Ora 288 (dita 12) | USHQIM `200 → 340`; ENERGJI `80 → 160` |
 
-Vlerat janë rezultat i përqindjeve të modelit. **Stoku fizik nuk ndryshon** në këtë demonstrim: prodhimi i rritur ndikon parashikimet dhe planet e rillogaritura, por nuk akumulohet në një simulim kohor të integruar. Demonstrimi `DemoNdertime` është i veçantë nga `Main` dhe simulimi i ekzekutimit. Testet kontrollojnë afatet, aktivizimin vetëm një herë, përputhjen e planeve pas rillogaritjes, cache-in dhe mosndryshimin e grafit fillestar.
+Vlerat janë rezultat i përqindjeve të modelit. **Stoku fizik nuk ndryshon** në këtë demonstrim: prodhimi i rritur ndikon parashikimet dhe planet e rillogaritura, por nuk akumulohet në një simulim kohor të integruar. Demonstrimi `Main ndertime` është i veçantë nga nënkomandat `Main integrim` dhe `Main simulim`. Testet kontrollojnë afatet, aktivizimin vetëm një herë, përputhjen e planeve pas rillogaritjes, cache-in dhe mosndryshimin e grafit fillestar.
 
 ### Shpërndarja e resurseve në `test5`
 Në `data/test5/` me horizont **7 ditë** dhe rezervë **2 ditë konsumi**, parashikimi identifikoi:
@@ -776,7 +777,7 @@ Mediana e kohës nuk është interval besimi; Monte Carlo mat vetëm planin stat
 
 ### Simulimi kronologjik i integruar në `test5`
 
-Komanda e verifikuar në Windows: `java -cp out DemoKronologji data\test5 336 100`. Horizonti i ekzekutimit është **336 orë (14 ditë)**. Në këtë dataset **nuk është lexuar asnjë ngjarje dinamike** (`Ngjarje=0`), prandaj shifra e ri-planifikimeve **nuk** është shpejtësi e përpunimit të ngjarjeve.
+Komanda për riprodhimin e matjes së mëparshme në Windows: `java -cp out Main simulim data\test5 336 100`. Horizonti i ekzekutimit është **336 orë (14 ditë)**. Në këtë dataset **nuk është lexuar asnjë ngjarje dinamike** (`Ngjarje=0`), prandaj shifra e ri-planifikimeve **nuk** është shpejtësi e përpunimit të ngjarjeve.
 
 | Statistika | Rezultati |
 |---|---:|
@@ -869,11 +870,9 @@ ChronosNexus/
 ├── eksperimente_shkallezueshmeri.bat
 ├── src/
 │   ├── Main.java                         # pika hyrëse e integruar
-│   ├── DemonstrimeGrafi.java             # DemoGraf, DemoRruge
-│   ├── DemonstrimePlanifikimi.java       # DemoInfrastrukture, DemoNdertime, DemoResurse, DemoMisione
-│   ├── DemonstrimeNgjarjesh.java         # DemoRiplanifikim, DemoNgjarje, DemoVendndodhje
-│   ├── DemonstrimeSimulimi.java          # DemoEkzekutim, DemoPasiguri, DemoKronologji
-│   ├── DemonstrimeEksperimentesh.java    # DemoEksperimente
+│   ├── Demonstrime.java                 # graf, planifikim, ngjarje
+│   ├── DemonstrimeSimulimi.java          # Main ekzekutim, Main pasiguri, Main simulim
+│   ├── DemonstrimeEksperimentesh.java    # Main eksperimente
 │   ├── PergatitjeDemonstrimi.java
 │   ├── MatjeMemorieLarge.java
 │   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV
@@ -893,7 +892,7 @@ ChronosNexus/
 └── rezultate/                             # skedarë të gjeneruar; mund të injorohen nga Git
 ```
 
-Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java` dhe ekzekutohen me `java -cp out EmriKlases`. Nuk ekzistojnë më hyrjet `FazaXMain` ose `DijkstraEksperimental.java` në strukturën e konsoliduar. **Algoritmet nuk janë bashkuar artificialisht në `Main.java`;** janë ruajtur si komponentë të testueshëm. Programi ruan ende disa emra historikë në tekstet e testeve dhe në CSV-të e eksperimentit; kjo nuk ndikon në funksionimin e tyre.
+Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `DemonstrimeSimulimi.java`; ekzekutohen përmes nënkomandave të `Main`. Eksperimentet përdorin `Main eksperimente`; klasat e matjeve ruajnë hyrjet ekzistuese për proceset dhe skriptet ndihmëse. Nuk ekzistojnë më hyrjet `FazaXMain` ose `DijkstraEksperimental.java` në strukturën e konsoliduar. **Algoritmet nuk janë bashkuar artificialisht në `Main.java`;** janë ruajtur si komponentë të testueshëm. Programi ruan ende disa emra historikë në tekstet e testeve dhe në CSV-të e eksperimentit; kjo nuk ndikon në funksionimin e tyre.
 
 ## 10. Supozimet, kufizimet dhe puna e mbetur
 - Grafi është i drejtuar. Rrugët e bllokuara ruhen në të dhëna, por nuk përdoren nga Dijkstra.
@@ -914,7 +913,7 @@ Klasat `Demo...` janë hyrje *package-private* në skedarët `Demonstrime...java
 
 - Ekzistojnë dy metrika të ndryshme: `CivilizationScore` i **planit** dhe `CivilizationScoreFaktik` nga **rezultatet e simuluara**. Vlerësimi faktik përfshin misionet e kryera, ndërtesat e përfunduara dhe deficitet e regjistruara, por **mbulimi i popullsisë është vetëm proxy i deficitit neto**, jo normë reale e mbijetesës; shkenca dhe zgjerimi territorial nuk maten. Peshat dhe referencat e penaliteteve janë supozime të deklaruara; score-et nuk krahasohen numerikisht drejtpërdrejt.
 
-- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra `DemoKronologji` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; ajo llogarit edhe `CivilizationScoreFaktik`, por nuk përfshin ende ndryshimet dinamike të popullsisë, matjen e mbijetesës ose pasigurinë probabilistike në të njëjtën rrjedhë. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
+- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra `Main simulim` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; ajo llogarit edhe `CivilizationScoreFaktik`, por nuk përfshin ende ndryshimet dinamike të popullsisë, matjen e mbijetesës ose pasigurinë probabilistike në të njëjtën rrjedhë. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
 
 ### Çështjet ende të hapura për përputhjen me specifikimin
 

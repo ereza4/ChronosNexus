@@ -45,6 +45,57 @@ public class TestIntegrimFinal {
                 "Pas ngjarjes, misionet perputhen me rillogaritjen nga zero");
     }
 
+    private record DaljeCLI(int kodi, String tekst) {}
+
+    private static DaljeCLI cli(Path dosja, String... argumentet) throws Exception {
+        String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        var cmd = new java.util.ArrayList<String>();
+        cmd.add(javaExe); cmd.add("-cp");
+        cmd.add(Path.of("out").toAbsolutePath().toString());
+        cmd.add("Main"); cmd.addAll(List.of(argumentet));
+        Path log = dosja.resolve("cli.log");
+        Process proces = new ProcessBuilder(cmd).directory(dosja.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        if (!proces.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
+            proces.destroyForcibly(); proces.waitFor();
+            throw new AssertionError("CLI nuk perfundoi ne kohe");
+        }
+        return new DaljeCLI(proces.exitValue(), java.nio.file.Files.readString(log));
+    }
+
+    private static void testCLI() throws Exception {
+        Path dosja = java.nio.file.Files.createTempDirectory("chronos-cli-");
+        String data = DATA.toAbsolutePath().toString();
+        try {
+            DaljeCLI ndihme = cli(dosja, "--help");
+            kontrollo(ndihme.kodi() == 0 && ndihme.tekst().contains("simulim")
+                    && ndihme.tekst().contains("eksperimente"), "Main: ndihma e unifikuar");
+            DaljeCLI gabim = cli(dosja, "komande-e-panjohur");
+            kontrollo(gabim.kodi() != 0 && gabim.tekst().contains("Komande ose dosje e panjohur"),
+                    "Main: komanda e panjohur refuzohet");
+            DaljeCLI graf = cli(dosja, "graf", data);
+            kontrollo(graf.kodi() == 0 && graf.tekst().contains("Planete: 5"), "Main graf: dataset-i lexohet");
+            DaljeCLI rruge = cli(dosja, "rruge", "1", "5", "FURNIZIM", data);
+            kontrollo(rruge.kodi() == 0 && rruge.tekst().contains("1 -> 3 -> 5"), "Main rruge: rruga e sakte");
+            DaljeCLI sim = cli(dosja, "simulim", data, "24", "100", "--csv", "sim.csv");
+            kontrollo(sim.kodi() == 0 && sim.tekst().contains("Dorezuar=347")
+                    && java.nio.file.Files.isRegularFile(dosja.resolve("sim.csv")), "Main simulim: rezultat dhe CSV");
+            DaljeCLI integ = cli(dosja, "integrim", data, "7", "2", "100", "pa");
+            kontrollo(integ.kodi() == 0 && java.nio.file.Files.isRegularFile(dosja.resolve("rezultate/integrim_final.csv")),
+                    "Main integrim: raporti ruhet");
+            byte[] raport = java.nio.file.Files.readAllBytes(dosja.resolve("rezultate/integrim_final.csv"));
+            DaljeCLI legacy = cli(dosja, data, "7", "2", "100", "pa");
+            kontrollo(legacy.kodi() == 0 && java.util.Arrays.equals(raport,
+                    java.nio.file.Files.readAllBytes(dosja.resolve("rezultate/integrim_final.csv"))),
+                    "Main: sintaksa e meparshme ruan raportin");
+        } finally {
+            try (var skedaret = java.nio.file.Files.walk(dosja)) {
+                for (Path p : skedaret.sorted(java.util.Comparator.reverseOrder()).toList())
+                    java.nio.file.Files.deleteIfExists(p);
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Main.RezultatIntegrimi fill = Main.ekzekuto(DATA, 7, 2, 100, "pa");
         Graf g = fill.grafFillestar();
@@ -135,6 +186,7 @@ public class TestIntegrimFinal {
         refuzo(() -> Main.ekzekuto(DATA, 7, 2, 10_000_000, "pa"),
                 "Tabela Knapsack me buxhet shume te madh refuzohet");
 
+        testCLI();
         System.out.println("TE GJITHA TESTET E INTEGRIMIT FINAL KALUAN: " + teste + "/" + teste);
     }
 }

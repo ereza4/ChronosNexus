@@ -12,14 +12,14 @@ import java.util.*;
 import model.*;
 
 /** Eksperimente te perseritshme te algoritmeve; rezultatet ruhen ne CSV. */
-final class DemoEksperimente {
+final class DemonstrimeEksperimentesh {
     private record K(int a,int b,KostoRruges.Profili profil) {}
     private static final Path CSV=Path.of("rezultate","faza7_matje.csv");
     private static final String HEADER="eksperiment,dataset,varianti,perseritja,seed,planete,rruge,kerkesa,koheNs,nyjeEksploruara,kerkimeDijkstra,rezultat,heapPerdorurByte,heapMaksByte";
-    private DemoEksperimente() {}
-    public static void main(String[] args) {
+    private DemonstrimeEksperimentesh() {}
+    static void ekzekuto(String[] args) {
         try {
-            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: DemoEksperimente <rruge|cache|cache_skenare|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
+            if (args.length<2 || args.length>6) throw new IllegalArgumentException("Perdor: Main eksperimente <rruge|cache|cache_skenare|knapsack|integrim> <dosja> [kerkesaOseBuxhet] [ngrohje] [perseritje] [seed]");
             String menyra=args[0]; Path dosja=Path.of(args[1]);
             int nr=arg(args,2,menyra.equals("knapsack")?500:60,1,100000);
             int ngrohje=arg(args,3,2,0,100);
