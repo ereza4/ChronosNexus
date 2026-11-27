@@ -239,6 +239,45 @@ public class TestResurse {
         kontrollo(rralle.equals(ShperndarjeGreedy.meUrgjence(rralla, 1, 0)),
                 "Heap i indeksuar ruan riprodhueshmerine");
 
+        Graf indeksuar = planetet(4);
+        res(indeksuar, 1, "USHQIM", 6, 0, 0, 100);
+        res(indeksuar, 1, "ENERGJI", 4, 0, 0, 100);
+        res(indeksuar, 4, "USHQIM", 8, 0, 0, 100);
+        res(indeksuar, 2, "USHQIM", 5, 0, 9, 100);
+        res(indeksuar, 2, "ENERGJI", 5, 0, 9, 100);
+        res(indeksuar, 3, "USHQIM", 5, 0, 9, 100);
+        rruga(indeksuar, 1, 1, 2, 1, 1, 100, true);
+        rruga(indeksuar, 2, 1, 3, 1, 1, 100, true);
+        rruga(indeksuar, 3, 4, 2, 5, 1, 100, true);
+        rruga(indeksuar, 4, 4, 3, 5, 1, 100, true);
+        var pi = ShperndarjeGreedy.baze(indeksuar, 1, 0);
+        kontrollo(pi.planet().stream().map(t -> t.nga() + ">" + t.te() + ":" + t.lloji() + ":" + t.sasia()).toList()
+                .equals(List.of("1>2:ENERGJI:4", "1>2:USHQIM:4", "1>3:USHQIM:2", "4>3:USHQIM:2")),
+                "Indeksi i furnizuesve ndan llojet dhe heq stokun e shteruar mes marresve");
+        kontrollo(pi.stokRezervuar().equals(Map.of("1:ENERGJI", 4L, "1:USHQIM", 6L, "4:USHQIM", 2L))
+                && pi.mungesaTotale() == 0 && ruanKufizimet(pi, indeksuar, 1, 0),
+                "Indeksi ruan rezervimet e sakta dhe kufizimet fizike");
+        kontrollo(pi.kandidateVleresuar() == 4 && pi.furnizuesArritshem() == 6,
+                "Heap-i i furnizuesve ruan numerimin e kandidateve dhe pruning");
+
+        Graf baraziFurnizues = planetet(4);
+        res(baraziFurnizues, 1, "USHQIM", 3, 0, 0, 100);
+        res(baraziFurnizues, 2, "USHQIM", 5, 0, 0, 100);
+        res(baraziFurnizues, 3, "USHQIM", 5, 0, 0, 100);
+        res(baraziFurnizues, 4, "USHQIM", 5, 0, 11, 100);
+        for (int id = 1; id <= 3; id++) rruga(baraziFurnizues, id, id, 4, 1, 1, 100, true);
+        var pb = ShperndarjeGreedy.baze(baraziFurnizues, 1, 0);
+        kontrollo(pb.planet().stream().map(t -> t.nga() + ":" + t.sasia()).toList().equals(List.of("2:5", "1:1")),
+                "Heap-i ruan tie-break sipas sasise dhe ID-se se furnizuesit");
+
+        Graf paLloj = planetet(2);
+        res(paLloj, 1, "ENERGJI", 100, 0, 0, 100);
+        res(paLloj, 2, "USHQIM", 5, 0, 10, 100);
+        rruga(paLloj, 1, 1, 2, 1, 1, 100, true);
+        var pl = ShperndarjeGreedy.meUrgjence(paLloj, 1, 0);
+        kontrollo(pl.kerkimeDijkstra() == 0 && pl.furnizuesArritshem() == 0 && pl.mungesaTotale() == 5,
+                "Pa furnizues te llojit perkates nuk niset Dijkstra");
+
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
 
