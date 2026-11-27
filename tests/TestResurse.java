@@ -221,6 +221,24 @@ public class TestResurse {
         res(overflow, 1, "USHQIM", Long.MAX_VALUE, 1, 0, Long.MAX_VALUE);
         deshtoSiDuhet(() -> ParashikimResursesh.llogarit(overflow, 2, 0),
                 "Tejkalimi numerik i long refuzohet");
+        Graf rralla = new Graf();
+        for (int id : new int[]{Integer.MAX_VALUE, 1000000000, 7, 42, 3})
+            rralla.shtoPlanet(new Planet(id, 0, 0, 100, 1, 1, 1));
+        res(rralla, 3, "USHQIM", 100, 0, 0, 100);
+        res(rralla, Integer.MAX_VALUE, "USHQIM", 10, 0, 20, 100);
+        rruga(rralla, 1, 3, 7, 10, 1, 100, true);
+        rruga(rralla, 2, 3, 42, 1, 1, 100, true);
+        rruga(rralla, 3, 42, 7, 1, 1, 100, true);
+        rruga(rralla, 4, 7, Integer.MAX_VALUE, 1, 1, 100, true);
+        rruga(rralla, 5, 3, Integer.MAX_VALUE, 1, 1, 100, false);
+        var rralle = ShperndarjeGreedy.meUrgjence(rralla, 1, 0);
+        kontrollo(rralle.planet().size() == 1 && rralle.planet().get(0).idRrugeve().equals(List.of(2, 3, 4)),
+                "Indeks i dendur me ID te rralla dhe decrease-key");
+        kontrollo(rralle.nyjeEksploruara() == 4 && rralle.kerkimeDijkstra() == 1,
+                "Nyja e izoluar nuk numerohet si e eksploruar");
+        kontrollo(rralle.equals(ShperndarjeGreedy.meUrgjence(rralla, 1, 0)),
+                "Heap i indeksuar ruan riprodhueshmerine");
+
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
 
