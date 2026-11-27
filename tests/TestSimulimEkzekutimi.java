@@ -354,6 +354,10 @@ public final class TestSimulimEkzekutimi {
         ok(fund.statistika().vonesaCaktuarOre() == perserit.statistika().vonesaCaktuarOre(), "Statistikat e voneses riprodhohen");
         ok(fund.statistika().riplanifikimNs() > 0 && fund.statistika().kerkimeDijkstraResurse() > 0 && fund.statistika().nyjeDijkstraResurse() > 0, "Matje reale te riplanifikimit dhe kerkimit");
         ok(fund.statistika().kandidateResurse() > 0 && fund.statistika().furnizuesTeArritshem() >= fund.statistika().kandidateResurse(), "Kandidate dhe pruning konsistent");
+        ok(fund.statistika().planifikimeAnijesh() > fund.riplanifikime()
+                && fund.statistika().statistikaAnijesh().vizita() > 0
+                && fund.statistika().statistikaAnijesh().equals(perserit.statistika().statistikaAnijesh()),
+                "Statistikat kumulative te anijeve perfshijne inicializimin dhe riprodhohen");
         ok(fund.ekzekutimi().njesiDorezuara() == 35 && fund.ekzekutimi().kostoOperative() > 10, "Dorezim i vonuar dhe kosto shtese");
         ok(fund.ekzekutimi().equals(perserit.ekzekutimi()) && fund.riplanifikime() == perserit.riplanifikime(), "Seed i riprodhueshem");
         ok(vonuar.riplanifikime() > 1, "Ri-planifikim pas ndryshimit te orarit");

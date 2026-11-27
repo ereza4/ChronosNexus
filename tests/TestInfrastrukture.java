@@ -33,6 +33,9 @@ public class TestInfrastrukture {
                 && p.get(2).pike10() == 800, "Formula e pikezimit te infrastruktures");
         RezultatKnapsack dp = Knapsack.dp(p, 100);
         RezultatKnapsack greedy = Knapsack.greedy(p, 100);
+        kontrollo(dp.gjendjeDP() == 606 && dp.qelizaDP() == 707 && dp.byteDP() == 5656, "DP numeron gjendjet dhe payload e tabeles");
+        kontrollo(greedy.gjendjeDP() == 0 && greedy.qelizaDP() == 0 && greedy.byteDP() == 0, "Greedy nuk alokon tabele DP");
+        kontrollo(Knapsack.dp(List.of(), 0).gjendjeDP() == 0 && Knapsack.dp(List.of(), 0).qelizaDP() == 1, "DP bosh: vetem qeliza baze");
         kontrollo(dp.pike10() == 1480 && dp.kostoPerdorur() == 100,
                 "DP: vlere optimale 148.0 me buxhet 100");
         kontrollo(ids(dp).equals(List.of(1, 3, 6)),

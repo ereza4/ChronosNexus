@@ -61,8 +61,8 @@ Të gjitha demonstrimet nisen nga `Main` me nënkomanda. Shih `java -cp out Main
 Për eksperimentet e përsëritura:
 
 ```bat
-.\eksperimente_algoritme.bat
-.\eksperimente_shkallezueshmeri.bat
+.\eksperimente.bat algoritme
+.\eksperimente.bat large
 ```
 
 Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. **Emra historikë si `faza7_matje.csv` dhe `faza7_*.png` mbeten emra realë të artefakteve**, jo ndarje e kodit në faza. `scripts/raport_perfundimtar.py` verifikon dhe konsolidon CSV-të, pa i riekzekutuar algoritmet; komandat e sakta jepen në seksionin 7.
@@ -866,16 +866,14 @@ ChronosNexus/
 ├── README.md
 ├── kompilo.bat
 ├── testo_gjithcka.bat
-├── eksperimente_algoritme.bat
-├── eksperimente_shkallezueshmeri.bat
+├── eksperimente.bat
 ├── src/
 │   ├── Main.java                         # pika hyrëse e integruar
 │   ├── Demonstrime.java                 # graf, planifikim, ngjarje
 │   ├── DemonstrimeSimulimi.java          # Main ekzekutim, Main pasiguri, Main simulim
 │   ├── DemonstrimeEksperimentesh.java    # Main eksperimente
 │   ├── PergatitjeDemonstrimi.java
-│   ├── MatjeMemorieLarge.java
-│   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV
+│   ├── MatjeShkallezueshmerie.java   # JVM e izoluar, timeout, heap, CSV dhe MatjeMemorieLarge
 │   ├── MatjePasigurie.java           # Monte Carlo i planit statik dhe dy CSV
 │   ├── model/                             # entitete dhe record të të dhënave
 │   ├── graf/                              # Graf, Dijkstra, LexuesCSV.lexoGraf, Dijkstra.RezultatRruge
@@ -929,3 +927,27 @@ Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `Demons
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
 Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te pasiguria e integruar kronologjike, shkallëzueshmëria Large/Extreme, analiza teorike përfundimtare dhe auditimi kundrejt specifikimit të profesorit.
+
+### Statistikat shtese te kerkimit (8.3)
+
+`Main eksperimente knapsack` dhe `Main eksperimente integrim` shkruajne edhe
+`rezultate/statistika_kerkimi.csv` per perseritjet e matura, jo ngrohjen.
+CSV-te e krahasimeve algoritmike dhe shkallezueshmerise mbeten te pandryshuara. DP numeron perditesimet e qelizave
+(te gjitha rreshtat pervec rreshtit baze), qelizat e alokuara dhe payload-in
+`8 * qelizaDP` ne byte; kjo nuk eshte heap-i real ose overhead-i i JVM-se.
+Greedy ka zero qeliza DP. Kolonat jo te aplikueshme jane boshe.
+Per anijet, potenciali eshte madhesia e flotes per cdo kalim te ekzekutuar
+(lokal, ndarje, ripozicionim); vizitat numerojne iterimet faktike, jo ID unike.
+Pranuar do te thote se kandidati kaloi filtrat e kalimit (ne ndarje filtri
+paraprak, jo rezervimi final i magazines); refuzuar = vizita - pranuar.
+Shmangur = potencial - vizita; reduktimi = 100 * shmangur / potencial.
+Ne `Main simulim` statistikat e anijeve akumulohen per cdo planifikim real
+te kontrolluesit, perfshire inicializimin, sinkronizimet, ngjarjet dhe
+ripozicionimin; leximi i nje plani te ruajtur nuk numeron pune te re.
+Statistikat DP i perkasin perzgjedhjes fillestare te infrastruktures.
+CSV i simulimit shton 10 kolona ne fund (38 standard / 49 me civilizim);
+kolonat e meparshme mbeten ne te njejtin rend. Keto numerime nuk pretendojne
+te mbulojne te gjitha gjendjet e mundshme te optimizimit. Statistikat e
+Dijkstra per resurset ruajne metodologjine ekzistuese.
+`MatjeMemorieLarge` mbetet klase e ekzekutueshme brenda `MatjeShkallezueshmerie.java`;
+ndarja e proceseve dhe intervalet e kampionimit 5/10 ms ruhen.

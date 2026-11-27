@@ -13,7 +13,7 @@ import model.*;
 
 /** Eksperimente te perseritshme te algoritmeve; rezultatet ruhen ne CSV. */
 final class DemonstrimeEksperimentesh {
-    private record K(int a,int b,KostoRruges.Profili profil) {}
+    record K(int a,int b,KostoRruges.Profili profil) {}
     private static final Path CSV=Path.of("rezultate","faza7_matje.csv");
     private static final String HEADER="eksperiment,dataset,varianti,perseritja,seed,planete,rruge,kerkesa,koheNs,nyjeEksploruara,kerkimeDijkstra,rezultat,heapPerdorurByte,heapMaksByte";
     private DemonstrimeEksperimentesh() {}
@@ -55,9 +55,9 @@ final class DemonstrimeEksperimentesh {
                 ex,dosja.getFileName(),variant,rep,seed,g.numriPlanetave(),g.numriRrugeve(),nr,nanos,nyje,dijkstra,rezultat,heap,rt.maxMemory()));
         System.out.printf(Locale.US,"%s / %s [%d]: %.3f ms | rezultat %.2f | Dijkstra %d%n",ex,variant,rep,nanos/1e6,rezultat,dijkstra);
     }
-    private static List<K> kerkesat(Graf g,int nr,long seed) {
+    static List<K> kerkesat(Graf g,int nr,long seed) {
         List<Integer> ids=g.planetet().stream().map(Planet::id).toList();
-        long maksimum=(long)ids.size()*(ids.size()-1)*3;
+        long maksimum=(long)ids.size()*(ids.size()-1)*KostoRruges.Profili.values().length;
         nr=(int)Math.min(nr,maksimum);
         Random rand=new Random(seed);Set<K> set=new LinkedHashSet<>();
         KostoRruges.Profili[] prof=KostoRruges.Profili.values();
@@ -97,6 +97,17 @@ final class DemonstrimeEksperimentesh {
         }
         System.out.println("Rruget: "+qs.size()+" kerkesa; rezultatet me/pa ndalim identike.");
     }
+    private static void ruajStatistika(Path dosja, String ex, String variant, int rep, long seed,
+            String vlerat) throws IOException {
+        Path csv = Path.of("rezultate", "statistika_kerkimi.csv");
+        boolean eRe = Files.notExists(csv) || Files.size(csv) == 0;
+        try (BufferedWriter out = Files.newBufferedWriter(csv, StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+            if (eRe) out.write("dataset,eksperiment,varianti,perseritja,seed,gjendjeDP,qelizaDP,bytePayloadDP,anijePotencial,anijeVizita,anijePranuar,anijeRefuzuar,anijeShmangur,reduktimAnijePct\n");
+            out.write(String.format(Locale.US, "%s,%s,%s,%d,%d,%s%n", dosja.getFileName(), ex, variant, rep, seed, vlerat));
+        }
+    }
+
     private static void knapsack(BufferedWriter out,Graf g,Path dosja,int budget,int warm,int reps,long seed)throws IOException {
         List<Infrastrukture> ps=LexuesCSV.lexoInfrastrukture(dosja.resolve("infrastruktura.csv"),dosja.resolve("planetet.csv"));
         if((long)(ps.size()+1)*(budget+1)>8_000_000)throw new IllegalArgumentException("Tabele DP shume e madhe; zvogelo buxhetin ose projektet");
@@ -108,11 +119,13 @@ final class DemonstrimeEksperimentesh {
             for(boolean exact:order){
                 long t=System.nanoTime();RezultatKnapsack rez=exact?Knapsack.dp(ps,budget):Knapsack.greedy(ps,budget);long ns=System.nanoTime()-t;
                 ruaj(out,"knapsack",dosja,exact?"dp":"greedy",i,seed,g,ps.size(),ns,0,0,rez.pike());
+                ruajStatistika(dosja,"knapsack",exact?"dp":"greedy",i,seed,
+                        rez.gjendjeDP()+","+rez.qelizaDP()+","+rez.byteDP()+",,,,,,");
             }
         }
         System.out.printf(Locale.US,"Knapsack: %d projekte, B=%d, DP=%.1f, Greedy=%.1f%n",ps.size(),budget,dp.pike(),greedy.pike());
     }
-    private static Graf blloko(Graf g,int skaji) {
+    static Graf blloko(Graf g,int skaji) {
         Graf r=new Graf();for(Planet p:g.planetet())r.shtoPlanet(p);
         for(Rruge x:g.rruget())r.shtoRruge(x.id()==skaji?
             new Rruge(x.id(),x.nga(),x.te(),x.distanca(),x.koha(),x.karburanti(),x.rreziku(),x.kapaciteti(),x.besueshmeria(),false):x);
@@ -257,7 +270,12 @@ final class DemonstrimeEksperimentesh {
             }
             for(boolean prioritet:rend) {
                 long t=System.nanoTime();RezultatMisioneve rr=prioritet?PlanifikimMisioneve.mePrioritet(g,urgent,anije,7):PlanifikimMisioneve.sipasRadhes(g,urgent,anije,7);long ns=System.nanoTime()-t;
-                if(i>=0)ruaj(out,"misione",dosja,prioritet?"prioritet":"radhe",i+1,seed,g,rr.misionet().size(),ns,0,0,rr.sasiaCaktuar());
+                if(i>=0) {
+                    ruaj(out,"misione",dosja,prioritet?"prioritet":"radhe",i+1,seed,g,rr.misionet().size(),ns,0,0,rr.sasiaCaktuar());
+                    var st=rr.statistikaAnijesh();
+                    ruajStatistika(dosja,"misione",prioritet?"prioritet":"radhe",i+1,seed,
+                            String.format(Locale.US,",,,%d,%d,%d,%d,%d,%.6f",st.potencial(),st.vizita(),st.pranuar(),st.refuzuar(),st.shmangur(),st.reduktimPct()));
+                }
             }
         }
         System.out.println("Integrim: planet e Fazes 4 / oraret e Fazes 5; JO dergesa te kryera.");

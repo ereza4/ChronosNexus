@@ -119,6 +119,7 @@ public final class PlanifikimMisioneve {
                 return size() > 2048;
             }
         };
+        Numerues num = new Numerues(gjendjet.size());
         int idPjese = (int) misionet.stream().filter(m -> m.id() < 1_000_000).count() + 1;
         for (Mision m : rendi) {
             if (shtyra.containsKey(m.id())) continue;
@@ -139,7 +140,9 @@ public final class PlanifikimMisioneve {
                 continue;
             }
             Kandidat meIMiri = null;
+            num.kalime++;
             for (GjendjeAnije g : sipasPlanetit.getOrDefault(t.nga(), Map.of()).values()) {
+                num.vizita++;
                 Anije a = g.anija;
                 if (g.planeti != t.nga() || !a.pranon(t.lloji())
                         || a.kapacitetiNgarkeses() < t.sasia()
@@ -150,6 +153,7 @@ public final class PlanifikimMisioneve {
                         || !kaVendNeMagazine(graf, caktimet, m, mberritje)) continue;
                 double kosto = (mberritje - nisje) * a.kostoPerOre();
                 if (!Double.isFinite(kosto)) continue;
+                num.pranuar++;
                 Kandidat k = new Kandidat(g, nisje, mberritje, karburant, kosto);
                 if (meIMiri == null || krahaso(k, meIMiri) < 0) meIMiri = k;
             }
@@ -157,11 +161,11 @@ public final class PlanifikimMisioneve {
                 // Kerkesat e jashtme mbeten atomike (identiteti i urgjences).
                 List<CaktimMisioni> pjeset = m.id() < 1_000_000
                         ? ndajTransferimin(graf, caktimet, m,
-                            sipasPlanetit.getOrDefault(t.nga(), Map.of()), karburant, koheBaze, idPjese)
+                            sipasPlanetit.getOrDefault(t.nga(), Map.of()), karburant, koheBaze, idPjese, num)
                         : List.of();
                 if (pjeset.isEmpty() && ripoziciono) {
                     CaktimMisioni c = gjejAnijeNgaLarg(graf, caktimet, m, gjendjet,
-                            karburant, koheBaze, cacheBosh);
+                            karburant, koheBaze, cacheBosh, num);
                     if (c != null) {
                         caktimet.add(c);
                         leviz(gjendjet.get(c.idAnije()), c, sipasPlanetit);
@@ -189,19 +193,21 @@ public final class PlanifikimMisioneve {
             leviz(g, c, sipasPlanetit);
         }
         return new RezultatMisioneve(ripoziciono ? "PRIORITET_RIPOZICIONIM" : mePrioritet ? "PRIORITET" : "RADHE",
-                misionet, caktimet, shtyra);
+                misionet, caktimet, shtyra, num.rezultat());
     }
 
     private static CaktimMisioni gjejAnijeNgaLarg(Graf graf, List<CaktimMisioni> ekzistuese,
             Mision m, Map<Integer, GjendjeAnije> gjendjet, double fuel, double kohe,
-            Map<CacheRrugesh.Celes, RezultatRruge> cache) {
+            Map<CacheRrugesh.Celes, RezultatRruge> cache, Numerues num) {
         PlanTransferimi t = m.transferimi();
         CaktimMisioni meIMiri = null;
         Comparator<CaktimMisioni> rend = Comparator.comparingDouble(CaktimMisioni::mberritjeOre)
                 .thenComparingDouble(CaktimMisioni::kostoOperative)
                 .thenComparing(Comparator.comparingDouble(CaktimMisioni::besueshmeriaTotale).reversed())
                 .thenComparingInt(CaktimMisioni::idAnije);
+        num.kalime++;
         for (GjendjeAnije g : gjendjet.values()) {
+            num.vizita++;
             Anije a = g.anija;
             if (g.planeti == t.nga() || !a.pranon(t.lloji()) || a.kapacitetiNgarkeses() < t.sasia()
                     || g.karburanti + EPS < fuel || !neAfat(m, g.eLireNgaOra + kohe / a.shpejtesia())) continue;
@@ -214,6 +220,7 @@ public final class PlanifikimMisioneve {
             double kosto = (fund - g.eLireNgaOra) * a.kostoPerOre();
             if (!Double.isFinite(fund) || !Double.isFinite(kosto) || marrje <= g.eLireNgaOra
                     || fund <= marrje || !neAfat(m, fund) || !kaVendNeMagazine(graf, ekzistuese, m, fund)) continue;
+            num.pranuar++;
             var bosh = new CaktimMisioni.Ripozicionim(g.planeti, r.idRrugeve(), marrje,
                     r.karburanti(), kostoBosh, r.besueshmeria());
             var c = new CaktimMisioni(m, a.id(), g.eLireNgaOra, fund, fuel + r.karburanti(), kosto,
@@ -234,16 +241,20 @@ public final class PlanifikimMisioneve {
 
     /** Greedy me kapacitet zbrites; commit vetem kur mbulohet e gjithe sasia. */
     private static List<CaktimMisioni> ndajTransferimin(Graf graf, List<CaktimMisioni> ekzistuese,
-            Mision m, Map<Integer, GjendjeAnije> lokale, double karburant, double koheBaze, int idPjese) {
+            Mision m, Map<Integer, GjendjeAnije> lokale, double karburant, double koheBaze, int idPjese, Numerues num) {
         PlanTransferimi t = m.transferimi();
         List<Kandidat> kandidatet = new ArrayList<>();
+        num.kalime++;
         for (GjendjeAnije g : lokale.values()) {
+            num.vizita++;
             Anije a = g.anija;
             if (!a.pranon(t.lloji()) || g.karburanti + EPS < karburant) continue;
             double nisje = g.eLireNgaOra, mberritje = nisje + koheBaze / a.shpejtesia();
             double kosto = (mberritje - nisje) * a.kostoPerOre();
-            if (Double.isFinite(mberritje) && Double.isFinite(kosto) && neAfat(m, mberritje))
+            if (Double.isFinite(mberritje) && Double.isFinite(kosto) && neAfat(m, mberritje)) {
+                num.pranuar++;
                 kandidatet.add(new Kandidat(g, nisje, mberritje, karburant, kosto));
+            }
         }
         if (kandidatet.size() < 2) return List.of();
         kandidatet.sort(Comparator.comparingLong((Kandidat k) -> k.gjendje().anija.kapacitetiNgarkeses())
@@ -445,8 +456,33 @@ public final class PlanifikimMisioneve {
     }
 
     /** Misionet e caktuara dhe ato qe duhen rishqyrtuar, pa ekzekutim fizik. */
+    private static final class Numerues {
+        final int flota;
+        long kalime, vizita, pranuar;
+        Numerues(int flota) { this.flota = flota; }
+        StatistikaAnijesh rezultat() { return new StatistikaAnijesh(kalime * flota, vizita, pranuar); }
+    }
+
+    /** Njesia: vizite kandidati per kalim, jo anije unike. Ndarja numeron filtrin paraprak. */
+    public record StatistikaAnijesh(long potencial, long vizita, long pranuar) {
+        public StatistikaAnijesh {
+            if (pranuar < 0 || vizita < pranuar || potencial < vizita)
+                throw new IllegalArgumentException("Statistika anijesh te pavlefshme");
+        }
+        public StatistikaAnijesh plus(StatistikaAnijesh tjetra) {
+            return new StatistikaAnijesh(Math.addExact(potencial, tjetra.potencial),
+                    Math.addExact(vizita, tjetra.vizita), Math.addExact(pranuar, tjetra.pranuar));
+        }
+        public long refuzuar() { return vizita - pranuar; }
+        public long shmangur() { return potencial - vizita; }
+        public double reduktimPct() { return potencial == 0 ? 0 : 100.0 * shmangur() / potencial; }
+    }
+
     public record RezultatMisioneve(String varianti, List<Mision> misionet,
-            List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes) {
+            List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes, StatistikaAnijesh statistikaAnijesh) {
+        public RezultatMisioneve(String varianti, List<Mision> misionet, List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes) {
+            this(varianti, misionet, caktimet, arsyetEShtyrjes, null);
+        }
         public RezultatMisioneve {
             if (varianti == null || varianti.isBlank() || misionet == null
                     || caktimet == null || arsyetEShtyrjes == null) {

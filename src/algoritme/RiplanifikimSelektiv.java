@@ -3,6 +3,7 @@ package algoritme;
 import algoritme.ShperndarjeGreedy.RezultatShperndarjeje;
 
 import algoritme.PlanifikimMisioneve.RezultatMisioneve;
+import algoritme.PlanifikimMisioneve.StatistikaAnijesh;
 
 import graf.Graf;
 import graf.Dijkstra.RezultatRruge;
@@ -53,6 +54,17 @@ public final class RiplanifikimSelektiv {
             };
     private RezultatShperndarjeje shperndarja;
     private RezultatMisioneve misionet;
+    private StatistikaAnijesh statistikaAnijesh = new StatistikaAnijesh(0, 0, 0);
+    private long planifikimeAnijesh;
+
+    /** Nje regjistrim per planifikim real, jo per lexim te planit te ruajtur. */
+    private RezultatMisioneve regjistro(RezultatMisioneve rezultat) {
+        statistikaAnijesh = statistikaAnijesh.plus(rezultat.statistikaAnijesh());
+        planifikimeAnijesh++;
+        return rezultat;
+    }
+    public StatistikaAnijesh statistikaAnijesh() { return statistikaAnijesh; }
+    public long planifikimeAnijesh() { return planifikimeAnijesh; }
     private List<KerkeseMisioni> kerkesatJashtme;
 
     public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
@@ -72,8 +84,8 @@ public final class RiplanifikimSelektiv {
         this.horizontDite = horizontDite;
         this.diteRezerve = diteRezerve;
         this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
-        this.misionet = PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
-                this.anijet, horizontDite, kerkesatJashtme);
+        this.misionet = regjistro(PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
+                this.anijet, horizontDite, kerkesatJashtme));
         this.cache = new CacheRrugesh(this.graf);
     }
 
@@ -87,7 +99,7 @@ public final class RiplanifikimSelektiv {
         RezultatMisioneve rezultat = PlanifikimMisioneve.mePrioritet(
                 graf, shperndarja, anijet, horizontDite, teReja, cacheMisioneJashtme);
         kerkesatJashtme = List.copyOf(teReja);
-        misionet = rezultat;
+        misionet = regjistro(rezultat);
         return rezultat;
     }
 
@@ -102,8 +114,8 @@ public final class RiplanifikimSelektiv {
     public RezultatMisioneve misionet() { return misionet; }
     /** Variant i llogaritur mbi gjendjen aktuale; nuk zevendeson planin baze. */
     public RezultatMisioneve misionetMeRipozicionim() {
-        return PlanifikimMisioneve.meRipozicionim(graf, shperndarja, anijet,
-                horizontDite, kerkesatJashtme);
+        return regjistro(PlanifikimMisioneve.meRipozicionim(graf, shperndarja, anijet,
+                horizontDite, kerkesatJashtme));
     }
     public CacheRrugesh.Statistika statistikaCache() { return cache.statistika(); }
     public RezultatRruge kerkoRrugen(int nga, int te, KostoRruges.Profili profili) {
@@ -197,7 +209,7 @@ public final class RiplanifikimSelektiv {
         graf = grafIRi;
         anijet = flotaRe;
         shperndarja = shperndarjaRe;
-        misionet = misioneRe;
+        misionet = rifreskoMisione ? regjistro(misioneRe) : misioneRe;
         return new Raport(pershkrim, invalidim.numri(), invalidim.global(),
                 rifreskoResurse, rifreskoMisione, ndryshuar,
                 para, shperndarja.sasiaPlanifikuar(), caktuarPara, misionet.sasiaCaktuar());
@@ -225,7 +237,7 @@ public final class RiplanifikimSelektiv {
         cacheMisioneJashtme.clear();
         graf = iRi;
         shperndarja = shperndarjaRe;
-        misionet = misioneRe;
+        misionet = rillogarit ? regjistro(misioneRe) : misioneRe;
     }
 
     /**
@@ -272,7 +284,7 @@ public final class RiplanifikimSelektiv {
         anijet = flotaRe;
         kerkesatJashtme = kerkesatRe;
         shperndarja = shperndarjaRe;
-        misionet = misioneRe;
+        misionet = regjistro(misioneRe);
     }
 
     private boolean planPerdorSkajin(int id) {

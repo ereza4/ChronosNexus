@@ -221,7 +221,8 @@ public final class SimulimEkzekutimi {
             long nyjeDijkstraResurse, long kandidateResurse, long furnizuesTeArritshem,
             long nisjeBosh, long suksesBosh, long deshtimBosh, long nisjeNgarkuar,
             long deshtimProbabilistikNgarkuar, long udhetimeMeVonese,
-            double vonesaCaktuarOre, double distanceBoshPerf, double distanceNgarkuarPerf) {
+            double vonesaCaktuarOre, double distanceBoshPerf, double distanceNgarkuarPerf,
+            long planifikimeAnijesh, PlanifikimMisioneve.StatistikaAnijesh statistikaAnijesh) {
         public long boshAktive() { return nisjeBosh - suksesBosh - deshtimBosh; }
         public double reduktimKandidate() { return furnizuesTeArritshem == 0 ? 0 :
                 100.0 * (furnizuesTeArritshem - kandidateResurse) / furnizuesTeArritshem; }
@@ -515,7 +516,8 @@ public final class SimulimEkzekutimi {
                     mungesaSipasResursit, idNdertimeveTePerfunduara,
                     new StatistikaKronologjike(riplanNs, kerkimeResurse, nyjeResurse, kandidateResurse, furnizuesArritshem,
                     nisjeBosh, suksesBosh, deshtimBosh, nisjeNgarkuar, deshtimProbNgarkuar, meVonese,
-                    vonesaTotale, distanceBosh, distanceNgarkuar),
+                    vonesaTotale, distanceBosh, distanceNgarkuar,
+                    kontrollues.planifikimeAnijesh(), kontrollues.statistikaAnijesh()),
                     demografia == null ? null : demografia.rezultat());
         }
 

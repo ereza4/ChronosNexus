@@ -148,6 +148,11 @@ final class DemonstrimeSimulimi {
                 var st = rezultat.statistika();
                 System.out.printf(Locale.US, "Statistika: koheNs=%d RiplanifikimNs=%d DijkstraResurse=%d NyjeResurse=%d Kandidate=%d Arritshem=%d Reduktim=%.2f%%%n",
                         kohaNs, st.riplanifikimNs(), st.kerkimeDijkstraResurse(), st.nyjeDijkstraResurse(), st.kandidateResurse(), st.furnizuesTeArritshem(), st.reduktimKandidate());
+                var sa = st.statistikaAnijesh();
+                System.out.printf(Locale.US, "KerkimAnijesh: Planifikime=%d Potencial=%d Vizita=%d Pranuar=%d Refuzuar=%d Shmangur=%d Reduktim=%.2f%%%n",
+                        st.planifikimeAnijesh(), sa.potencial(), sa.vizita(), sa.pranuar(), sa.refuzuar(), sa.shmangur(), sa.reduktimPct());
+                System.out.printf(Locale.US, "KnapsackDP: Gjendje=%d Qeliza=%d BytePayload=%d%n",
+                        investimet.gjendjeDP(), investimet.qelizaDP(), investimet.byteDP());
                 System.out.printf(Locale.US, "Ripozicionime: nisur=%d sukses=%d deshtim=%d aktive=%d DistancaBoshPerf=%.2f DistancaNgarkuarPerf=%.2f%n",
                         st.nisjeBosh(), st.suksesBosh(), st.deshtimBosh(), st.boshAktive(), st.distanceBoshPerf(), st.distanceNgarkuarPerf());
                 System.out.printf(Locale.US, "NisjeNgarkuar=%d DeshtimeProbNgarkuar=%d UdhetimeMeVonese=%d VonesaCaktuarOre=%.6f%n",
@@ -176,6 +181,10 @@ final class DemonstrimeSimulimi {
                         header += ",humbjeMaksDitore,popullsiaFillestare,popullsiaFinale,humbjePopullsie,mbijetesa,diteDemografike,planeteMeResurseKritike,mbijetesaNeScore,shkencaProxy,zhvillimiStrategjikProxy,civilizationScoreZgjeruar";
                         row += "," + String.join(",", java.util.stream.Stream.of(civilizim.humbjeMaksDitore(), d.fillestare(), d.perfundimtare(), d.humbje(), d.mbijetesa(), d.dite(), d.planeteMeResurseKritike(), zgjeruar.mbijetesa(), zgjeruar.progresiShkencorProxy(), zgjeruar.zhvillimiStrategjikProxy(), zgjeruar.civilizationScore()).map(String::valueOf).toList());
                     }
+                    header += ",planifikimeAnijesh,anijePotencial,anijeVizita,anijePranuar,anijeRefuzuar,anijeShmangur,reduktimAnijePct,gjendjeDP,qelizaDP,bytePayloadDP";
+                    row += "," + String.join(",", java.util.stream.Stream.of(st.planifikimeAnijesh(),
+                            sa.potencial(), sa.vizita(), sa.pranuar(), sa.refuzuar(), sa.shmangur(), sa.reduktimPct(),
+                            investimet.gjendjeDP(), investimet.qelizaDP(), investimet.byteDP()).map(String::valueOf).toList());
                     java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
                 }
                 System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura, pa ndryshime popullsie."

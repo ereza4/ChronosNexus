@@ -80,6 +80,24 @@ public class TestIntegrimFinal {
             DaljeCLI sim = cli(dosja, "simulim", data, "24", "100", "--csv", "sim.csv");
             kontrollo(sim.kodi() == 0 && sim.tekst().contains("Dorezuar=347")
                     && java.nio.file.Files.isRegularFile(dosja.resolve("sim.csv")), "Main simulim: rezultat dhe CSV");
+            var simCSV = java.nio.file.Files.readAllLines(dosja.resolve("sim.csv"));
+            String[] koka = simCSV.get(0).split(",", -1), vlerat = simCSV.get(1).split(",", -1);
+            kontrollo(koka.length == 38 && vlerat.length == 38 && koka[28].equals("planifikimeAnijesh")
+                    && Long.parseLong(vlerat[35]) == 606 && Long.parseLong(vlerat[36]) == 707,
+                    "Main simulim: CSV ruan kolonat e vjetra dhe statistikat DP/anije");
+            DaljeCLI dk = cli(dosja, "eksperimente", "knapsack", data, "100", "1", "1", "2026");
+            DaljeCLI dm = cli(dosja, "eksperimente", "integrim", data, "1", "1", "1", "2026");
+            var statistika = java.nio.file.Files.readAllLines(dosja.resolve("rezultate/statistika_kerkimi.csv"));
+            kontrollo(dk.kodi() == 0 && dm.kodi() == 0 && statistika.size() == 5
+                    && statistika.stream().allMatch(x -> x.split(",", -1).length == 14),
+                    "Eksperimentet: CSV i statistikave, vetem perseritjet e matura");
+            kontrollo(statistika.stream().anyMatch(x -> x.startsWith("test5,knapsack,dp,1,2026,606,707,5656,"))
+                    && statistika.stream().anyMatch(x -> x.startsWith("test5,misione,prioritet,1,2026,,,,63,17,8,9,46,")),
+                    "Eksperimentet: statistikat perputhen me rastin e njohur");
+            DaljeCLI mem = cli(dosja, "matje-memorie", data, "6", "2026", "mem.csv");
+            var memCSV = java.nio.file.Files.readAllLines(dosja.resolve("mem.csv"));
+            kontrollo(mem.kodi() == 0 && memCSV.size() == 2 && memCSV.get(0).contains("pikuShembulluarByte")
+                    && memCSV.get(1).startsWith("test5,2026,5,8,6,8,4,"), "Matja e memories: cache korrekt dhe CSV kompatibel");
             DaljeCLI integ = cli(dosja, "integrim", data, "7", "2", "100", "pa");
             kontrollo(integ.kodi() == 0 && java.nio.file.Files.isRegularFile(dosja.resolve("rezultate/integrim_final.csv")),
                     "Main integrim: raporti ruhet");

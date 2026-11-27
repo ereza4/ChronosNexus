@@ -18,6 +18,7 @@ public final class Knapsack {
         // me buxhet te disponueshem b. Vlerat jane pike te shumezuara me 10.
         long[][] dp = new long[n + 1][buxheti + 1];
 
+        long gjendje = 0;
         for (int i = 1; i <= n; i++) {
             Infrastrukture projekti = projektet.get(i - 1);
             for (int b = 0; b <= buxheti; b++) {
@@ -27,6 +28,7 @@ public final class Knapsack {
                     meProjektin = dp[i - 1][b - projekti.kosto()] + projekti.pike10();
                 }
                 dp[i][b] = Math.max(paProjektin, meProjektin);
+                gjendje++;
             }
         }
 
@@ -45,7 +47,7 @@ public final class Knapsack {
             }
         }
         Collections.reverse(zgjedhur);
-        return new RezultatKnapsack(zgjedhur, buxheti, kostoPerdorur, dp[n][buxheti]);
+        return new RezultatKnapsack(zgjedhur, buxheti, kostoPerdorur, dp[n][buxheti], gjendje, (long) dp.length * dp[0].length);
     }
 
     public static RezultatKnapsack greedy(List<Infrastrukture> projektet, int buxheti) {
@@ -68,7 +70,7 @@ public final class Knapsack {
                 pike10 += projekti.pike10();
             }
         }
-        return new RezultatKnapsack(zgjedhur, buxheti, kosto, pike10);
+        return new RezultatKnapsack(zgjedhur, buxheti, kosto, pike10, 0, 0);
     }
 
     private static void valido(List<Infrastrukture> projektet, int buxheti) {
@@ -81,11 +83,20 @@ public final class Knapsack {
             List<Infrastrukture> projektet,
             int buxheti,
             int kostoPerdorur,
-            long pike10) {
+            long pike10, long gjendjeDP, long qelizaDP) {
+
+        public RezultatKnapsack(List<Infrastrukture> projektet, int buxheti, int kostoPerdorur, long pike10) {
+            this(projektet, buxheti, kostoPerdorur, pike10, -1, -1);
+        }
+
+        /** Vetem payload i long[][], jo overhead i objekteve JVM. */
+        public long byteDP() { return qelizaDP < 0 ? -1 : Math.multiplyExact(qelizaDP, Long.BYTES); }
 
         public RezultatKnapsack {
             Objects.requireNonNull(projektet, "Lista e projekteve nuk mund te jete null");
             projektet = List.copyOf(projektet);
+            if (gjendjeDP < -1 || qelizaDP < gjendjeDP || (gjendjeDP == -1) != (qelizaDP == -1))
+                throw new IllegalArgumentException("Statistika DP te pavlefshme");
             if (buxheti < 0 || kostoPerdorur < 0 || kostoPerdorur > buxheti || pike10 < 0) {
                 throw new IllegalArgumentException("Rezultat Knapsack i pavlefshem");
             }

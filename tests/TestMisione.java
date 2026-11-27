@@ -59,6 +59,8 @@ public class TestMisione {
                 "Test i pavarur me nje transferim prej 8 njesish");
         Anije a = anije(1, 1, 10, 10, 1, 0, 0.9, 2, Set.of("USHQIM"));
         RezultatMisioneve suksesi = PlanifikimMisioneve.mePrioritet(dy, plan, List.of(a), 2);
+        var stat = PlanifikimMisioneve.mePrioritet(dy, plan, List.of(a, anije(2, 2, 10, 10, 1, 0, 1, 0, Set.of("USHQIM"))), 2).statistikaAnijesh();
+        ok(stat.potencial() == 2 && stat.vizita() == 1 && stat.pranuar() == 1 && stat.shmangur() == 1 && stat.reduktimPct() == 50, "Indeksi i anijeve: nje vizite e shmangur");
         ok(suksesi.caktimet().size() == 1 && suksesi.sasiaCaktuar() == 8,
                 "Anije e pershtatshme caktohet ne mision");
         ok(suksesi.caktimet().get(0).mberritjeOre() == 1.0,
@@ -110,6 +112,7 @@ public class TestMisione {
                 anije(10, 1, 5, 10, 1, 0, 1, 2, Set.of("USHQIM")),
                 anije(11, 1, 4, 10, 1, 0, 1, 2, Set.of("USHQIM")));
         RezultatMisioneve ndare = PlanifikimMisioneve.mePrioritet(dy, plan, dyAnije, 2);
+        ok(ndare.statistikaAnijesh().vizita() == 4 && ndare.statistikaAnijesh().pranuar() == 2 && ndare.statistikaAnijesh().refuzuar() == 2, "Ndarja numeron dy kalime pa fshehur refuzimet");
         ok(ndare.caktimet().size() == 2 && ndare.sasiaCaktuar() == 8
                 && ndare.sasiaShtyre() == 0, "Dy anije mbulojne transferimin prej 8 njesish");
         ok(ndare.caktimet().get(0).mision().transferimi().sasia() == 5

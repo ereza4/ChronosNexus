@@ -138,6 +138,11 @@ public class TestRiplanifikim {
         var sistemi = test5();
         ok("Dataset test5: 575 njesi plane", sistemi.shperndarja().sasiaPlanifikuar() == 575);
         ok("Dataset test5: 560 njesi me anije", sistemi.misionet().sasiaCaktuar() == 560);
+        var statFillim = sistemi.statistikaAnijesh();
+        ok("Inicializimi numeron nje planifikim real", sistemi.planifikimeAnijesh() == 1
+                && statFillim.equals(sistemi.misionet().statistikaAnijesh()));
+        ok("Leximi i planit nuk shton vizita", sistemi.planifikimeAnijesh() == 1
+                && sistemi.statistikaAnijesh().equals(statFillim));
         var origjinali = sistemi.gjendjaGrafit();
         var flotaOrigjinale = List.copyOf(sistemi.anijet());
         for (var p : sistemi.shperndarja().planet())
@@ -146,6 +151,8 @@ public class TestRiplanifikim {
         var b = sistemi.perpuno(NgjarjeGalaktike.blloko(5));
         ok("Bllokim skaji te perdorur -> invalidim selektiv", !b.invalidimGlobal()
                 && b.cacheInvaliduar() > 0 && b.cacheInvaliduar() < statistikatePara.hyrjeNeCache());
+        ok("Statistikat e planifikimit te ri akumulohen", sistemi.planifikimeAnijesh() == 2
+                && sistemi.statistikaAnijesh().equals(statFillim.plus(sistemi.misionet().statistikaAnijesh())));
         ok("Bllokimi rillogarit resurset dhe misionet", b.resurseRillogaritur() && b.misioneRillogaritur());
         ok("Bllokimi ul sasine e caktuar ne test5", b.sasiaCaktuarPas() < b.sasiaCaktuarPara());
         ok("Origjinali nuk u ndryshua nga ngjarja", skaj(origjinali, 5).disponueshme());
