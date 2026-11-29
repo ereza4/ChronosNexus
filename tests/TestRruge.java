@@ -82,6 +82,24 @@ public class TestRruge {
                 KostoRruges.Profili.FURNIZIM).uGjet(),
                 "Nese e vetmja rruge eshte bllokuar, nuk ka zgjidhje");
 
+        // Indeksi duhet te rifreskohet pas shtimit te planetit dhe te skajit.
+        Graf ndryshon = grafTrePlanete();
+        ndryshon.shtoRruge(new Rruge(1, 1, 2, 10, 10, 0, 0, 100, 1, true));
+        kontrollo(Dijkstra.gjejRrugen(ndryshon, 1, 2, KostoRruges.Profili.FURNIZIM)
+                .idRrugeve().equals(List.of(1)), "Indeksi fillestar i topologjise");
+        ndryshon.shtoPlanet(new Planet(1000000000, 0, 0, 100, 1, 1, 1));
+        ndryshon.shtoRruge(new Rruge(2, 1, 1000000000, 1, 1, 0, 0, 100, 1, true));
+        ndryshon.shtoRruge(new Rruge(3, 1000000000, 2, 1, 1, 0, 0, 100, 1, true));
+        kontrollo(Dijkstra.gjejRrugen(ndryshon, 1, 2, KostoRruges.Profili.FURNIZIM)
+                .idRrugeve().equals(List.of(2, 3)), "Indeksi rifreskohet pas shtimit dhe ruan ID te rralla");
+        kontrollo(Dijkstra.gjejRrugen(ndryshon, 1, 2, KostoRruges.Profili.FURNIZIM, true, r -> r.id() != 3)
+                .idRrugeve().equals(List.of(1))
+                && Dijkstra.gjejRrugen(ndryshon, 1, 2, KostoRruges.Profili.FURNIZIM)
+                .idRrugeve().equals(List.of(2, 3)), "Filtri nuk ndot hapesiren e riperdorur te punes");
+        kontrollo(Dijkstra.gjejRrugen(ndryshon, 1, 2, KostoRruges.Profili.FURNIZIM, true,
+                r -> Dijkstra.gjejRrugen(ndryshon, 2, 2, KostoRruges.Profili.NORMAL).uGjet())
+                .idRrugeve().equals(List.of(2, 3)), "Kerkimi i nderthurur ne predikat ruan gjendjen e jashtme");
+
         System.out.println("TE GJITHA TESTET E FAZES 2 KALUAN: " + teste + "/" + teste);
     }
 

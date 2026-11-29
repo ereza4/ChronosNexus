@@ -85,7 +85,7 @@ public final class RiplanifikimSelektiv {
         this.diteRezerve = diteRezerve;
         this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
         this.misionet = regjistro(PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
-                this.anijet, horizontDite, kerkesatJashtme));
+                this.anijet, horizontDite, kerkesatJashtme, cacheMisioneJashtme));
         this.cache = new CacheRrugesh(this.graf);
     }
 

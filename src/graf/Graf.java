@@ -18,12 +18,19 @@ public class Graf {
     private final Map<Integer, List<Rruge>> daljet = new HashMap<>();
     private final Map<String, ResursPlanet> resurset = new LinkedHashMap<>();
 
+    private Dijkstra.Indeks indeksDijkstra;
+    synchronized Dijkstra.Indeks indeksDijkstra() {
+        if (indeksDijkstra == null) indeksDijkstra = new Dijkstra.Indeks(this);
+        return indeksDijkstra;
+    }
+
     public void shtoPlanet(Planet planet) {
         if (planetet.containsKey(planet.id())) {
             throw new IllegalArgumentException("ID e planetit e perseritur: " + planet.id());
         }
         planetet.put(planet.id(), planet);
         daljet.put(planet.id(), new ArrayList<>());
+        indeksDijkstra = null;
     }
 
     public void shtoRruge(Rruge rruge) {
@@ -35,6 +42,7 @@ public class Graf {
         }
         rruget.put(rruge.id(), rruge);
         daljet.get(rruge.nga()).add(rruge);
+        indeksDijkstra = null;
     }
 
     public void shtoResurs(ResursPlanet resurs) {

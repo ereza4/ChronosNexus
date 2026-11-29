@@ -244,10 +244,9 @@ Në këtë formulë **shkenca dhe zgjerimi territorial janë të pamatura** dhe 
 ```text
 Dijkstra(G, burim, destinacion, profil):
     dist[burim] = 0
-    fut (0, burim) ne PriorityQueue
+    fut (0, burim) ne heap-in e indeksuar
     derisa radha nuk eshte bosh:
         u = nxirr planetin me koston me te vogel
-        nese u eshte perfunduar: vazhdo
         sheno u si perfunduar
         nese u == destinacion: ndalo
         per cdo rruge aktive (u, v):
@@ -255,11 +254,20 @@ Dijkstra(G, burim, destinacion, profil):
             nese v s'eshte perfunduar dhe kostoRe < dist[v]:
                 dist[v] = kostoRe
                 paraardhesi[v] = rruge
-                fut (kostoRe, v) ne radhe
+                fut v ose bej decrease-key(v) ne heap
     nese destinacioni nuk u arrit: kthe "pa rruge"
     kthe rrugen e rindertuar dhe statistikat
 ```
 **Argument korrektësie:** të gjitha kostot janë jonegative. Kur një nyje përpunohet për herë të parë nga radha në rend të kostos minimale, distanca më e lirë drejt saj është përcaktuar. Prandaj është e sigurt të ndalemi kur përpunohet destinacioni.
+
+### Optimizimi i kërkimit (8.4.3)
+
+- **Dijkstra përpara:** `Graf` ndërton me kërkesë një indeks të dendur (ID të renditura dhe vargje të skajeve dalëse, CSR). Peshat e secilit profil dhe hapësira e punës ripërdoren; shtimi i një planeti ose skaji invalidon indeksin. Rendi i skajeve, krahasimi kosto/ID, relaksimi strikt dhe rendi i mbledhjes së metrikave gjatë rikonstruktimit ruhen. Filtrat e skajeve zbatohen në çdo kërkim. Heap-i i indeksuar është i përbashkët me kërkimin e kthyer, me `decrease-key` dhe maksimumi `V` hyrje.
+- **Dijkstra i kthyer:** për graf të lidhur fort, dy pemë të arritshmërisë (nga dhe drejt një rrënje) certifikojnë që të gjithë furnizuesit aktivë janë të arritshëm. Certifikata rishikohet vetëm kur shterohet një skaj dëshmues. Kërkimi ruan kufirin e heap-it dhe zgjerohet sipas nevojës; furnizuesit aktivë gjenden sipas ID-së. Kur ekziston kandidat i realizueshëm, kërkimi ndalon sapo kufiri minimal tejkalon koston e tij plus tolerancën ekzistuese `1e-9`. Alternativat brenda tolerancës finalizohen para rikonstruktimit, dhe barazitë vazhdojnë të përdorin Dijkstra përpara. Cache-i LRU ruan pemë edhe të pjesshme; shterimi i një skaji të pemës (edhe i një rruge ende provizore) e invalidon atë. Nëse nuk provohet lidhja e fortë ose kufijtë numerikë, përdoret kërkimi i plotë i mëparshëm.
+- **Afatet:** kur rruga e lirë është tepër e ngadaltë, kërkimi i kthyer sipas kohës kufizohet në një afat të relaksuar: `nextUp((24*dite + 1e-7)*(1 + V*1e-12))`. `dite` është minimumi i horizontit (me tolerancën ekzistuese), shterimit dhe, kur aplikohet, rënies nën rezervë. Marzhi konservativ mbulon rrumbullakimin e shumave para/mbrapa të deri `V-1` peshave jonegative; **kontrolli origjinal i afatit mbetet vendimtar**. Furnizuesit jashtë këtij kufiri nuk mund të japin dërgesë në afat. `furnizuesArritshem` vazhdon të numërojë furnizuesit e arritshëm në graf (jo vetëm brenda afatit); `kandidateVleresuar` numëron kandidatët që realisht hyjnë në vlerësim. Nyjet numërohen kur finalizohen, edhe gjatë vazhdimit të një peme; kërkimet numërohen kur inicializohet një pemë ose kryhet një Dijkstra përpara.
+- **Cache i misioneve të jashtme:** rrugët e llogaritura në konstruktorin e ri-planifikuesit futen në të njëjtin cache të kufizuar që përdoret nga ri-planifikimet. Nuk ndryshon politika e invalidimit pas ndryshimit të topologjisë.
+
+Korrektësia e ndalimit mbështetet në rendin jozbritës të distancave: kostoja minimale nga një furnizues ende i papërpunuar është kufi i poshtëm për çdo rrugë të tij. Nuk ndërpriten kandidatët në barazi. Dy pemët dëshmuese garantojnë arritshmërinë e plotë, pa pasur nevojë të eksplorohet i gjithë grafi vetëm për ta numëruar atë. Në rastin më të keq kërkimi i kthyer vazhdon deri në të gjitha nyjet/skajet, me `O(V + (V+E) log V)` dhe `O(V)` hapësirë për pemë; tetë pemët e cache-it mbeten `O(V)`. Certifikimi ose ricertifikimi kushton `O(V+E)` për kontroll (në rastin më të keq deri në një kontroll për shterim të skajit dëshmues); nuk garanton përshpejtim në çdo graf. Indeksi i kundërt dhe indeksi CSR kanë `O(V+E)` hapësirë. Matjet historike që përdornin PriorityQueue dhe kërkim të plotë mbeten referencë për versionet e tyre, jo matje të implementimit të ri.
 
 ### Knapsack 0/1 me programim dinamik
 
@@ -459,7 +467,7 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 | Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
 |---|---|---|---|
 | Grafi me lista fqinjësie | Ndërtimi `O(V + E)` | `O(V + E)` | Implementuar |
-| Dijkstra me `PriorityQueue` dhe hyrje të dyfishta | `O((V + E) log(V + E))` | `O(V + E)` shtesë | Implementuar |
+| Dijkstra me heap të indeksuar, maksimumi një hyrje për nyje | `O(V + (V + E) log V)` për kërkim; ndërtimi i indeksit `O(V log V + E)` një herë për topologji | `O(V)` hapësirë pune; `O(V + E)` indeks i ripërdorshëm | Implementuar (8.4.3) |
 | Parashikimi për `P` regjistrime resursesh | `O(P)` | `O(P)` për rezultatet | Implementuar |
 | Greedy për resurse (përfshin Dijkstra) | `O(P + Q log Q + T(V+E+P) + K(V+E)log(V+E))`, kufi konservativ | `O(P+V+E+L)` për strukturat dhe rezultatet, pa përfshirë përmbajtjen e çdo rruge të ruajtur | Implementuar |
 | Knapsack DP dydimensional | `O(nB)` | `O(nB)` | Implementuar |
@@ -692,7 +700,7 @@ Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi 30 s për p
 | Medium | 0.342 s | 40.15 MiB | TIMEOUT, 30 s | **20.059 s** | 215.56 MiB |
 | Large | 1.253 s | 101.53 MiB | TIMEOUT, 30 s | **TIMEOUT, 30 s** | N/A |
 
-Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar (matja më e fundit e Hapit 8); për Large nuk është vërtetuar përfundimi i sistemit të integruar brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/hapi8_shkallezueshmeri.csv` (matja e Hapit 8); rezultatet e mëparshme ruhen te `rezultate/shkallezueshmeri.csv`.
+Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar (matja më e fundit e Hapit 8); në këtë seri historike nuk u vërtetua përfundimi i sistemit të integruar Large brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/hapi8_shkallezueshmeri.csv` (matja e Hapit 8); rezultatet e mëparshme ruhen te `rezultate/shkallezueshmeri.csv`.
 
 ### `CivilizationScore` para dhe pas bllokimit (21.11.2026)
 

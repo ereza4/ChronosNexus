@@ -3,21 +3,15 @@ package graf;
 import algoritme.KostoRruges;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
+import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.PriorityQueue;
-import java.util.Set;
 import model.Rruge;
 
-/** Dijkstra per graf te drejtuar me kosto jonegative dhe PriorityQueue. */
+/** Dijkstra per graf te drejtuar me kosto jonegative dhe heap te indeksuar. */
 public final class Dijkstra {
-    // Nje hyrje ne radhen me perparesi: planet + kostoja e njohur.
-    private record Gjendje(int planet, double kosto) { }
-
     private Dijkstra() { }
 
     /** Kerkimi standard perdor ndalim te hershem. */
@@ -45,71 +39,143 @@ public final class Dijkstra {
             throw new IllegalArgumentException("Planeti burim ose destinacion nuk ekziston");
         }
 
-        Map<Integer, Double> dist = new HashMap<>();
-        Map<Integer, Rruge> paraardhesi = new HashMap<>();
-        Set<Integer> perfunduar = new HashSet<>();
+        return graf.indeksDijkstra().gjej(nga, te, profili, ndalimIHershem, lejohet);
+    }
 
-        PriorityQueue<Gjendje> radha = new PriorityQueue<>(
-                Comparator.comparingDouble(Gjendje::kosto)
-                        .thenComparingInt(Gjendje::planet));
+    /** Heap i indeksuar i perbashket per kerkimin para/mbrapa; ID-te jane renditur. */
+    public static final class Heap {
+        private final int[] nyje, poz;
+        private final double[] dist;
+        private int size;
+        public Heap(double[] dist) {
+            this.dist = dist; nyje = new int[dist.length]; poz = new int[dist.length];
+            pastro();
+        }
+        private void pastro() { Arrays.fill(poz, -1); size = 0; }
+        public boolean bosh() { return size == 0; }
+        public int kreu() { return nyje[0]; }
+        private boolean para(int a, int b) {
+            int c = Double.compare(dist[a], dist[b]);
+            return c < 0 || (c == 0 && a < b);
+        }
+        private void vendos(int i, int v) { nyje[i] = v; poz[v] = i; }
+        public void ul(int v) {
+            int i = poz[v]; if (i < 0) i = size++;
+            while (i > 0) {
+                int p = (i - 1) / 2;
+                if (!para(v, nyje[p])) break;
+                vendos(i, nyje[p]); i = p;
+            }
+            vendos(i, v);
+        }
+        public int hiq() {
+            int v = nyje[0], fund = nyje[--size]; poz[v] = -1;
+            if (size > 0) {
+                int i = 0;
+                while (i < size / 2) {
+                    int f = 2 * i + 1;
+                    if (f + 1 < size && para(nyje[f+1], nyje[f])) f++;
+                    if (!para(nyje[f], fund)) break;
+                    vendos(i, nyje[f]); i = f;
+                }
+                vendos(i, fund);
+            }
+            return v;
+        }
+    }
 
-        dist.put(nga, 0.0);
-        radha.add(new Gjendje(nga, 0.0));
-        int nyjeEksploruara = 0;
-
-        while (!radha.isEmpty()) {
-            Gjendje aktuale = radha.poll();
-            int u = aktuale.planet();
-            // Te njejtin planet mund ta fusim disa here me kosto te ndryshme.
-            // E perpunojme vetem nje here, me koston me te vogel.
-            if (!perfunduar.add(u)) continue;
-            nyjeEksploruara++;
-
-            // Ndalim i hershem: destinacioni tashme ka koston minimale.
-            if (ndalimIHershem && u == te) break;
-
-            for (Rruge rruge : graf.rrugetNga(u)) {
-                if (!rruge.disponueshme() || !lejohet.test(rruge)) continue;
-
-                double kostoRe = dist.get(u) + KostoRruges.llogarit(rruge, profili);
-                int v = rruge.te();
-                if (!perfunduar.contains(v)
-                        && kostoRe < dist.getOrDefault(v, Double.POSITIVE_INFINITY)) {
-                    dist.put(v, kostoRe);
-                    paraardhesi.put(v, rruge);
-                    radha.add(new Gjendje(v, kostoRe));
+    // Indeksi i topologjise (CSR) rindertohet vetem kur Graf shton nje planet/rruge.
+    // Rendi i skajeve dalese ruhet si ne graf; indekset e nyjeve renditen sipas ID-se.
+    static final class Indeks {
+        final int[] ids, fillimi, destinacioni, burimi;
+        final Rruge[] skajet;
+        final Map<Integer, Integer> indeksi = new HashMap<>();
+        final double[][] peshat = new double[KostoRruges.Profili.values().length][];
+        final Pune pune;
+        boolean nePerdorim;
+        Indeks(Graf graf) {
+            ids = graf.planetet().stream().mapToInt(model.Planet::id).sorted().toArray();
+            for (int i = 0; i < ids.length; i++) indeksi.put(ids[i], i);
+            fillimi = new int[ids.length + 1];
+            int nr = 0;
+            for (int i = 0; i < ids.length; i++) {
+                fillimi[i] = nr;
+                for (Rruge r : graf.rrugetNga(ids[i])) if (r.disponueshme()) nr++;
+            }
+            fillimi[ids.length] = nr;
+            skajet = new Rruge[nr]; destinacioni = new int[nr]; burimi = new int[nr];
+            for (int i = 0; i < ids.length; i++) {
+                int j = fillimi[i];
+                for (Rruge r : graf.rrugetNga(ids[i])) if (r.disponueshme()) {
+                    skajet[j] = r; destinacioni[j] = indeksi.get(r.te()); burimi[j++] = i;
                 }
             }
+            pune = new Pune(ids.length);
         }
-
-        if (!perfunduar.contains(te)) {
-            return RezultatRruge.paRruge(nyjeEksploruara);
-        }
-
-        // Rikonstrukto rrugen duke e ndjekur nga destinacioni drejt burimit.
-        List<Integer> planetet = new ArrayList<>();
-        List<Integer> idRrugeve = new ArrayList<>();
-        double distanca = 0, koha = 0, karburanti = 0, besueshmeria = 1;
-        int aktual = te;
-        planetet.add(aktual);
-        while (aktual != nga) {
-            Rruge rruge = paraardhesi.get(aktual);
-            if (rruge == null) {
-                throw new IllegalStateException("Nuk u rikonstruktua rruga");
+        private double[] peshat(KostoRruges.Profili profili) {
+            int p = profili.ordinal();
+            if (peshat[p] == null) {
+                double[] v = new double[skajet.length];
+                for (int i = 0; i < v.length; i++) v[i] = KostoRruges.llogarit(skajet[i], profili);
+                peshat[p] = v;
             }
-            idRrugeve.add(rruge.id());
-            distanca += rruge.distanca();
-            koha += rruge.koha();
-            karburanti += rruge.karburanti();
-            // Per produktin e besueshmerive supozojme deshtime te pavarura.
-            besueshmeria *= rruge.besueshmeria();
-            aktual = rruge.nga();
-            planetet.add(aktual);
+            return peshat[p];
         }
-        Collections.reverse(planetet);
-        Collections.reverse(idRrugeve);
-        return new RezultatRruge(planetet, idRrugeve, dist.get(te),
-                distanca, koha, karburanti, besueshmeria, nyjeEksploruara);
+        // Hapesira e punes riperdoret; nje predikat qe therrret perseri Dijkstra
+        // merr hapesire te vecante (nuk prish kerkimin e jashtem).
+        synchronized RezultatRruge gjej(int nga, int te, KostoRruges.Profili profili,
+                boolean ndalimIHershem, java.util.function.Predicate<Rruge> lejohet) {
+            if (nePerdorim) return gjejMePune(nga, te, profili, ndalimIHershem, lejohet, new Pune(ids.length));
+            nePerdorim = true;
+            try { return gjejMePune(nga, te, profili, ndalimIHershem, lejohet, pune); }
+            finally { nePerdorim = false; }
+        }
+        private RezultatRruge gjejMePune(int nga, int te, KostoRruges.Profili profili,
+                boolean ndalimIHershem, java.util.function.Predicate<Rruge> lejohet, Pune p) {
+            int burim = indeksi.get(nga), fund = indeksi.get(te), nyjeEksploruara = 0;
+            double[] dist = p.dist, pesha = peshat(profili);
+            Arrays.fill(dist, Double.POSITIVE_INFINITY);
+            Arrays.fill(p.perfunduar, false);
+            p.radha.pastro(); dist[burim] = 0; p.radha.ul(burim);
+            while (!p.radha.bosh()) {
+                int u = p.radha.hiq(); p.perfunduar[u] = true; nyjeEksploruara++;
+                if (ndalimIHershem && u == fund) break;
+                double du = dist[u];
+                for (int j = fillimi[u], deri = fillimi[u+1]; j < deri; j++) {
+                    if (!lejohet.test(skajet[j])) continue;
+                    int v = destinacioni[j];
+                    if (p.perfunduar[v]) continue;
+                    double kostoRe = du + pesha[j];
+                    if (kostoRe < dist[v]) {
+                        dist[v] = kostoRe; p.paraardhesi[v] = j; p.radha.ul(v);
+                    }
+                }
+            }
+            if (!p.perfunduar[fund]) return RezultatRruge.paRruge(nyjeEksploruara);
+            // Ruajme edhe rendin origjinal te mbledhjes se metrikave (mbrapa).
+            List<Integer> planetet = new ArrayList<>(), idRrugeve = new ArrayList<>();
+            double distanca = 0, koha = 0, karburanti = 0, besueshmeria = 1;
+            int aktual = fund; planetet.add(te);
+            while (aktual != burim) {
+                int j = p.paraardhesi[aktual]; Rruge r = skajet[j];
+                idRrugeve.add(r.id()); distanca += r.distanca(); koha += r.koha();
+                karburanti += r.karburanti(); besueshmeria *= r.besueshmeria();
+                aktual = this.burimi[j]; planetet.add(ids[aktual]);
+            }
+            Collections.reverse(planetet); Collections.reverse(idRrugeve);
+            return new RezultatRruge(planetet, idRrugeve, dist[fund],
+                    distanca, koha, karburanti, besueshmeria, nyjeEksploruara);
+        }
+    }
+    private static final class Pune {
+        final double[] dist;
+        final int[] paraardhesi;
+        final boolean[] perfunduar;
+        final Heap radha;
+        Pune(int n) {
+            dist = new double[n]; paraardhesi = new int[n]; perfunduar = new boolean[n];
+            radha = new Heap(dist);
+        }
     }
 
     /**

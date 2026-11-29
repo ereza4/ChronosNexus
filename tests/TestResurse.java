@@ -311,6 +311,70 @@ public class TestResurse {
                         .idRrugeve().equals(List.of(1, 2)),
                 "Dijkstra me filter shmang skajin pa modifikuar graf-in");
 
+        // Graf i lidhur forte: ndalimi i kerkimit nuk ndryshon statistiken e arritshmerise.
+        Graf cikel = planetet(20);
+        for (int i = 1; i <= 20; i++) rruga(cikel, i, i, i % 20 + 1, 1, 1, 100, true);
+        res(cikel, 1, "USHQIM", 100, 0, 0, 100);
+        res(cikel, 10, "USHQIM", 100, 0, 0, 100);
+        res(cikel, 2, "USHQIM", 10, 0, 20, 100);
+        var pc = ShperndarjeGreedy.baze(cikel, 1, 0);
+        kontrollo(pc.planet().size() == 1 && pc.planet().get(0).nga() == 1
+                && pc.planet().get(0).idRrugeve().equals(List.of(1))
+                && pc.nyjeEksploruara() < 20 && pc.furnizuesArritshem() == 2,
+                "Ndalimi ne graf te lidhur ruan furnizuesit e arritshem dhe planin");
+
+        Graf afat = planetet(20);
+        for (int i = 1; i <= 20; i++) rruga(afat, i, i, i % 20 + 1, 1, 2, 100, true);
+        res(afat, 1, "USHQIM", 100, 0, 0, 100);
+        res(afat, 10, "USHQIM", 100, 0, 0, 100);
+        res(afat, 2, "USHQIM", 1, 0, 24, 100);
+        var pa = ShperndarjeGreedy.baze(afat, 1, 0);
+        kontrollo(pa.planet().isEmpty() && pa.furnizuesArritshem() == 2
+                && pa.nyjeEksploruara() < 20 && pa.kandidateVleresuar() == 1,
+                "Kufiri kohor shmang furnizuesit e paarritshem brenda afatit");
+
+        Graf koheAlternative = planetet(5);
+        for (int i = 1; i <= 5; i++) rruga(koheAlternative, i, i, i % 5 + 1, 1, 4, 100, true);
+        rruga(koheAlternative, 6, 1, 2, 20, 0.5, 100, true);
+        res(koheAlternative, 1, "USHQIM", 100, 0, 0, 100);
+        res(koheAlternative, 2, "USHQIM", 2, 0, 24, 100);
+        var pka = ShperndarjeGreedy.baze(koheAlternative, 1, 0);
+        kontrollo(pka.planet().size() == 1 && pka.planet().get(0).idRrugeve().equals(List.of(6))
+                && pka.sasiaPlanifikuar() == 22,
+                "Pruning kohor nuk humb rrugen alternative me te shpejte");
+
+        Graf cikelShterim = planetet(5);
+        for (int i = 1; i <= 5; i++) rruga(cikelShterim, i, i, i % 5 + 1, 1, 1, i == 1 ? 3 : 100, true);
+        res(cikelShterim, 1, "USHQIM", 100, 0, 0, 100);
+        res(cikelShterim, 5, "USHQIM", 100, 0, 0, 100);
+        res(cikelShterim, 2, "USHQIM", 10, 0, 20, 100);
+        var pcs = ShperndarjeGreedy.baze(cikelShterim, 1, 0);
+        kontrollo(pcs.sasiaPlanifikuar() == 3 && pcs.mungesaTotale() == 7
+                && pcs.furnizuesArritshem() == 2 && pcs.kapacitetRezervuar().equals(Map.of(1, 3L)),
+                "Shterimi i skajit deshmues kalon ne kerkimin e plote");
+
+        Graf vazhdim = planetet(12);
+        for (int i = 1; i <= 12; i++) rruga(vazhdim, i, i, i % 12 + 1, 1, 1, 100, true);
+        res(vazhdim, 1, "ENERGJI", 100, 0, 0, 100);
+        res(vazhdim, 12, "USHQIM", 100, 0, 0, 100);
+        res(vazhdim, 2, "ENERGJI", 10, 0, 20, 100);
+        res(vazhdim, 2, "USHQIM", 10, 0, 20, 100);
+        var pv = ShperndarjeGreedy.baze(vazhdim, 1, 0);
+        kontrollo(pv.sasiaPlanifikuar() == 20 && pv.planet().get(1).idRrugeve().equals(List.of(12, 1))
+                && pv.kerkimeDijkstra() == 1 && pv.nyjeEksploruara() < 12,
+                "Cache-i vazhdon pemen e pjesshme per llojin tjeter te resursit");
+
+        Graf baraziCikel = planetet(6);
+        for (int i = 1; i <= 6; i++) rruga(baraziCikel, i, i, i % 6 + 1, 10, 10, 100, true);
+        rruga(baraziCikel, 7, 1, 6, 1, 1, 100, true);
+        rruga(baraziCikel, 8, 2, 6, 1, 1, 100, true);
+        res(baraziCikel, 1, "USHQIM", 3, 0, 0, 100);
+        res(baraziCikel, 2, "USHQIM", 5, 0, 0, 100);
+        res(baraziCikel, 6, "USHQIM", 5, 0, 11, 100);
+        var pbc = ShperndarjeGreedy.baze(baraziCikel, 1, 0);
+        kontrollo(pbc.planet().stream().map(t -> t.nga() + ":" + t.sasia()).toList()
+                .equals(List.of("2:5", "1:1")), "Ndalimi ruan barazine e kostos dhe tie-break te sasise");
+
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
 
