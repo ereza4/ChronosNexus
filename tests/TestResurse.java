@@ -390,6 +390,21 @@ public class TestResurse {
                 "Rendesia nuk shkel rezervimet fizike");
         kontrollo(ShperndarjeGreedy.baze(meRendesi, 1, 0).planet().get(0).lloji().equals("ENERGJI"),
                 "Varianti baze ruan rendin historik");
+        var referenca = ShperndarjeGreedy.baseline(original, 7, 2, true);
+        kontrollo(referenca.sasiaPlanifikuar() == urgjence.sasiaPlanifikuar()
+                && referenca.mungesaPaMbuluara().equals(urgjence.mungesaPaMbuluara()), "Baseline dhe hybrid: mbulim identik ne test5");
+        kontrollo(referenca.stokRezervuar().equals(urgjence.stokRezervuar())
+                && referenca.kapacitetRezervuar().equals(urgjence.kapacitetRezervuar()), "Baseline dhe hybrid: rezervime identike");
+        kontrollo(referenca.planet().stream().map(t -> t.nga()+":"+t.te()+":"+t.lloji()+":"+t.sasia()+":"+t.idRrugeve()).toList()
+                .equals(urgjence.planet().stream().map(t -> t.nga()+":"+t.te()+":"+t.lloji()+":"+t.sasia()+":"+t.idRrugeve()).toList()), "Baseline dhe hybrid: rruge identike ne test5");
+        kontrollo(referenca.kerkimeDijkstra() > urgjence.kerkimeDijkstra()
+                && referenca.nyjeEksploruara() > urgjence.nyjeEksploruara()
+                && referenca.riperdorimePemeKosto() == 0, "Baseline nuk riperdor peme dhe eksploron me shume");
+        kontrollo(ruanKufizimet(referenca, original, 7, 2), "Baseline ruan kufizimet e stokut dhe kapacitetit");
+        kontrollo(ShperndarjeGreedy.baseline(mungon,1,0,false).planet().isEmpty()
+                && ShperndarjeGreedy.baseline(bllok,1,0,false).planet().isEmpty(), "Baseline respekton drejtimin dhe bllokimin");
+        kontrollo(ShperndarjeGreedy.baseline(alternative,1,0,false).sasiaPlanifikuar() == planAlternativ.sasiaPlanifikuar(), "Baseline ruan alternativen kohore");
+        kontrollo(ShperndarjeGreedy.baseline(meBarazi,1,0,false).planet().get(0).idRrugeve().equals(List.of(1,3)), "Baseline ruan tie-break ne graf me barazi");
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
 

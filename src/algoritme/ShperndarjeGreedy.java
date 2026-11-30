@@ -28,11 +28,16 @@ public final class ShperndarjeGreedy {
     private ShperndarjeGreedy() { }
 
     public static RezultatShperndarjeje baze(Graf graf, int horizontDite, int diteRezerve) {
-        return planifiko(graf, horizontDite, diteRezerve, false);
+        return planifiko(graf, horizontDite, diteRezerve, false, false);
     }
 
     public static RezultatShperndarjeje meUrgjence(Graf graf, int horizontDite, int diteRezerve) {
-        return planifiko(graf, horizontDite, diteRezerve, true);
+        return planifiko(graf, horizontDite, diteRezerve, true, false);
+    }
+
+    /** Reference: every active supplier is evaluated with a fresh forward search. */
+    public static RezultatShperndarjeje baseline(Graf graf, int horizontDite, int diteRezerve, boolean urgjenca) {
+        return planifiko(graf, horizontDite, diteRezerve, urgjenca, true);
     }
 
     private record Kandidat(Furnizues burimi, RezultatRruge rruga,
@@ -234,7 +239,7 @@ public final class ShperndarjeGreedy {
     }
 
     private static RezultatShperndarjeje planifiko(
-            Graf graf, int horizontDite, int diteRezerve, boolean urgjenca) {
+            Graf graf, int horizontDite, int diteRezerve, boolean urgjenca, boolean baseline) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         List<ParashikimResursi> parashikimet = ParashikimResursesh.llogarit(
                 graf, horizontDite, diteRezerve);
@@ -294,6 +299,34 @@ public final class ShperndarjeGreedy {
             while (mbetur > 0) {
                 if (furnizuesit.isEmpty() || (furnizuesit.size() == 1
                         && furnizuesit.containsKey(marresi.idPlaneti()))) break;
+                Kandidat meIMiri = null;
+                if (baseline) {
+                    for (Furnizues burimi : furnizuesit.values()) {
+                        if (burimi.id == marresi.idPlaneti()) continue;
+                        kerkime++;
+                        RezultatRruge rruga = Dijkstra.gjejRrugen(graf, burimi.id, marresi.idPlaneti(),
+                                KostoRruges.Profili.FURNIZIM, true,
+                                r -> !hyrjet.skajet.get(r.id()).shteruar);
+                        nyje += rruga.nyjeEksploruara();
+                        if (!rruga.uGjet()) continue;
+                        arritshem++; kandidate++;
+                        if (!mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) {
+                            // Same pure-time objective and tie rule as hybrid, but no tree reuse.
+                            KufijRrugesh kohe = new KufijRrugesh(marresi.idPlaneti(), hyrjet, true);
+                            kohe.zgjeroDeri(Double.POSITIVE_INFINITY);
+                            kerkime++; nyje += kohe.size();
+                            rruga = rrugaNgaKufijte(burimi.id, marresi.idPlaneti(), kohe, graf, true);
+                            if (!rruga.uGjet() || !mbrrinNeKohe(kerkesa, rruga.koha(), horizontDite)) continue;
+                        }
+                        long sasia = Math.min(Math.min(mbetur, burimi.lire), Math.min(
+                                kapacitetiLire(rruga, sipasRruges, kapacitetRezervuar),
+                                hapesiraNeMberritje(marresi, rruga.koha(), ePlanifikuarPerMarrës)));
+                        if (sasia > 0 && (meIMiri == null || rruga.kosto() < meIMiri.rruga().kosto()
+                                || (rruga.kosto() == meIMiri.rruga().kosto() && (sasia > meIMiri.sasia()
+                                || (sasia == meIMiri.sasia() && burimi.id < meIMiri.burimi().id)))))
+                            meIMiri = new Kandidat(burimi, rruga, sasia);
+                    }
+                } else {
                 boolean iKufizuar = hyrjet.lidhur();
                 KufijRrugesh kufij = kufijtePerMarres.get(marresi.idPlaneti());
                 if (kufij == null) {
@@ -321,7 +354,6 @@ public final class ShperndarjeGreedy {
                 Set<Integer> pare = iKufizuar ? new HashSet<>() : null;
                 Set<Integer> mundNeKohe = iKufizuar && kufijKohe != null
                         ? furnizuesNeKohe(kufijKohe, furnizuesit, pare, marresi.idPlaneti()) : null;
-                Kandidat meIMiri = null;
                 while (true) {
                     if (mundNeKohe != null && mundNeKohe.isEmpty()) break;
                     double maksimum = meIMiri == null ? Double.POSITIVE_INFINITY
@@ -398,6 +430,7 @@ public final class ShperndarjeGreedy {
                     }
                 }
                 nyje += kufij.size() - nyjePara;
+                }
                 if (meIMiri == null) break;
                 ResursPlanet furnizuesi = meIMiri.burimi().p.resurs();
                 RezultatRruge rruga = meIMiri.rruga();
@@ -429,7 +462,7 @@ public final class ShperndarjeGreedy {
             }
             mbetje.put(kerkesa.celesi(), mbetur);
         }
-        return new RezultatShperndarjeje(urgjenca ? "URGJENCE" : "BAZE",
+        return new RezultatShperndarjeje((baseline ? "BASELINE_" : "") + (urgjenca ? "URGJENCE" : "BAZE"),
                 parashikimet, transferet, mbetje, stokRezervuar,
                 kapacitetRezervuar, kerkime, nyje, kandidate, arritshem, riperdorimePeme);
     }

@@ -314,6 +314,7 @@ public final class Main {
                 case "graf", "rruge", "infrastrukture", "resurse", "misione", "ndertime",
                         "riplanifikim", "ngjarje", "vendndodhje" -> Demonstrime.ekzekuto(menyra, parametra);
                 case "ekzekutim", "pasiguri", "simulim" -> DemonstrimeSimulimi.ekzekuto(menyra, parametra);
+                case "hibrid" -> DemonstrimeHibride.ekzekuto(parametra);
                 case "eksperimente" -> DemonstrimeEksperimentesh.ekzekuto(parametra);
                 case "matje-pasigurie" -> MatjePasigurie.main(parametra);
                 case "matje-shkallezueshmeri" -> MatjeShkallezueshmerie.main(parametra);
@@ -341,6 +342,7 @@ public final class Main {
         System.out.println("ngjarje [dosja] [csv] [horizontDite] | vendndodhje [dosja]");
         System.out.println("ekzekutim [dosja] [ore] | pasiguri [dosja] [ore] [seed] [vonesaMaksOre]");
         System.out.println("eksperimente <rruge|cache|cache_skenare|knapsack|integrim> <dosja> [nr] [ngrohje] [perseritje] [seed]");
+        System.out.println("hibrid <dosja> <baseline|hybrid|adaptive> <horizontDite> <diteRezerve> <ngrohje> <perseritje> <csv>");
         System.out.println("matje-pasigurie | matje-shkallezueshmeri | matje-memorie (argumentet ekzistuese)");
     }
 

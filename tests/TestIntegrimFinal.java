@@ -99,6 +99,21 @@ public class TestIntegrimFinal {
             var mZg = new java.util.HashMap<String,String>();
             for (int i=0; i<kZg.length; i++) mZg.put(kZg[i],vZg[i]);
             kontrollo(zg.kodi() == 0 && kZg.length == 83 && vZg.length == kZg.length && Double.parseDouble(mZg.get("mbijetesaModel")) > 0 && mZg.get("mbijetesaModel").equals(mZg.get("mbijetesa")) && mZg.get("civilizationScoreRaportuar").equals(mZg.get("civilizationScoreZgjeruar")), "CSV zgjeruar raporton mbijetesen dhe score-in e modelit");
+            DaljeCLI hb = cli(dosja, "hibrid", data, "baseline", "7", "2", "1", "2", "hb.csv");
+            DaljeCLI hh = cli(dosja, "hibrid", data, "hybrid", "7", "2", "0", "1", "hh.csv");
+            DaljeCLI ha = cli(dosja, "hibrid", data, "adaptive", "7", "2", "0", "1", "ha.csv");
+            kontrollo(hb.kodi()==0 && hh.kodi()==0 && ha.kodi()==0, "CLI hibrid: tre variantet funksionojne");
+            var hbCsv = java.nio.file.Files.readAllLines(dosja.resolve("hb.csv"));
+            kontrollo(hbCsv.size()==3 && hbCsv.stream().allMatch(x -> x.split(",",-1).length==19)
+                    && hbCsv.get(1).contains(",baseline,1,") && hbCsv.get(2).contains(",baseline,2,"), "CSV hibrid: vetem perseritjet e matura");
+            var hhCsv = java.nio.file.Files.readAllLines(dosja.resolve("hh.csv"));
+            var haCsv = java.nio.file.Files.readAllLines(dosja.resolve("ha.csv"));
+            kontrollo(hhCsv.get(1).split(",",-1)[16].equals("575") && haCsv.get(1).split(",",-1)[16].equals("575")
+                    && hhCsv.get(1).split(",",-1)[10].equals("5"), "CSV hibrid: plan dhe numerues te sakte");
+            kontrollo(cli(dosja,"hibrid",data,"hybrid","7","2","0","1","hh.csv").kodi()!=0
+                    && java.nio.file.Files.readAllLines(dosja.resolve("hh.csv")).equals(hhCsv), "CSV hibrid: nuk mbishkruhen matjet");
+            kontrollo(cli(dosja,"hibrid",data,"gabim","7","2","0","1","gabim.csv").kodi()!=0
+                    && java.nio.file.Files.notExists(dosja.resolve("gabim.csv")), "CLI hibrid: varianti i pavlefshem refuzohet pa CSV");
             DaljeCLI dk = cli(dosja, "eksperimente", "knapsack", data, "100", "1", "1", "2026");
             DaljeCLI dm = cli(dosja, "eksperimente", "integrim", data, "1", "1", "1", "2026");
             var statistika = java.nio.file.Files.readAllLines(dosja.resolve("rezultate/statistika_kerkimi.csv"));
