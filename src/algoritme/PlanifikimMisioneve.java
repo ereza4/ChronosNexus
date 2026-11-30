@@ -79,10 +79,18 @@ public final class PlanifikimMisioneve {
         return planifiko(graf, plani, anijet, horizontDite, true, kerkesat, null, true);
     }
 
+    static RezultatMisioneve adaptiv(Graf graf, RezultatShperndarjeje plani, List<Anije> anijet, int h, List<KerkeseMisioni> k, Map<CacheRrugesh.Celes, RezultatRruge> cache, boolean bosh, MetaOptimizues meta) {
+        return planifiko(graf, plani, anijet, h, meta.prioritet(plani.planet().size(), k, anijet.size()), k, cache, bosh, meta);
+    }
+    private static RezultatMisioneve planifiko(Graf graf, RezultatShperndarjeje plani,
+            List<Anije> anijet, int horizontDite, boolean mePrioritet,
+            List<KerkeseMisioni> kerkesat, Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, boolean ripoziciono) {
+        return planifiko(graf, plani, anijet, horizontDite, mePrioritet, kerkesat, cacheKerkesash, ripoziciono, null);
+    }
     private static RezultatMisioneve planifiko(Graf graf, RezultatShperndarjeje plani,
             List<Anije> anijet, int horizontDite, boolean mePrioritet,
             List<KerkeseMisioni> kerkesat,
-            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, boolean ripoziciono) {
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, boolean ripoziciono, MetaOptimizues meta) {
         Objects.requireNonNull(graf, "Grafi nuk mund te jete null");
         Objects.requireNonNull(plani, "Plani i Fazes 4 nuk mund te jete null");
         Objects.requireNonNull(anijet, "Anijet nuk mund te jene null");
@@ -92,7 +100,7 @@ public final class PlanifikimMisioneve {
         List<Mision> misionet = new ArrayList<>(krijoMisionet(graf, plani, horizontDite));
         Map<Integer, String> refuzime = new LinkedHashMap<>();
         NumeruesRrugesh rr = new NumeruesRrugesh();
-        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime, cacheKerkesash, rr);
+        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime, cacheKerkesash, rr, meta);
         Map<Integer, GjendjeAnije> gjendjet = new LinkedHashMap<>();
         for (Anije a : anijet) {
             if (a == null || graf.gjejPlanet(a.planetiAktual()) == null
@@ -291,7 +299,7 @@ public final class PlanifikimMisioneve {
     private static void shtoMisionetJashtme(Graf graf, RezultatShperndarjeje plani,
             List<KerkeseMisioni> kerkesat, List<Mision> misionet,
             Map<Integer, String> shtyra,
-            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, NumeruesRrugesh rr) {
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, NumeruesRrugesh rr, MetaOptimizues meta) {
         Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
         Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
         java.util.Set<Integer> idTe = new java.util.HashSet<>();
@@ -317,7 +325,7 @@ public final class PlanifikimMisioneve {
             if (id <= misionet.size() || id <= 0)
                 throw new IllegalArgumentException("Perplasje ID-je");
             CacheRrugesh.Celes celesRruge = new CacheRrugesh.Celes(k.nga(), k.te(),
-                    KostoRruges.Profili.FURNIZIM);
+                    meta == null ? KostoRruges.Profili.FURNIZIM : meta.profili(k));
             RezultatRruge gjetur = rr.kerko(graf, celesRruge, cacheKerkesash, false);
             // Nje mision i parealizueshem ruhet si i shtyre, jo zhduket.
             if (!gjetur.uGjet()) {

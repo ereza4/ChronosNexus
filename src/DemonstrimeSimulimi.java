@@ -90,6 +90,11 @@ final class DemonstrimeSimulimi {
                     eksport = Path.of(args[args.length-1]);
                     args = java.util.Arrays.copyOf(args, args.length-2);
                 }
+                algoritme.MetaOptimizues meta = null;
+                if (args.length >= 2 && args[args.length-2].equals("--auto")) {
+                    meta = new algoritme.MetaOptimizues(Long.parseLong(args[args.length-1]));
+                    args = java.util.Arrays.copyOf(args, args.length-2);
+                }
                 algoritme.ModelCivilizimi.Konfigurim civilizim = null;
                 if (args.length >= 2 && args[args.length-2].equals("--civilizim")) {
                     civilizim = new algoritme.ModelCivilizimi.Konfigurim(Double.parseDouble(args[args.length-1]));
@@ -108,7 +113,7 @@ final class DemonstrimeSimulimi {
                 var anijet = LexuesCSV.lexoAnije(dosja.resolve("anijet.csv"), grafi);
                 var projektet = LexuesCSV.lexoInfrastrukture(
                         dosja.resolve("infrastruktura.csv"), dosja.resolve("planetet.csv"));
-                var investimet = Knapsack.dp(projektet, buxheti);
+                var investimet = meta == null ? Knapsack.dp(projektet, buxheti) : meta.investo(projektet, buxheti);
                 Path csv = dosja.resolve("ngjarjet.csv");
                 var ngjarjet = java.nio.file.Files.exists(csv)
                         ? LexuesCSV.lexoNgjarje(csv, grafi)
@@ -118,7 +123,9 @@ final class DemonstrimeSimulimi {
                         ? LexuesCSV.lexoKerkesaMisioni(kerkesatCsv, grafi)
                         : java.util.List.<model.KerkeseMisioni>of();
                 long fillimi = System.nanoTime();
-                var rezultat = civilizim != null ? SimulimEkzekutimi.ekzekutoCivilizim(grafi, anijet, 7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
+                var rezultat = meta != null ? SimulimEkzekutimi.ekzekutoAdaptiv(grafi, anijet, 7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
+                        probabilistik ? new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])) : null, civilizim, meta)
+                        : civilizim != null ? SimulimEkzekutimi.ekzekutoCivilizim(grafi, anijet, 7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
                         probabilistik ? new SimulimEkzekutimi.PasiguriKronologjike(Long.parseLong(args[4]), Double.parseDouble(args[5])) : null, civilizim)
                         : probabilistik ? SimulimEkzekutimi.ekzekutoProbabilistik(grafi, anijet,
                         7, 2, investimet, kerkesat, ngjarjet, ore, ripoziciono,
@@ -126,6 +133,7 @@ final class DemonstrimeSimulimi {
                         : SimulimEkzekutimi.ekzekutoIntegruar(grafi, anijet,
                         7, 2, investimet, kerkesat, ngjarjet, ore, 0, ripoziciono);
                 long kohaNs = System.nanoTime() - fillimi;
+                if (meta != null) System.out.println("MetaOptimizim=" + meta.vendimet());
                 var ek = rezultat.ekzekutimi();
                 System.out.printf(Locale.US,
                         "=== SIMULIMI KRONOLOGJIK ===%n" +
@@ -190,7 +198,7 @@ final class DemonstrimeSimulimi {
                 if (eksport != null) {
                     String header = "varianti,seed,vonesaMaksOre,ore,koheNs,riplanifikime,riplanifikimNs,riplanifikimMesatarNs,kerkimeDijkstraResurse,nyjeDijkstraResurse,kandidateResurse,furnizuesTeArritshem,reduktimKandidatePct,nisjeBosh,suksesBosh,deshtimBosh,boshAktive,nisjeNgarkuar,deshtimProbNgarkuar,udhetimeMeVonese,vonesaCaktuarOre,distanceBoshPerf,distanceNgarkuarPerf,dorezuar,humbur,karburant,kosto,civilizationScore";
                     String row = String.join(",", java.util.stream.Stream.of(
-                            (probabilistik ? "probabilistik" : "determinist") + (ripoziciono ? "_ripozicionim" : ""),
+                            (probabilistik ? "probabilistik" : "determinist") + (ripoziciono ? "_ripozicionim" : "") + (meta != null ? "_adaptiv" : ""),
                             probabilistik ? args[4] : "", probabilistik ? args[5] : "", ore, kohaNs,
                             rezultat.riplanifikime(), st.riplanifikimNs(), rezultat.riplanifikime() == 0 ? 0 : (double) st.riplanifikimNs()/rezultat.riplanifikime(),
                             st.kerkimeDijkstraResurse(), st.nyjeDijkstraResurse(), st.kandidateResurse(), st.furnizuesTeArritshem(),
@@ -219,6 +227,10 @@ final class DemonstrimeSimulimi {
                             ek.numero("PERFUNDUAR"), ek.numero("DESHTUAR"), rezultat.ngjarjeTePerpunuara(), koheTotaleNs, heapPikMiB, st.riperdorimePemeResurse(), mbetjeTotal,
                             st.kohePerditesimeshShteseNs(), st.perditesimeShtese(), st.koheRiplanifikimiGjithsejNs(), operacioneRiplan, riplanMesGjithsej,
                             zgjeruar == null ? "" : rezultat.demografia().mbijetesa(), zgjeruar == null ? vleresimi.civilizationScore() : zgjeruar.civilizationScore()).map(String::valueOf).toList());
+                    if (meta != null) {
+                        header += ",metaVendime";
+                        row += ",\"" + meta.vendimet() + "\"";
+                    }
                     java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
                 }
                 System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura; popullsia ndryshon vetem nga ngjarjet."

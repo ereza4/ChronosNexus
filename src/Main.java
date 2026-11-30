@@ -334,7 +334,7 @@ public final class Main {
     private static void ndihme() {
         System.out.println("ChronosNexus - java -cp out Main <komanda> [argumentet]");
         System.out.println("integrim [dosja] [horizontDite] [diteRezerve] [buxheti] [ngjarja]");
-        System.out.println("simulim [dosja] [ore] [buxheti] [ripozicionim | pasiguri seed vonesaMaksOre [ripozicionim]] [--civilizim norma] [--csv skedari]");
+        System.out.println("simulim [dosja] [ore] [buxheti] [ripozicionim | pasiguri seed vonesaMaksOre [ripozicionim]] [--civilizim norma] [--auto kufiDPMiB] [--csv skedari]");
         System.out.println("graf [dosja] | rruge [nga] [te] [profili] [dosja]");
         System.out.println("resurse | misione | riplanifikim [horizontDite] [diteRezerve] [dosja]");
         System.out.println("infrastrukture [buxheti] [infrastruktura.csv] [planetet.csv] | ndertime [buxheti] [dosja]");

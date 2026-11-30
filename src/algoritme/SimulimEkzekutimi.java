@@ -312,7 +312,7 @@ public final class SimulimEkzekutimi {
             throw new IllegalArgumentException("Interval i pavlefshem i riplanifikimit");
         return new Kronologji(graf, anijet, horizontDite, diteRezerve,
                 investimet, kerkesatFillestare, ngjarjet, deriNeOre,
-                intervalRiplanifikimiOre, ripoziciono, null, null).ekzekuto();
+                intervalRiplanifikimiOre, ripoziciono, null, null, null).ekzekuto();
     }
 
     /** Vonesa uniforme ne ore; deshtimi kontrollohet ne fund te udhetimit. */
@@ -329,7 +329,7 @@ public final class SimulimEkzekutimi {
             double deri, boolean ripoziciono, PasiguriKronologjike pasiguri) {
         return new Kronologji(graf, anijet, horizontDite, diteRezerve, investimet,
                 kerkesat, ngjarjet, deri, 0, ripoziciono,
-                Objects.requireNonNull(pasiguri), null).ekzekuto();
+                Objects.requireNonNull(pasiguri), null, null).ekzekuto();
     }
 
     /** Modeli demografik opsional, i kombinueshem me pasigurine dhe ripozicionimin. */
@@ -340,7 +340,14 @@ public final class SimulimEkzekutimi {
             ModelCivilizimi.Konfigurim konfigurim) {
         return new Kronologji(graf, anijet, horizontDite, diteRezerve, investimet,
                 kerkesat, ngjarjet, deri, 0, ripoziciono, pasiguri,
-                Objects.requireNonNull(konfigurim)).ekzekuto();
+                Objects.requireNonNull(konfigurim), null).ekzekuto();
+    }
+
+    public static RezultatIntegruar ekzekutoAdaptiv(Graf graf, List<Anije> anijet,
+            int h, int r, RezultatKnapsack investimet, List<KerkeseMisioni> k,
+            List<NgjarjeKohore> ngjarjet, double deri, boolean bosh, PasiguriKronologjike pasiguri,
+            ModelCivilizimi.Konfigurim civilizim, MetaOptimizues meta) {
+        return new Kronologji(graf, anijet, h, r, investimet, k, ngjarjet, deri, 0, bosh, pasiguri, civilizim, Objects.requireNonNull(meta)).ekzekuto();
     }
 
     /** Motori kronologjik eshte pjese e te njejtit simulator, jo simulator i dyte. */
@@ -420,7 +427,7 @@ public final class SimulimEkzekutimi {
                 int horizontDite, int diteRezerve, RezultatKnapsack investimet,
                 List<KerkeseMisioni> kerkesatFillestare,
                 List<NgjarjeKohore> ngjarjet, double deri,
-                double intervalRiplanifikimi, boolean ripoziciono, PasiguriKronologjike pasiguri, ModelCivilizimi.Konfigurim konfigurim) {
+                double intervalRiplanifikimi, boolean ripoziciono, PasiguriKronologjike pasiguri, ModelCivilizimi.Konfigurim konfigurim, MetaOptimizues meta) {
             Objects.requireNonNull(graf, "Grafi mungon");
             Objects.requireNonNull(anijetFillestare, "Flota mungon");
             Objects.requireNonNull(investimet, "Investimet mungojne");
@@ -454,7 +461,7 @@ public final class SimulimEkzekutimi {
                 anijet.put(a.id(), new GjendjeAnije(a));
             }
             kontrollues = new RiplanifikimSelektiv(graf, anijetFillestare,
-                    horizontDite, diteRezerve);
+                    horizontDite, diteRezerve, List.of(), meta);
             ndertimet = new MenaxhimInfrastrukture(kontrollues);
             ndertimet.fillo(investimet, 0);
         }

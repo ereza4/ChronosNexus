@@ -48,6 +48,9 @@ if errorlevel 1 exit /b 1
 echo === TestVendndodhje ===
 java -cp out TestVendndodhje
 if errorlevel 1 exit /b 1
+echo === TestMetaOptimizues ===
+java -cp out TestMetaOptimizues
+if errorlevel 1 exit /b 1
 echo === Testet Python ===
 python scripts\testo_gjenerim.py
 if errorlevel 1 exit /b 1

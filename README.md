@@ -1037,3 +1037,47 @@ CSV ruan prefiksin e vjetër të kolonave dhe shton 32 kolona në fund: 70 gjith
 **Koha dhe memoria.** `riplanifikimNs` mat rindërtimin e planit kronologjik (përfshirë sinkronizimin e tij). `kohePerditesimeshShteseNs` mat veçmas sinkronizimin dhe përpunimin për çdo ngjarje dhe grup ndërtimesh që përfundon. `koheRiplanifikimiGjithsejNs` është shuma e tyre; `operacioneRiplanifikimi` është numri i rindërtimeve kronologjike plus numri i përditësimeve shtesë. Mesatarja e konsoliduar pjesëton kohën me këtë numër. Nuk përfshin inicializimin e kontrolluesit, i cili përfshihet në kohën e simulimit. Për matje të izoluara përdoret `Main matje-shkallezueshmeri`; në variantet `integruar` dhe `integruar_grupuar` kolonat ekzistuese `kerkimeDijkstra` dhe `nyjeEksploruara` tani përfshijnë të tre burimet. Buxheti, timeout-i dhe skema e CSV-së nuk ndryshojnë. Rezultatet e dështimeve/timeout nuk mbushen me metrika të paobservuara. Peak heap i kampionuar mund të humbë kulme ndërmjet kampioneve dhe nuk përfshin memorien native.
 
 Kontrollet automatike të shtuara në 8.5.2 mbulojnë distancën e pjesshme dhe dështimet, riskun, ripërdorimin e pemëve, kërkimet e jashtme, ripozicionimin, numërimin kumulativ, raportimin e matjeve të izoluara dhe CSV-në në të dy modalitetet. Matjet historike të fazave të mëparshme përdorin përkufizimet e vjetra të numëruesve dhe nuk duhen krahasuar drejtpërdrejt me numëruesit e konsoliduar pa rimatje.
+
+### 8.5.3 — Meta-Optimization Layer (modaliteti adaptiv)
+
+Modaliteti opsional `--auto kufiDPMiB` i simulimit kronologjik perdor
+`MetaOptimizues`. Pa kete opsion, sjellja e meparshme (DP, Greedy me
+urgjence, misione me prioritet) mbetet e pandryshuar.
+
+```cmd
+java -cp out Main simulim data/test5 24 100 --auto 64
+java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --auto 0
+```
+
+Politika deterministe:
+
+| Komponenti | Rregulli |
+| --- | --- |
+| Infrastruktura | DP kur `(n+1)*(B+1) <= 8 000 000` dhe vleresimi `8*qeliza + 32*(n+1) + 32` byte eshte brenda kufirit DP; perndryshe Greedy. |
+| Resurset | Greedy me urgjence kur te pakten nje mungese e parashikuar bie nen rezerve brenda `diteRezerve`; perndryshe Greedy baze. |
+| Misionet | Prioritet kur numri i transfereve dhe kerkesave te jashtme kalon numrin e anijeve, ose nje kerkese e jashtme ka prioritet eksplicit pozitiv apo afat deri ne 24 ore; perndryshe radha. |
+| Rruget | Per kerkesat e jashtme: EMERGJENCE kur prioriteti >= 7 ose afati <= 24 ore; FURNIZIM kur rendesia >= 5; NORMAL per rastet e tjera. |
+| Ri-planifikimi | Ruhet mekanizmi i sigurt ekzistues: invalidim global kur mund te permiresohet nje rruge ose shtohet topologji aktive; selektiv per perkeqesim. |
+
+Pragjet jane heuristike te dokumentuara, jo te kalibruara ende me
+eksperimentet perfundimtare. Kufiri DP (0..2048 MiB) vlen per vleresimin
+konservativ te tabeles, jo per heap-in total apo kohen e procesit; 0
+zgjedh gjithmone Greedy. Politika e misioneve perdor nje proxy te
+konkurrences, jo nje analize ekzakte te disponueshmerise per cdo mision.
+Per resurset kryhet nje parashikim shtese O(R) per zgjedhjen e strategjise.
+Profilet e transfereve te resurseve dhe ripozicionimit bosh mbeten ato te
+algoritmeve ekzistuese. Prioriteti eksplicit i rezervimeve te kerkesave te
+jashtme mbetet i respektuar edhe kur zgjidhet radha e caktimit te anijeve.
+Invalidimi selektiv/global nuk zgjidhet arbitrarisht ne kurriz te
+korrektesise; cache i misioneve te jashtme vazhdon te pastrohet kur
+ndryshojne rruget. Ndertimet perzgjidhen ne fillim; resurset dhe misionet
+rishqyrtohen ne cdo planifikim real.
+
+`MetaOptimizim` raporton numrin e zgjedhjeve sipas strategjise dhe arsyes,
+jo nje log te pakufizuar per cdo veprim. Mund te kete disa planifikime
+brenda nje riplanifikimi. CSV adaptiv ka prapashtesen `_adaptiv` ne
+`varianti` dhe kolonen shtese `metaVendime`; CSV manual ruan skemen e vjeter.
+Rendi i opsioneve: `--civilizim norma`, `--auto kufiDPMiB`, `--csv skedari`.
+Skedari CSV duhet te jete i ri. `TestMetaOptimizues` kontrollon zgjedhjet,
+pragjet, invalidimin dhe integrimin me simulimin. Nuk pretendohet optimum
+global ose permiresim i garantuar; krahasimet akademike vijne ne 8.6.

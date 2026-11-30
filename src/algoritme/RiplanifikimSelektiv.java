@@ -80,6 +80,17 @@ public final class RiplanifikimSelektiv {
     public StatistikaAnijesh statistikaAnijesh() { return statistikaAnijesh; }
     public long planifikimeAnijesh() { return planifikimeAnijesh; }
     private List<KerkeseMisioni> kerkesatJashtme;
+    private final MetaOptimizues meta;
+    private RezultatShperndarjeje shpernda(Graf g, int h, int r) {
+        return meta != null && !meta.urgjence(g,h,r) ? ShperndarjeGreedy.baze(g,h,r) : ShperndarjeGreedy.meUrgjence(g,h,r);
+    }
+    private RezultatMisioneve plan(Graf g, RezultatShperndarjeje p, List<Anije> a, int h, List<KerkeseMisioni> k) {
+        return plan(g,p,a,h,k,null);
+    }
+    private RezultatMisioneve plan(Graf g, RezultatShperndarjeje p, List<Anije> a, int h, List<KerkeseMisioni> k, Map<CacheRrugesh.Celes, RezultatRruge> c) {
+        if (meta != null) return PlanifikimMisioneve.adaptiv(g,p,a,h,k,c,false,meta);
+        return c == null ? PlanifikimMisioneve.mePrioritet(g,p,a,h,k) : PlanifikimMisioneve.mePrioritet(g,p,a,h,k,c);
+    }
 
     public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
             int horizontDite, int diteRezerve) {
@@ -88,6 +99,11 @@ public final class RiplanifikimSelektiv {
 
     public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
             int horizontDite, int diteRezerve, List<KerkeseMisioni> kerkesat) {
+        this(grafFillestar, anijetFillestare, horizontDite, diteRezerve, kerkesat, null);
+    }
+    public RiplanifikimSelektiv(Graf grafFillestar, List<Anije> anijetFillestare,
+            int horizontDite, int diteRezerve, List<KerkeseMisioni> kerkesat, MetaOptimizues meta) {
+        this.meta = meta;
         Objects.requireNonNull(grafFillestar, "Grafi mungon");
         Objects.requireNonNull(anijetFillestare, "Flota mungon");
         if (horizontDite <= 0 || diteRezerve < 0)
@@ -97,9 +113,9 @@ public final class RiplanifikimSelektiv {
         this.kerkesatJashtme = List.copyOf(kerkesat);
         this.horizontDite = horizontDite;
         this.diteRezerve = diteRezerve;
-        this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
+        this.shperndarja = shpernda(this.graf, horizontDite, diteRezerve);
         regjistroResurse(this.shperndarja);
-        this.misionet = regjistro(PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
+        this.misionet = regjistro(plan(this.graf, shperndarja,
                 this.anijet, horizontDite, kerkesatJashtme, cacheMisioneJashtme));
         this.cache = new CacheRrugesh(this.graf);
     }
@@ -111,7 +127,7 @@ public final class RiplanifikimSelektiv {
             throw new IllegalArgumentException("ID e misionit urgjent ekziston");
         List<KerkeseMisioni> teReja = new ArrayList<>(kerkesatJashtme);
         teReja.add(kerkesa);
-        RezultatMisioneve rezultat = PlanifikimMisioneve.mePrioritet(
+        RezultatMisioneve rezultat = plan(
                 graf, shperndarja, anijet, horizontDite, teReja, cacheMisioneJashtme);
         kerkesatJashtme = List.copyOf(teReja);
         misionet = regjistro(rezultat);
@@ -130,6 +146,7 @@ public final class RiplanifikimSelektiv {
     public RezultatMisioneve misionet() { return misionet; }
     /** Variant i llogaritur mbi gjendjen aktuale; nuk zevendeson planin baze. */
     public RezultatMisioneve misionetMeRipozicionim() {
+        if (meta != null) return regjistro(PlanifikimMisioneve.adaptiv(graf, shperndarja, anijet, horizontDite, kerkesatJashtme, null, true, meta));
         return regjistro(PlanifikimMisioneve.meRipozicionim(graf, shperndarja, anijet,
                 horizontDite, kerkesatJashtme));
     }
@@ -208,10 +225,10 @@ public final class RiplanifikimSelektiv {
 
         // Llogaritjet behen PARA commit-it. Nese ndodh gabim, gjendja e meparshme ruhet.
         RezultatShperndarjeje shperndarjaRe = rifreskoResurse
-                ? ShperndarjeGreedy.meUrgjence(grafIRi, horizontDite, diteRezerve)
+                ? shpernda(grafIRi, horizontDite, diteRezerve)
                 : shperndarja;
         RezultatMisioneve misioneRe = rifreskoMisione
-                ? PlanifikimMisioneve.mePrioritet(grafIRi, shperndarjaRe, flotaRe,
+                ? plan(grafIRi, shperndarjaRe, flotaRe,
                         horizontDite, kerkesatJashtme)
                 : misionet;
         Set<Integer> ndryshuar = rifreskoMisione ? ndryshimetMes(misionet, misioneRe) : Set.of();
@@ -221,7 +238,7 @@ public final class RiplanifikimSelektiv {
         CacheRrugesh.Invalidim invalidim = rrugaNdryshoi
                 ? cache.perditesoGraf(grafIRi, idSkaji, globale)
                 : new CacheRrugesh.Invalidim(0, false);
-        if (rrugaNdryshoi) cacheMisioneJashtme.clear();
+        if (rrugaNdryshoi) { cacheMisioneJashtme.clear(); if (meta != null) meta.sheno(globale ? "RIPLAN_GLOBAL:permiresim" : "RIPLAN_SELEKTIV:perkeqesim"); }
         graf = grafIRi;
         anijet = flotaRe;
         if (shperndarjaRe != shperndarja) regjistroResurse(shperndarjaRe);
@@ -245,11 +262,12 @@ public final class RiplanifikimSelektiv {
         Objects.requireNonNull(iRi, "Grafi i ri mungon");
         // Llogaritja kryhet para nderrimit te gjendjes: gabimet nuk prekin cache-in.
         RezultatShperndarjeje shperndarjaRe = rillogarit
-                ? ShperndarjeGreedy.meUrgjence(iRi, horizontDite, diteRezerve) : shperndarja;
+                ? shpernda(iRi, horizontDite, diteRezerve) : shperndarja;
         RezultatMisioneve misioneRe = rillogarit
-                ? PlanifikimMisioneve.mePrioritet(iRi, shperndarjaRe, anijet,
+                ? plan(iRi, shperndarjaRe, anijet,
                         horizontDite, kerkesatJashtme) : misionet;
         cache.perditesoGraf(iRi, 0, rrugeAktiveTeReja);
+        if (meta != null && rrugeAktiveTeReja) meta.sheno("RIPLAN_GLOBAL:topologji_re");
         // Mund te kete edhe ndryshime te planeteve/skajeve nga API-ja.
         cacheMisioneJashtme.clear();
         graf = iRi;
@@ -293,9 +311,9 @@ public final class RiplanifikimSelektiv {
         }
         List<Anije> flotaRe = List.copyOf(flotaFizike);
         List<KerkeseMisioni> kerkesatRe = List.copyOf(kerkesatAktive);
-        RezultatShperndarjeje shperndarjaRe = ShperndarjeGreedy.meUrgjence(
+        RezultatShperndarjeje shperndarjaRe = shpernda(
                 iRi, horizontDite, diteRezerve);
-        RezultatMisioneve misioneRe = PlanifikimMisioneve.mePrioritet(
+        RezultatMisioneve misioneRe = plan(
                 iRi, shperndarjaRe, flotaRe, horizontDite, kerkesatRe, cacheMisioneJashtme);
         // Ky operacion nuk eshte per ndryshimin e rrugeve: eventet perdorin perpuno().
         cache.perditesoGraf(iRi, 0, false);
