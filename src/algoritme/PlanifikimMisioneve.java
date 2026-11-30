@@ -268,7 +268,7 @@ public final class PlanifikimMisioneve {
             if (id >= 1_000_000) return List.of();
             Mision pjese = new Mision(id, new PlanTransferimi(t.nga(), t.te(), t.lloji(), sasia,
                     t.planetet(), t.idRrugeve(), t.kostoRruges(), t.kohaOre(), t.besueshmeria()),
-                    m.rendesia(), m.afatiOre(), m.afatStrikt());
+                    m.rendesia(), m.afatiOre(), m.afatStrikt(), m.prioriteti());
             if (!kaVendNeMagazine(graf, prova, pjese, k.mberritje())) continue;
             CaktimMisioni c = new CaktimMisioni(pjese, k.gjendje().anija.id(), k.nisje(),
                     k.mberritje(), k.karburant(), k.kosto(), t.besueshmeria() * k.gjendje().anija.besueshmeria());
@@ -294,7 +294,17 @@ public final class PlanifikimMisioneve {
         Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
         Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
         java.util.Set<Integer> idTe = new java.util.HashSet<>();
-        for (KerkeseMisioni k : kerkesat) {
+        List<KerkeseMisioni> rendiKerkesave = kerkesat;
+        if (kerkesat.stream().anyMatch(k -> k != null && k.prioriteti() > 0)) {
+            if (kerkesat.stream().anyMatch(Objects::isNull))
+                throw new IllegalArgumentException("Kerkese e panjohur");
+            // Ruaj rendin historik kur nuk ka prioritet eksplicit.
+            rendiKerkesave = new ArrayList<>(kerkesat);
+            rendiKerkesave.sort(Comparator.comparingDouble((KerkeseMisioni k) ->
+                    (k.rendesia() + k.prioriteti()) / Math.max(1.0, k.afatiOre())).reversed()
+                    .thenComparingDouble(KerkeseMisioni::afatiOre).thenComparingInt(KerkeseMisioni::id));
+        }
+        for (KerkeseMisioni k : rendiKerkesave) {
             if (k == null || !idTe.add(k.id()) || graf.gjejPlanet(k.nga()) == null
                     || graf.gjejPlanet(k.te()) == null
                     || graf.gjejResurs(k.nga(), k.lloji()) == null
@@ -318,14 +328,14 @@ public final class PlanifikimMisioneve {
                 PlanTransferimi bosh = new PlanTransferimi(k.nga(), k.te(), k.lloji(),
                         k.sasia(), List.of(k.nga(), k.te()), List.of(0),
                         0, 0, 0);
-                misionet.add(new Mision(id, bosh, k.rendesia(), k.afatiOre(), false));
+                misionet.add(new Mision(id, bosh, k.rendesia(), k.afatiOre(), false, k.prioriteti()));
                 shtyra.put(id, "Nuk ekziston rruge aktive");
                 continue;
             }
             PlanTransferimi transfer = new PlanTransferimi(k.nga(), k.te(), k.lloji(),
                     k.sasia(), gjetur.planetet(), gjetur.idRrugeve(),
                     gjetur.kosto(), gjetur.koha(), gjetur.besueshmeria());
-            Mision m = new Mision(id, transfer, k.rendesia(), k.afatiOre(), false);
+            Mision m = new Mision(id, transfer, k.rendesia(), k.afatiOre(), false, k.prioriteti());
             misionet.add(m);
             String celes = k.nga() + ":" + k.lloji();
             long rezervuar = stok.getOrDefault(celes, 0L);

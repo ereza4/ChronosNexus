@@ -471,6 +471,15 @@ public final class SimulimEkzekutimi {
                         if (!idKerkesash.add(k.id()))
                             throw new IllegalArgumentException("ID urgjence e perseritur");
                         urgjencat.put(k.id(), k);
+                    } else if (n.vendndodhje() != null) {
+                        new MenaxhimVendndodhjesh(kontrollues).apliko(n.vendndodhje());
+                        if (n.vendndodhje() instanceof NgjarjeKohore.Popullsi p) {
+                            if (demografia != null) demografia.ndryshoPopullsi(p.idPlaneti(), p.popullsia());
+                        } else if (n.vendndodhje() instanceof NgjarjeKohore.VendndodhjeRe v) {
+                            for (ResursPlanet r : v.resurset())
+                                stok.put(r.idPlaneti() + ":" + r.lloji(), r.stoku());
+                            if (demografia != null) demografia.shtoVendndodhje(v.nyja(), v.resurset());
+                        }
                     } else {
                         if (n.ndryshim().tipi() == model.NgjarjeGalaktike.Tipi.PRISH_ANIJE)
                             prishAnijen(n.ndryshim().idAnije());
@@ -549,7 +558,7 @@ public final class SimulimEkzekutimi {
                 String k = r.idPlaneti() + ":" + r.lloji();
                 fizik.shtoResurs(new ResursPlanet(r.idPlaneti(), r.lloji(),
                         r.prodhimiDitor(), demografia == null ? r.konsumiDitor() : demografia.konsum(r), stok.get(k),
-                        r.kapacitetiMagazinimit()));
+                        r.kapacitetiMagazinimit(), r.rendesia()));
             }
             return fizik;
         }
@@ -589,7 +598,7 @@ public final class SimulimEkzekutimi {
             for (KerkeseMisioni k : urgjencat.values()) {
                 double afati = k.afatiOre() - ora;
                 if (afati > EPS) lista.add(new KerkeseMisioni(k.id(), k.nga(),
-                        k.te(), k.lloji(), k.sasia(), afati, k.rendesia()));
+                        k.te(), k.lloji(), k.sasia(), afati, k.rendesia(), k.prioriteti()));
             }
             return lista;
         }
@@ -624,7 +633,7 @@ public final class SimulimEkzekutimi {
                 Mision m = c.mision();
                 double afati = m.afatiOre() + ora;
                 Mision kopje = new Mision(id, m.transferimi(), m.rendesia(), afati,
-                        m.afatStrikt());
+                        m.afatStrikt(), m.prioriteti());
                 var b = c.ripozicionim();
                 var bosh = b == null ? null : new CaktimMisioni.Ripozicionim(b.nga(), b.idRrugeve(),
                         ora + b.oraMarrjes(), b.karburant(), b.kosto(), b.besueshmeria());
@@ -736,6 +745,8 @@ public final class SimulimEkzekutimi {
                         || llogari <= -0x1.0p63)
                     throw new IllegalArgumentException("Tejkalim numerik i gjendjes ditore");
                 long neto = (long) llogari; // drejt zeros; mbetja bartet ne diten pasuese
+                // Prania e celesit shenon se ky resurs ka kaluar te pakten nje mbyllje ditore.
+                nevojaNetoSipasResursit.putIfAbsent(k, 0L);
                 mbetjeFraksionale.put(k, llogari - neto);
                 long para = stok.get(k);
                 if (neto >= 0) {

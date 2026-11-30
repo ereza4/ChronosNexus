@@ -49,6 +49,19 @@ public class TestMisioneJashtme {
                 try { LexuesCSV.lexoKerkesaMisioni(skedar, graf); }
                 catch (java.io.IOException e) { throw new RuntimeException(e); }
             });
+            Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre,rendesia,prioriteti\n1,1,2,USHQIM,1,24,3,9\n");
+            var zgjeruar = LexuesCSV.lexoKerkesaMisioni(skedar, graf).getFirst();
+            kontrollo(zgjeruar.rendesia() == 3 && zgjeruar.prioriteti() == 9, "Rendesia dhe prioriteti eksplicit");
+            Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre,prioriteti\n1,1,2,USHQIM,1,24,8\n");
+            var vetemPrioritet = LexuesCSV.lexoKerkesaMisioni(skedar, graf).getFirst();
+            kontrollo(vetemPrioritet.rendesia() == graf.gjejPlanet(2).rendesiaStrategjike() && vetemPrioritet.prioriteti() == 8,
+                    "Prioritet opsional pa ndryshuar rendesine e parazgjedhur");
+            Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre,rendesia\n1,1,2,USHQIM,1,24,2\n");
+            var vetemRendesi = LexuesCSV.lexoKerkesaMisioni(skedar, graf).getFirst();
+            kontrollo(vetemRendesi.rendesia() == 2 && vetemRendesi.prioriteti() == 0, "Rendesi opsionale pa prioritet");
+            Files.writeString(skedar, "id,nga,te,lloji,sasia,afatiOre,rendesia,prioriteti\n1,1,2,USHQIM,1,24,3,11\n");
+            pretGabim(() -> { try { LexuesCSV.lexoKerkesaMisioni(skedar, graf); } catch (java.io.IOException e) { throw new RuntimeException(e); } });
+            pretGabim(() -> new KerkeseMisioni(1, 1, 2, "USHQIM", 1, 24, 5, -1));
             var paStok = new KerkeseMisioni(9, 1, 2, "USHQIM", Long.MAX_VALUE, 24, 10);
             var refuzuar = PlanifikimMisioneve.mePrioritet(graf, plan, anije, 7, List.of(paStok));
             kontrollo(refuzuar.arsyetEShtyrjes().containsKey(1_000_009), "Pa stok");
@@ -58,7 +71,31 @@ public class TestMisioneJashtme {
             kontrollo(kon.misionet().misionet().size() == orig.misionet().size() + 1, "Inicializimi");
         } finally { Files.deleteIfExists(skedar); }
         testoRiplanifikiminJashtePlanit();
+        testoPrioritetinEksplicit();
         System.out.println("OK: " + teste + "/" + teste + " teste per misionet e jashtme");
+    }
+    private static void testoPrioritetinEksplicit() {
+        Graf g = new Graf();
+        for (int i = 1; i <= 3; i++) {
+            g.shtoPlanet(new Planet(i, i, 0, 100, 5, 5, 5));
+            g.shtoResurs(new ResursPlanet(i, "USHQIM", 0, 0, i == 1 ? 10 : 0, 100));
+        }
+        g.shtoRruge(new Rruge(1,1,2,1,1,1,0,100,1,true));
+        g.shtoRruge(new Rruge(2,1,3,1,1,1,0,100,1,true));
+        Anije a = new Anije(1,1,10,10,10,1,0,1,1,Set.of("USHQIM"));
+        var k1 = new KerkeseMisioni(1,1,2,"USHQIM",10,24,5,0);
+        var k2 = new KerkeseMisioni(2,1,3,"USHQIM",10,24,5,10);
+        var plan = ShperndarjeGreedy.meUrgjence(g,1,0);
+        var rezultat = PlanifikimMisioneve.mePrioritet(g,plan,List.of(a),1,List.of(k1,k2));
+        kontrollo(rezultat.caktimet().size() == 1 && rezultat.caktimet().getFirst().mision().id() == 1_000_002,
+                "Prioriteti i larte rezervon stokun para kerkeses se pare me prioritet te ulet");
+        kontrollo(rezultat.arsyetEShtyrjes().containsKey(1_000_001)
+                && rezultat.caktimet().getFirst().mision().prioriteti() == 10, "Prioriteti bartet ne misionin e caktuar");
+        var sim = SimulimEkzekutimi.ekzekutoIntegruar(g,List.of(a),1,0,Knapsack.dp(List.of(),0),
+                List.of(k1,k2),List.of(),3);
+        kontrollo(sim.ekzekutimi().stokuFinal().get("3:USHQIM") == 10
+                && sim.ekzekutimi().stokuFinal().get("2:USHQIM") == 0,
+                "Prioriteti eksplicit ruhet gjate sinkronizimit kronologjik");
     }
     private static void testoRiplanifikiminJashtePlanit() {
         Graf g = new Graf();

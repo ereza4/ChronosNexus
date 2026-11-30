@@ -249,6 +249,7 @@ public final class ShperndarjeGreedy {
                     .thenComparing((ParashikimResursi p) ->
                             graf.gjejPlanet(p.resurs().idPlaneti()).rendesiaStrategjike(),
                             Comparator.reverseOrder())
+                    .thenComparing((ParashikimResursi p) -> p.resurs().rendesia(), Comparator.reverseOrder())
                     .thenComparing(sipasID));
         } else {
             nevojat.sort(sipasID);

@@ -162,6 +162,7 @@ final class DemonstrimeSimulimi {
                     var d = rezultat.demografia();
                     System.out.printf(Locale.US, "Civilizim: PopullsiaFillestare=%d PopullsiaFinale=%d Humbje=%d Mbijetesa=%.6f Dite=%d PlaneteMeResurseKritike=%d%n",
                             d.fillestare(), d.perfundimtare(), d.humbje(), d.mbijetesa(), d.dite(), d.planeteMeResurseKritike());
+                    System.out.printf(Locale.US, "PopullsiNgaNgjarjet: Hyrje=%d Dalje=%d%n", d.hyrjePopullsie(), d.daljePopullsie());
                     System.out.printf(Locale.US, "CivilizationScoreZgjeruar=%.6f MbijetesaNeScore=%.6f ShkencaProxy=%.6f ZhvillimiStrategjikProxy=%.6f%n",
                             zgjeruar.civilizationScore(), zgjeruar.mbijetesa(), zgjeruar.progresiShkencorProxy(), zgjeruar.zhvillimiStrategjikProxy());
                 }
@@ -185,10 +186,14 @@ final class DemonstrimeSimulimi {
                     row += "," + String.join(",", java.util.stream.Stream.of(st.planifikimeAnijesh(),
                             sa.potencial(), sa.vizita(), sa.pranuar(), sa.refuzuar(), sa.shmangur(), sa.reduktimPct(),
                             investimet.gjendjeDP(), investimet.qelizaDP(), investimet.byteDP()).map(String::valueOf).toList());
+                    if (zgjeruar != null) {
+                        header += ",hyrjePopullsie,daljePopullsie";
+                        row += "," + rezultat.demografia().hyrjePopullsie() + "," + rezultat.demografia().daljePopullsie();
+                    }
                     java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
                 }
-                System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura, pa ndryshime popullsie."
-                        : "KUFIZIM: Model demografik hipotetik, vetem humbje ditore; shkenca dhe zhvillimi strategjik jane proxy, jo zbulime ose kolonizim. MbulimPopullsie mbetet treguesi i vjeter.")
+                System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura; popullsia ndryshon vetem nga ngjarjet."
+                        : "KUFIZIM: Model demografik hipotetik, humbje ditore dhe hyrje/dalje eksplicite; shkenca dhe zhvillimi strategjik jane proxy, jo zbulime ose kolonizim. MbulimPopullsie mbetet treguesi i vjeter.")
                         + (probabilistik ? " Pasiguri: seed=" + args[4] + ", vonesaMaksOre=" + args[5]
                         : " Pa pasiguri probabilistike."));
             } catch (Exception e) {

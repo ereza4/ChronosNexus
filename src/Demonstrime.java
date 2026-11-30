@@ -579,7 +579,7 @@ final class Demonstrime {
             System.out.println("Popullsia e planetit 1: " + kontrollues.gjendjaGrafit().gjejPlanet(1).popullsia());
             System.out.println("Nyje gjithsej: " + kontrollues.gjendjaGrafit().numriPlanetave());
             System.out.println("1001=" + menaxhues.lloji(1001) + " 1002=" + menaxhues.lloji(1002));
-            System.out.println("KUFIZIM: Shembull ne memorie; stacioni nuk ka popullsi dhe nuk ka ngjarje CSV te kesaj faze.");
+            System.out.println("KUFIZIM: Ky demonstrim eshte ne memorie; stacioni nuk ka popullsi civile. Per ngjarje CSV perdorni Main ngjarje ose Main simulim.");
         }
     }
 }

@@ -169,9 +169,9 @@ Për `ENERGJI` merret `ndikimEnergji`; për resurset e tjera ekzistuese merret `
 ### Misionet, prioriteti dhe koha
 Në fillim të planifikimit (`oraAktuale = 0`), misionet mund të renditen sipas heuristikës:
 $$
-Priority(m)=\frac{Importance(m)}{\max(1,DeadlineHours(m)-0)}
+Priority(m)=\frac{Importance(m)+ExplicitPriority(m)}{\max(1,DeadlineHours(m)-0)}
 $$
-`Importance(m)` është rëndësia strategjike e planetit marrës dhe `DeadlineHours(m)` afati në orë, i nxjerrë nga koha deri nën rezervë ose deri në shterim (brenda horizontit). Afatet që lidhen me pragun e rezervës ose shterimin janë **strikte**; mbërritja pikërisht në kufi nuk pranohet.
+`Importance(m)` është rëndësia e dhënë e misionit (si parazgjedhje, rëndësia strategjike e planetit marrës); `ExplicitPriority(m)` është prioriteti eksplicit në [0,10], me parazgjedhje 0. `DeadlineHours(m)` është afati në orë, i nxjerrë nga koha deri nën rezervë ose deri në shterim për transferimet e resurseve, ose i dhënë nga hyrja për kërkesat e jashtme. Afatet që lidhen me pragun e rezervës ose shterimin janë **strikte**; mbërritja pikërisht në kufi nuk pranohet.
 
 Për anijen `a` dhe misionin `m`, me rrugën e paracaktuar nga Shpërndarja e resurseve:
 $$
@@ -324,14 +324,14 @@ kthe rezultatet e ekzekutuara dhe gjendjen perfundimtare
 
 **Invariante të testuara:** nisja e misionit heq sasinë nga stoku i origjinës dhe konsumon karburantin; vetëm mbërritja e suksesshme e shton sasinë në stokun e destinacionit. Dërgesat e dështuara nuk numërohen si të dorëzuara. Misionet e nisura nuk anulohen nga një ri-planifikim i zakonshëm i planeve të ardhshme; shkatërrimi i anijes trajtohet si ngjarje e veçantë. Ndryshimi i normës së prodhimit në mes të ditës peshohet sipas intervalit ku ishte në fuqi. Pjesa fraksionale e bilancit mbartet për të shmangur krijimin e njësive nga rrumbullakimi.
 
-**Supozim kohor:** bilanci i stokut nga prodhimi/konsumi aplikohet në fund të çdo 24-orëshi; në kufirin e ditës përdoren normat e intervalit paraprak. Misionet nisen dhe mbërrijnë në orët e tyre. Mënyra kronologjike është **deterministe**, ndërsa pasiguria probabilistike mbetet te simulimi i veçantë i planit statik. Testet e kaluara vërtetojnë sjelljen për skenarët e testuar, jo optimalitetin e të gjitha vendimeve.
+**Supozim kohor:** bilanci i stokut nga prodhimi/konsumi aplikohet në fund të çdo 24-orëshi; në kufirin e ditës përdoren normat e intervalit paraprak. Misionet nisen dhe mbërrijnë në orët e tyre. Mënyra kronologjike mbështet ekzekutimin determinist dhe variantin probabilistik me seed. Testet e kaluara vërtetojnë sjelljen për skenarët e testuar, jo optimalitetin e të gjitha vendimeve.
 
 ### Shpërndarja greedy
 ```text
 parashiko mungesat per cdo planet dhe lloj resursi
 BAZE: rendit nevojat sipas ID-se se planetit dhe llojit
 URGJENCE: rendit sipas kohes deri nen rezerve / shterim,
-           rendesise strategjike dhe ID-se
+           rendesise strategjike, rendesise se resursit dhe ID-se
 per cdo nevoje:
     derisa ka sasi te pambuluar:
         filtro skajet me kapacitet te shteruar
@@ -352,7 +352,7 @@ per cdo nevoje:
 ```text
 kthe planet e shperndarjes se resurseve ne misione dhe valido rruget/rezervimet
 RADHE: mbaj rendin e hyrjes
-PRIORITET: rendit sipas rendesise / afatit, afatit dhe ID-se
+PRIORITET: rendit sipas (rendesise + prioritetit eksplicit) / max(1, afati), afatit dhe ID-se
 kopjo gjendjen e anijeve ne planifikues
 per cdo mision:
     per cdo anije:
@@ -371,7 +371,8 @@ per cdo mision:
 ```text
 lexo kerkesat_misioneve.csv dhe valido secilën kërkesë
 ruaj rezervimet e shpërndarjes së resurseve për stokun dhe skajet
-për çdo kërkesë të jashtme, sipas rendit të hyrjes:
+nëse ka prioritet eksplicit pozitiv: rendit sipas heuristikës së prioritetit, afatit, ID-së
+për çdo kërkesë të jashtme, sipas këtij rendi (ndryshe rendit të hyrjes):
     nëse nuk ka stok të lirë ose itinerar: shty kërkesën
     përndryshe nëse kapaciteti i rrugës nuk mjafton: shty kërkesën
     përndryshe: rezervo stokun dhe skajet; krijo mision të jashtëm
@@ -492,13 +493,13 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 
 `U` është numri i momenteve kohore të shqyrtuara (kufij ditorë, nisje, mbërritje, përfundime ndërtimesh dhe ngjarje). `M` është numri i caktimeve të mbajtura në plan dhe `L_r` gjatësia totale e rrugëve të ruajtura. Formula është një **kufi konservativ strukturor**, jo një matje; për raste të caktuara ka më pak ri-planifikime dhe kostoja e tyre nuk hiqet nga kompleksiteti. Indekset hash llogariten me kosto mesatare `O(1)`.
 
-**Përpunimi i ngjarjeve kronologjike:** Për `N` ngjarje, leximi dhe renditja stabile kërkojnë `O(N log N)` kohë dhe `O(N)` hapësirë. Përpunimi i ngjarjeve shton koston e algoritmeve ekzistuese të ri-planifikimit; kjo kosto nuk është konstante dhe varet nga ndryshimet, grafi, resurset, anijet dhe misionet.
+**Përpunimi i ngjarjeve kronologjike:** Për `N` ngjarje dhe `J` regjistrime të reja të nyjeve/resurseve/rrugëve brenda tyre, leximi, renditja stabile dhe validimi kronologjik kërkojnë mesatarisht `O(N log N + J)` kohë dhe `O(N+J)` hapësirë, pa kopjuar të gjithë grafikun për validimin. Përpunimi i ngjarjeve shton koston e algoritmeve ekzistuese të ri-planifikimit; kjo kosto nuk është konstante dhe varet nga ndryshimet, grafi, resurset, anijet dhe misionet.
 
 **Simulimi determinist:** Për `M` caktime, `R` regjistrime resursesh dhe `A` anije, ndërtimi i gjendjes kërkon `O(R+A+M)`, renditja e deri `2M` veprimeve kërkon `O(M log M)`, ndërsa përpunimi `O(M)` në rastin mesatar me `HashMap`. Gjithsej: **`O(R+A+M log M)` kohë** dhe **`O(R+A+M)` hapësirë**. Operacionet hash konsiderohen `O(1)` mesatarisht, jo në rastin më të keq.
 
 **Simulimi me pasiguri:** Gjenerimi i ndikimeve për `M` misione kërkon `O(M)` kohë dhe hapësirë; simulimi ruan renditjen e deri `2M` veprimeve me `O(M log M)` kohë dhe `O(M+A+R)` hapësirë për `A` anije dhe `R` regjistrime resursesh, me supozimin e operacioneve hash mesatarisht `O(1)`.
 
-**Ndryshimi dhe shtimi i vendndodhjeve:** Kopjimi i grafit në `MenaxhimVendndodhjesh` kërkon `O(V+E+P+E_r+P_r)` kohë dhe hapësirë për `V` nyje, `E` rrugë, `P` regjistrime resursesh dhe `E_r`/`P_r` lidhjet/resurset e reja (me supozimin e operacioneve të hartave mesatarisht `O(1)`). Shtimi i vendndodhjes përfshin edhe koston e ri-planifikimit të algoritmeve të resurseve dhe misioneve, e cila **nuk** është konstante; ndryshimi i popullsisë nuk i thërret këta algoritme. Klasifikimi kërkon `O(V)` hapësirë dhe kërkimi i tipit është mesatarisht `O(1)` me `HashMap`.
+**Ndryshimi dhe shtimi i vendndodhjeve:** Kopjimi i grafit në `MenaxhimVendndodhjesh` kërkon `O(V+E+P+E_r+P_r)` kohë dhe hapësirë për `V` nyje, `E` rrugë, `P` regjistrime resursesh dhe `E_r`/`P_r` lidhjet/resurset e reja (me supozimin e operacioneve të hartave mesatarisht `O(1)`). Shtimi i vendndodhjes përfshin edhe koston e ri-planifikimit të algoritmeve të resurseve dhe misioneve, e cila **nuk** është konstante; ndryshimi i popullsisë nuk i thërret këta algoritme. Tipi ruhet në vetë nyjen, pa hartë të dytë; leximi i tipit nga indeksi i grafit është mesatarisht `O(1)`. Në simulimin kronologjik, ndryshimi i popullsisë mund të shkaktojë ri-planifikim fizik dhe, në modelin demografik, ndryshim të konsumit.
 
 ## 6. Të dhënat dhe riprodhueshmëria
 **`data/small/kerkesat_misioneve.csv`** (edhe në dataset-et e tjera sintetike ku është gjeneruar)
@@ -507,7 +508,7 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 id,nga,te,lloji,sasia,afatiOre
 ```
 
-`id` identifikon kërkesën; `nga` dhe `te` janë ID planetësh; `lloji` është resursi, `sasia` është sasia që kërkohet të transportohet, ndërsa `afatiOre` është afati në orë. Nuk ka kolonë të veçantë për prioritetin ose aftësitë speciale të anijes. `LexuesCSV.lexoKerkesaMisioni` përdor validimet dhe rëndësinë strategjike të destinacionit si rëndësi fillestare.
+`id` identifikon kërkesën; `nga` dhe `te` janë ID planetësh; `lloji` është resursi, `sasia` është sasia që kërkohet të transportohet, ndërsa `afatiOre` është afati në orë. Formati i vjetër mbetet i vlefshëm. Pas `afatiOre` mund të shtohen `rendesia`, `prioriteti`, ose të dyja në rendin `rendesia,prioriteti` (0–10). Pa kolonën `rendesia` merret rëndësia strategjike e destinacionit; pa `prioriteti` merret 0. Kur të paktën një kërkesë e jashtme ka prioritet pozitiv, rezervimet mes kërkesave të jashtme renditen sipas heuristikës, afatit dhe ID-së. Rezervimet ekzistuese të shpërndarjes së resurseve ruhen. Aftësitë e anijes nxirren nga lloji/sasia e ngarkesës, karburanti dhe afati; nuk ka kolonë për aftësi të tjera të specializuara.
 
 **`data/test5/planetet.csv`**
 
@@ -524,6 +525,8 @@ id,nga,te,distanca,koha,karburanti,rreziku,kapaciteti,besueshmeria,disponueshme
 ```csv
 idPlaneti,lloji,prodhimiDitor,konsumiDitor,stoku,kapacitetiMagazinimit
 ```
+
+**Zgjerime opsionale të formateve (8.5.1):** `planetet.csv` mund të ketë kolonën e fundit `lloji` (`PLANET`, `KOLONI`, `STACION`; parazgjedhje `PLANET`). Në këtë model stacionet nuk kanë popullsi civile. `rruget.csv` mund të ketë kolonën e fundit `wormhole` (`true`/`false`; parazgjedhje `false`). Wormhole përdor të njëjtat kufizime e kosto si çdo skaj; shembja realizohet me `BLLOKO_RRUGE`. `resurset.csv` mund të ketë kolonën e fundit `rendesia` (0–10; parazgjedhje 5). Rëndësia e resursit zgjidh barazitë pas urgjencës dhe rëndësisë strategjike, para ID-së/llojit. Çdo rresht duhet të ketë saktësisht kolonat e deklaruara. Dataset-et ekzistuese nuk kërkojnë konvertim.
 **`data/test5/infrastruktura.csv`**
 
 ```csv
@@ -537,7 +540,7 @@ Ky skedar përmban 6 projekte infrastrukturore dhe lexohet nga `LexuesCSV.lexoIn
 id,planetiAktual,kapacitetiNgarkeses,karburantiAktual,kapacitetiKarburantit,shpejtesia,eLireNgaOra,besueshmeria,kostoPerOre,resursetLejuara
 ```
 
-Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e shpërndarjes së resurseve dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet e ri-planifikimit selektiv krijohen në kodin e demonstrimit; Skedari i ngjarjeve kronologjike lexohet veçmas nga `Main ngjarje`.
+Skedari përmban 7 anije. `shpejtesia` është faktor ndaj kohës bazë (p.sh. `2.0` e përgjysmon kohën); `resursetLejuara` ndan llojet me `|`. Misionet krijohen nga planet e shpërndarjes së resurseve dhe, kur ekziston `kerkesat_misioneve.csv`, shtohen edhe kërkesat e jashtme duke respektuar rezervimet; rezultatet shkruhen në CSV. Ngjarjet kronologjike lexohen nga `Main ngjarje` dhe nga `Main simulim` kur ekziston `ngjarjet.csv` në dosjen e dataset-it.
 
 **Ngjarjet kohore (Ngjarjet kronologjike)** ruhen veçmas nga të dhënat bazë të galaktikës te `data/shembuj/ngjarjet_kohore.csv`:
 
@@ -548,9 +551,37 @@ ora,tipi,parametra
 6,MISION_URGJENT,88:1:2:USHQIM:1:24:10
 ```
 
-Për `MISION_URGJENT`, parametrat janë `id:nga:te:lloji:sasia:afatiOre:rendesia`. Orët duhet të jenë numra jonegativë të fundëm. Ngjarjet e ndryshimit të grafit ose flotës përdorin validimet ekzistuese gjatë zbatimit.
+Për `MISION_URGJENT`, parametrat janë `id:nga:te:lloji:sasia:afatiOre:rendesia[:prioriteti]`. Afati i kërkesës në simulimin kronologjik është orë absolute; `Main ngjarje` vetëm rendit ngjarjet dhe krijon plane. Orët duhet të jenë numra jonegativë të fundëm. Ngjarjet në të njëjtën orë ruajnë rendin në CSV.
+
+Formate të tjera të mbështetura (parametrat ndahen me `:`):
+
+| Tipi | Parametrat |
+|---|---|
+| `BLLOKO_RRUGE`, `HAP_RRUGE` | `idRruge` |
+| `PRISH_ANIJE` | `idAnije` |
+| `NDRYSHO_PRODHIM` | `idPlaneti:llojiResursi:prodhimIRi` |
+| `PERDITESO_RRUGE`, `SHTO_RRUGE` | `id:nga:te:distanca:koha:karburanti:rreziku:kapaciteti:besueshmeria:disponueshme[:wormhole]` |
+| `NDRYSHO_POPULLSI` | `idPlaneti:popullsiaRe` |
+| `SHTO_VENDNDODHJE` | `id:x:y:popullsia:teknologjia:mbrojtja:rendesiaStrategjike:lloji:resurse:rruge` |
+
+`PERDITESO_RRUGE` zëvendëson atributet e skajit të identifikuar, jo origjinën/destinacionin. Në përditësim të një wormhole, shënoni `true` edhe për atributin e fundit. Për `SHTO_VENDNDODHJE`, `resurse` dhe `rruge` janë lista me ndarës `|`, ose `-` për listë boshe. Çdo resurs ka fushat `lloji;prodhimi; konsumi;stoku;kapaciteti[;rendesia]`; çdo rrugë ka fushat e mësipërme të rrugës me `;` në vend të `:`. Resurset i përkasin nyjes së re dhe lidhjet duhet ta prekin atë. Për shembull, me nyjen 1 ekzistuese dhe ID-të 1001/1002/10001 të lira:
+
+```csv
+ora,tipi,parametra
+2,SHTO_VENDNDODHJE,1001:10:20:50:5:4:6:KOLONI:USHQIM;0;0;5;100;9:10001;1;1001;1;1;1;0;100;1;true;true
+3,MISION_URGJENT,88:1:1001:USHQIM:3:20:4:8
+4,NDRYSHO_POPULLSI,1001:55
+5,SHTO_VENDNDODHJE,1002:11:20:0:5:4:6:STACION:-:-
+6,BLLOKO_RRUGE,10001
+```
+
+Referencat e misioneve urgjente, nyjeve dhe rrugëve të reja kontrollohen sipas rendit kronologjik; një nyje e zbuluar nuk mund të përdoret para ngjarjes së shtimit. Ngjarjet e flotës dhe skajeve përdorin gjithashtu validimet ekzistuese gjatë zbatimit. Stoku fillestar i kolonisë së re vjen nga hyrja e ngjarjes, jo nga prodhimi artificial i algoritmit; normat e saj integrohen vetëm pas orës së shtimit.
+
+Në simulimin pa `--civilizim`, popullsia ndryshon nga ngjarjet eksplicite, pa ndryshim automatik të konsumit. Me `--civilizim`, ruhet modeli hipotetik ditor me konsum të shkallëzuar sipas popullsisë së referencës së çdo nyjeje. Për referencë me popullsi zero, konsumi i dhënë ruhet sepse nuk ka normë të kalibruar për frymë. Le të jenë `P0` popullsia fillestare, `A` hyrjet (edhe popullsia e kolonisë së zbuluar), `D` daljet eksplicite dhe `Pf` popullsia përfundimtare: humbjet e modeluara janë `P0+A-D-Pf`; treguesi i mbijetesës është `(Pf+D)/(P0+A)` kur emëruesi është pozitiv. Daljet e jashtme nuk trajtohen si vdekje dhe nuk ndiqen pas largimit. Ky është bilanc agregat, jo model i individëve, lindjeve apo migrimit të kalibruar. Resurset e kolonive të shtuara pas mbylljes së fundit ditore nuk marrin mbulim të pamatur në score-in faktik. CSV i zgjeruar i simulimit shton në fund `hyrjePopullsie,daljePopullsie` (51 kolona me civilizim; 38 pa të).
 
 ### Madhësitë dhe gjenerimi i dataset-eve
+
+Statuset në tabelën e mëposhtme janë historike; matjet e versionit 8.4 janë dokumentuar veçmas dhe do të konsolidohen në raportin përfundimtar.
 | Dataset-i | Planetë | Rrugë | Kërkesa sintetike misioni | Anije | Projekte | Statusi |
 |---|---:|---:|---:|---:|---:|---|
 | `test5` | 5 | 8 | 7 plane misioni nga Shpërndarja e resurseve | 7 | 6 | Teste dhe integrim |
@@ -915,26 +946,26 @@ Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `Demons
 
 - `LexuesCSV.lexoGraf` lexon CSV të thjeshta; nuk mbështet ende fusha me presje të futura brenda thonjëzave.
 
-- Kërkesat e jashtme kërkojnë stok ekzistues dhe rezervohen në mënyrë konservative; nuk ka rifreskim dinamik të rezervimeve pas shtyrjes, ose kolonë eksplicite prioriteti në CSV. Misionet urgjente të shtuara përmes API-së rishqyrtojnë flotën e përbashkët, pa rivlerësuar shpërndarjen e resurseve.
+- Kërkesat e jashtme kërkojnë stok ekzistues dhe rezervohen në mënyrë konservative; rezervimet në një kalim mbeten konservative pas shtyrjes; prioriteti eksplicit nga CSV ndikon te konkurrimi mes kërkesave të jashtme, por nuk anulon transferimet e resurseve të rezervuara më parë. Misionet urgjente të shtuara përmes API-së rishqyrtojnë flotën e përbashkët, pa rivlerësuar shpërndarjen e resurseve.
 
 - Ekzistojnë dy metrika të ndryshme: `CivilizationScore` i **planit** dhe `CivilizationScoreFaktik` nga **rezultatet e simuluara**. Vlerësimi faktik përfshin misionet e kryera, ndërtesat e përfunduara dhe deficitet e regjistruara, por **mbulimi i popullsisë është vetëm proxy i deficitit neto**, jo normë reale e mbijetesës; shkenca dhe zgjerimi territorial nuk maten. Peshat dhe referencat e penaliteteve janë supozime të deklaruara; score-et nuk krahasohen numerikisht drejtpërdrejt.
 
-- Versioni aktual ka caktim paraprak të anijeve, **ri-planifikim pas ngjarjeve** dhe **simulim statik determinist/me pasiguri**. Mënyra `Main simulim` bashkon stokun ditor, ndërtimet, nisjet/mbërritjet dhe ngjarjet dinamike në një rrjedhë deterministe; ajo llogarit edhe `CivilizationScoreFaktik`, por nuk përfshin ende ndryshimet dinamike të popullsisë, matjen e mbijetesës ose pasigurinë probabilistike në të njëjtën rrjedhë. Cache-i kursen disa kërkime rrugësh, ndërsa planet me kufizime të përbashkëta mund të rillogariten më gjerë. Greedy nuk ndan misione, nuk dërgon anije bosh drejt origjinës dhe nuk garanton optimum global.
+- Versioni aktual ka caktim paraprak, ri-planifikim, ndarje të transferimeve të resurseve, variant me ripozicionim dhe simulim statik/kronologjik determinist ose probabilistik. `Main simulim` përfshin ngjarjet e vendndodhjeve dhe, opsionalisht, modelin demografik hipotetik. Cache-i kursen disa kërkime rrugësh; planet me kufizime të përbashkëta mund të rillogariten më gjerë. Heuristikat nuk garantojnë optimum global.
 
 ### Çështjet ende të hapura për përputhjen me specifikimin
 
 - **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; mbeten efektet e justifikuara për llojet e tjera të ndikimit (popullsi, teknologji, mbrojtje).
-- **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Nuk ka ende pasiguri probabilistike të integruar në këtë mënyrë.
-- **Vendndodhjet:** kolonitë dhe stacionet ekzistojnë në memorie; ndryshimet e popullsisë nuk përditësojnë automatikisht ritmet e konsumit.
+- **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Pasiguria probabilistike e integruar mbështetet; nuk optimizohet ndaj një shpërndarjeje të plotë të vonesave.
+- **Vendndodhjet:** kolonitë dhe stacionet lexohen dhe mund të shtohen me ngjarje; konsumi shkallëzohet me popullsinë vetëm në variantin `--civilizim`, sipas supozimeve të modelit.
 - **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (20.059 s në matjen e Hapit 8), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kontributi algoritmik dokumentohet me pseudokod, korrektësi, kompleksitet dhe eksperimente krahasuese. Raporti i konsoliduar verifikon 45 grupe dhe 15 krahasime; mbeten pasiguria e integruar kronologjike, shkallëzueshmëria Large/Extreme dhe auditimi përfundimtar.
+- **Raporti akademik:** kontributi algoritmik dokumentohet me pseudokod, korrektësi, kompleksitet dhe eksperimente krahasuese. Raporti i konsoliduar verifikon 45 grupe dhe 15 krahasime; mbeten eksperimentet e konsoliduara, kufizimi Extreme dhe finalizimi i raportit.
 
 ## 11. Përfundimet
 
 Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te pasiguria e integruar kronologjike, shkallëzueshmëria Large/Extreme, analiza teorike përfundimtare dhe auditimi kundrejt specifikimit të profesorit.
+Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Zhvillimi i mëtejshëm fokusohet te plotësia e statistikave, krahasimet përfundimtare, analiza teorike dhe auditimi kundrejt specifikimit të profesorit.
 
 ### Statistikat shtese te kerkimit (8.3)
 
@@ -953,7 +984,7 @@ Ne `Main simulim` statistikat e anijeve akumulohen per cdo planifikim real
 te kontrolluesit, perfshire inicializimin, sinkronizimet, ngjarjet dhe
 ripozicionimin; leximi i nje plani te ruajtur nuk numeron pune te re.
 Statistikat DP i perkasin perzgjedhjes fillestare te infrastruktures.
-CSV i simulimit shton 10 kolona ne fund (38 standard / 49 me civilizim);
+CSV i simulimit shtoi 10 kolona ne fund ne 8.3 (38 standard / 49 me civilizim); ne 8.5.1 u shtuan dy kolona demografike ne fund (51 me civilizim);
 kolonat e meparshme mbeten ne te njejtin rend. Keto numerime nuk pretendojne
 te mbulojne te gjitha gjendjet e mundshme te optimizimit. Statistikat e
 Dijkstra per resurset ruajne metodologjine ekzistuese.

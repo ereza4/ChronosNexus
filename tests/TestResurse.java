@@ -375,6 +375,20 @@ public class TestResurse {
         kontrollo(pbc.planet().stream().map(t -> t.nga() + ":" + t.sasia()).toList()
                 .equals(List.of("2:5", "1:1")), "Ndalimi ruan barazine e kostos dhe tie-break te sasise");
 
+        Graf meRendesi = planetet(2);
+        for (String lloj : List.of("ENERGJI", "USHQIM")) {
+            meRendesi.shtoResurs(new ResursPlanet(1, lloj, 0, 0, 100, 100));
+            meRendesi.shtoResurs(new ResursPlanet(2, lloj, 0, 20, 10, 100,
+                    lloj.equals("USHQIM") ? 10 : 1));
+        }
+        rruga(meRendesi, 1, 1, 2, 1, 1, 10, true);
+        var pr = ShperndarjeGreedy.meUrgjence(meRendesi, 1, 0);
+        kontrollo(pr.planet().size() == 1 && pr.planet().get(0).lloji().equals("USHQIM"),
+                "Rendesia e resursit zgjidh barazine e urgjences dhe rendesise strategjike");
+        kontrollo(pr.sasiaPlanifikuar() == 10 && ruanKufizimet(pr, meRendesi, 1, 0),
+                "Rendesia nuk shkel rezervimet fizike");
+        kontrollo(ShperndarjeGreedy.baze(meRendesi, 1, 0).planet().get(0).lloji().equals("ENERGJI"),
+                "Varianti baze ruan rendin historik");
         System.out.println("TE GJITHA TESTET E FAZES 4 KALUAN: " + teste + "/" + teste);
     }
 

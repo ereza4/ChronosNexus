@@ -106,6 +106,7 @@ public final class RiplanifikimSelektiv {
     public Graf gjendjaGrafit() { return kopjo(graf, null, null); }
 
     // Vetem lexime te brendshme; rekordet jane te pandryshueshme.
+    model.Planet lexoPlanet(int id) { return graf.gjejPlanet(id); }
     Rruge lexoRruge(int id) { return graf.gjejRruge(id); }
     ResursPlanet lexoResurs(int id, String lloji) { return graf.gjejResurs(id, lloji); }
     java.util.Collection<ResursPlanet> lexoResurset() { return graf.resurset(); }
@@ -183,7 +184,7 @@ public final class RiplanifikimSelektiv {
                 if (origjinal == null) throw new IllegalArgumentException("Resursi nuk ekziston");
                 ResursPlanet iRi = new ResursPlanet(origjinal.idPlaneti(), origjinal.lloji(),
                         ngjarja.prodhimIRi(), origjinal.konsumiDitor(),
-                        origjinal.stoku(), origjinal.kapacitetiMagazinimit());
+                        origjinal.stoku(), origjinal.kapacitetiMagazinimit(), origjinal.rendesia());
                 grafIRi = kopjo(graf, null, iRi);
                 rifreskoResurse = true;
                 rifreskoMisione = true;
@@ -269,7 +270,8 @@ public final class RiplanifikimSelektiv {
             ResursPlanet vjeter = graf.gjejResurs(r.idPlaneti(), r.lloji());
             if (vjeter == null || r.prodhimiDitor() != vjeter.prodhimiDitor()
                     || (!konsumDinamik && r.konsumiDitor() != vjeter.konsumiDitor())
-                    || r.kapacitetiMagazinimit() != vjeter.kapacitetiMagazinimit())
+                    || r.kapacitetiMagazinimit() != vjeter.kapacitetiMagazinimit()
+                    || r.rendesia() != vjeter.rendesia())
                 throw new IllegalArgumentException("Ndryshimi i normave kerkon nje ngjarje");
         }
         List<Anije> flotaRe = List.copyOf(flotaFizike);
@@ -337,7 +339,7 @@ public final class RiplanifikimSelektiv {
 
     private static Rruge meDisponueshmeri(Rruge r, boolean hapur) {
         return new Rruge(r.id(), r.nga(), r.te(), r.distanca(), r.koha(),
-                r.karburanti(), r.rreziku(), r.kapaciteti(), r.besueshmeria(), hapur);
+                r.karburanti(), r.rreziku(), r.kapaciteti(), r.besueshmeria(), hapur, r.wormhole());
     }
 
     /** Nderto graf te ri pa mutuar objektet origjinale. */

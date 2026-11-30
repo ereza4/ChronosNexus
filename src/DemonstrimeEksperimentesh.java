@@ -128,7 +128,7 @@ final class DemonstrimeEksperimentesh {
     static Graf blloko(Graf g,int skaji) {
         Graf r=new Graf();for(Planet p:g.planetet())r.shtoPlanet(p);
         for(Rruge x:g.rruget())r.shtoRruge(x.id()==skaji?
-            new Rruge(x.id(),x.nga(),x.te(),x.distanca(),x.koha(),x.karburanti(),x.rreziku(),x.kapaciteti(),x.besueshmeria(),false):x);
+            new Rruge(x.id(),x.nga(),x.te(),x.distanca(),x.koha(),x.karburanti(),x.rreziku(),x.kapaciteti(),x.besueshmeria(),false,x.wormhole()):x);
         for(ResursPlanet res:g.resurset())r.shtoResurs(res);
         return r;
     }
@@ -199,7 +199,7 @@ final class DemonstrimeEksperimentesh {
         Rruge meMire=new Rruge(kryesore.id(),kryesore.nga(),kryesore.te(),
                 kryesore.distanca()*0.5,kryesore.koha(),kryesore.karburanti(),
                 kryesore.rreziku(),kryesore.kapaciteti(),
-                kryesore.besueshmeria(),true);
+                kryesore.besueshmeria(),true,kryesore.wormhole());
         skenaret.add(new SkenarCache("permiresim_global",
                 zevendesoSkajin(g,meMire),kryesore.id(),true));
         for(SkenarCache sk:skenaret) {

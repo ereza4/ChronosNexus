@@ -9,9 +9,14 @@ public record ResursPlanet(
         long prodhimiDitor,
         long konsumiDitor,
         long stoku,
-        long kapacitetiMagazinimit) {
+        long kapacitetiMagazinimit, int rendesia) {
+    public ResursPlanet(int idPlaneti, String lloji, long prodhimiDitor, long konsumiDitor, long stoku, long kapacitetiMagazinimit) {
+        this(idPlaneti, lloji, prodhimiDitor, konsumiDitor, stoku, kapacitetiMagazinimit, 5);
+    }
 
     public ResursPlanet {
+        if (rendesia < 0 || rendesia > 10)
+            throw new IllegalArgumentException("Rendesia e resursit duhet 0..10");
         if (idPlaneti <= 0) {
             throw new IllegalArgumentException("ID e planetit duhet te jete pozitive");
         }

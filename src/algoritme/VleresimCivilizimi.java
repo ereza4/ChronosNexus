@@ -263,7 +263,8 @@ public final class VleresimCivilizimi {
         for (var r : graf.resurset()) {
             String k = r.idPlaneti() + ":" + r.lloji();
             celesat.add(k);
-            planeteMeResurse.add(r.idPlaneti());
+            // Nyja e zbuluar pas mbylljes se fundit nuk ka ende matje ditore.
+            if (nevoja.containsKey(k)) planeteMeResurse.add(r.idPlaneti());
             long n = nevoja.getOrDefault(k, 0L);
             long m = mungesa.getOrDefault(k, 0L);
             if (n < 0 || m < 0 || m > n)

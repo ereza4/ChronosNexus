@@ -45,6 +45,8 @@ public final class TestVendndodhje {
                 List.of(new ResursPlanet(4,"USHQIM",2,1,10,100)),
                 List.of(new Rruge(4,1,4,3,3,3,0.1,100,0.98,true)));
         ok(m.lloji(4) == MenaxhimVendndodhjesh.Lloji.KOLONI);
+        ok(r.gjendjaGrafit().gjejPlanet(4).lloji() == Planet.Lloji.KOLONI);
+        ok(new MenaxhimVendndodhjesh(r).lloji(3) == MenaxhimVendndodhjesh.Lloji.STACION);
         ok(r.gjendjaGrafit().numriRrugeve() == 2);
         ok(r.gjendjaGrafit().gjejResurs(4,"USHQIM") != null);
         ok(r.statistikaCache().hyrjeNeCache() == 0);

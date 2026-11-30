@@ -1,29 +1,26 @@
 package algoritme;
 
 import graf.Graf;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import model.Planet;
+import model.NgjarjeKohore;
 import model.ResursPlanet;
 import model.Rruge;
 
-/** Klasifikim minimal i nyjeve, pa ndryshuar kontraten ekzistuese te Planet. */
+/** Klasifikim dhe perditesim i nyjeve; tipi ruhet ne Planet. */
 public final class MenaxhimVendndodhjesh {
     public enum Lloji { PLANET, KOLONI, STACION }
     private final RiplanifikimSelektiv kontrollues;
-    private final Map<Integer, Lloji> llojet = new HashMap<>();
 
     public MenaxhimVendndodhjesh(RiplanifikimSelektiv kontrollues) {
         this.kontrollues = Objects.requireNonNull(kontrollues, "Kontrolluesi mungon");
-        for (Planet p : kontrollues.gjendjaGrafit().planetet()) llojet.put(p.id(), Lloji.PLANET);
     }
 
     public Lloji lloji(int id) {
-        Lloji r = llojet.get(id);
-        if (r == null) throw new IllegalArgumentException("Vendndodhje e panjohur: " + id);
-        return r;
+        Planet p = kontrollues.lexoPlanet(id);
+        if (p == null) throw new IllegalArgumentException("Vendndodhje e panjohur: " + id);
+        return Lloji.valueOf(p.lloji().name());
     }
 
     /** Ndryshimi i popullsise nuk prek topologjine as resurset per capita: nuk riplanifikon. */
@@ -32,11 +29,11 @@ public final class MenaxhimVendndodhjesh {
         Graf origjinal = kontrollues.gjendjaGrafit();
         Planet p = origjinal.gjejPlanet(id);
         if (p == null) throw new IllegalArgumentException("Vendndodhje e panjohur");
-        if (lloji(id) == Lloji.STACION && popullsia != 0)
+        if (p.lloji() == Planet.Lloji.STACION && popullsia != 0)
             throw new IllegalArgumentException("Stacioni nuk ka popullsi civile ne kete model");
         if (p.popullsia() == popullsia) return;
         Planet ri = new Planet(p.id(), p.x(), p.y(), popullsia,
-                p.teknologjia(), p.mbrojtja(), p.rendesiaStrategjike());
+                p.teknologjia(), p.mbrojtja(), p.rendesiaStrategjike(), p.lloji());
         Graf iRi = kopjo(origjinal, ri, List.of(), List.of());
         kontrollues.perditesoVendndodhjet(iRi, false, false);
     }
@@ -57,10 +54,19 @@ public final class MenaxhimVendndodhjesh {
             throw new IllegalArgumentException("Resursi nuk i perket nyjes se re");
         for (Rruge r : lidhjet) if (r.nga() != nyja.id() && r.te() != nyja.id())
             throw new IllegalArgumentException("Lidhja duhet te preke nyjen e re");
-        Graf iRi = kopjo(origjinal, nyja, resurset, lidhjet);
+        Planet eTipizuar = new Planet(nyja.id(), nyja.x(), nyja.y(), nyja.popullsia(),
+                nyja.teknologjia(), nyja.mbrojtja(), nyja.rendesiaStrategjike(), Planet.Lloji.valueOf(lloji.name()));
+        Graf iRi = kopjo(origjinal, eTipizuar, resurset, lidhjet);
         boolean rrugeAktive = lidhjet.stream().anyMatch(Rruge::disponueshme);
         kontrollues.perditesoVendndodhjet(iRi, true, rrugeAktive);
-        llojet.put(nyja.id(), lloji);
+    }
+
+    void apliko(NgjarjeKohore.NdryshimVendndodhjeje ngjarja) {
+        if (ngjarja instanceof NgjarjeKohore.Popullsi p)
+            ndryshoPopullsi(p.idPlaneti(), p.popullsia());
+        else if (ngjarja instanceof NgjarjeKohore.VendndodhjeRe v)
+            shtoVendndodhje(v.nyja(), Lloji.valueOf(v.nyja().lloji().name()), v.resurset(), v.rruget());
+        else throw new IllegalArgumentException("Ngjarje e panjohur vendndodhjeje");
     }
 
     private static Graf kopjo(Graf origjinal, Planet nyja, List<ResursPlanet> reja, List<Rruge> lidhjet) {

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import model.Rruge;
+import model.Planet;
 
 /** Teste pa JUnit, qe ekzekutohen me java -cp out TestGraf. */
 public class TestGraf {
@@ -39,7 +40,50 @@ public class TestGraf {
         provoGabim("rruget.csv", "0.98,true", "0.98,po",
                 "disponueshme duhet te jete true ose false");
 
+        kontrollo(graf.planetet().stream().allMatch(p -> p.lloji() == Planet.Lloji.PLANET)
+                && graf.resurset().stream().allMatch(r -> r.rendesia() == 5)
+                && graf.rruget().stream().noneMatch(Rruge::wormhole), "Formatet e vjetra ruajne vlerat e parazgjedhura");
+        testoFormatetEZgjeruara();
         System.out.println("TE GJITHA TESTET KALUAN: " + teste + "/" + teste);
+    }
+
+    private static void testoFormatetEZgjeruara() throws IOException {
+        Path temp = Files.createTempDirectory("chronos-model-");
+        String p = "id,x,y,popullsia,teknologjia,mbrojtja,rendesiaStrategjike,lloji\n"
+                + "1,0,0,50,5,5,5,KOLONI\n2,1,1,0,5,5,5,STACION\n";
+        String r = "id,nga,te,distanca,koha,karburanti,rreziku,kapaciteti,besueshmeria,disponueshme,wormhole\n"
+                + "1,1,2,1,1,1,0,10,1,true,true\n";
+        String s = "idPlaneti,lloji,prodhimiDitor,konsumiDitor,stoku,kapacitetiMagazinimit,rendesia\n"
+                + "1,USHQIM,0,0,8,10,9\n2,USHQIM,0,0,0,10,2\n";
+        try {
+            Files.writeString(temp.resolve("planetet.csv"), p);
+            Files.writeString(temp.resolve("rruget.csv"), r);
+            Files.writeString(temp.resolve("resurset.csv"), s);
+            Graf g = LexuesCSV.lexoGraf(temp);
+            kontrollo(g.gjejPlanet(1).lloji() == Planet.Lloji.KOLONI && g.gjejPlanet(2).lloji() == Planet.Lloji.STACION,
+                    "Kolonite dhe stacionet lexohen nga CSV");
+            kontrollo(g.gjejRruge(1).wormhole() && g.gjejRruge(1).disponueshme(), "Wormhole ruhet si skaj aktiv");
+            kontrollo(g.gjejResurs(1,"USHQIM").rendesia() == 9 && g.gjejResurs(2,"USHQIM").rendesia() == 2,
+                    "Rendesia e resursit lexohet nga CSV");
+            provoFormatGabim(temp, "planetet.csv", p, p.replace("KOLONI", "GABIM"));
+            provoFormatGabim(temp, "planetet.csv", p, p.replace("2,1,1,0,", "2,1,1,1,"));
+            provoFormatGabim(temp, "resurset.csv", s, s.replace(",10,9", ",10,11"));
+            provoFormatGabim(temp, "rruget.csv", r, r.replace("true,true", "true,po"));
+            provoFormatGabim(temp, "resurset.csv", s, s.replace(",10,9", ",10"));
+        } finally {
+            for (String csv : List.of("planetet.csv", "rruget.csv", "resurset.csv")) Files.deleteIfExists(temp.resolve(csv));
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private static void provoFormatGabim(Path temp, String emri, String origjinal, String gabim) throws IOException {
+        Path f = temp.resolve(emri);
+        try {
+            Files.writeString(f, gabim);
+            boolean refuzoi = false;
+            try { LexuesCSV.lexoGraf(temp); } catch (IllegalArgumentException ex) { refuzoi = true; }
+            kontrollo(refuzoi, "Refuzohet CSV i zgjeruar i pavlefshem: " + emri);
+        } finally { Files.writeString(f, origjinal); }
     }
 
     private static void kontrollo(boolean sakte, String pershkrim) {

@@ -417,6 +417,21 @@ public final class TestSimulimEkzekutimi {
         ok(VleresimCivilizimi.llogaritZgjeruar(List.of(p),inv,pa).progresiShkencorProxy()==0, "Pa perfundim nuk ka progres");
         var z = VleresimCivilizimi.llogaritZgjeruar(List.of(p),inv,pas);
         ok(z.progresiShkencorProxy()==1 && z.zhvillimiStrategjikProxy()==1, "Vetem ndertimi i perfunduar");
+        var meHyrje = SimulimEkzekutimi.ekzekutoCivilizim(g,List.of(),7,2,paInvestime(),List.of(),
+                List.of(new NgjarjeKohore(24,null,null,new NgjarjeKohore.Popullsi(1,95))),48,false,null,cfg);
+        ok(meHyrje.demografia().fillestare() == 100 && meHyrje.demografia().hyrjePopullsie() == 5
+                && meHyrje.demografia().perfundimtare() == 86 && meHyrje.demografia().humbje() == 19,
+                "Hyrjet pas humbjes ditore nuk maskojne vdekjet e modeluara");
+        ok(Math.abs(meHyrje.demografia().mbijetesa() - 86.0/105) < 1e-9
+                && meHyrje.mungesaReale() == 195, "Mbijetesa dhe konsumi dinamik pas ndryshimit te popullsise");
+        var koloniVonuar = new NgjarjeKohore.VendndodhjeRe(
+                new Planet(2,1,1,900,5,5,5,Planet.Lloji.KOLONI),
+                List.of(new ResursPlanet(2,"USHQIM",0,10,0,100)),List.of());
+        var paMatje = integruar(g,List.of(),paInvestime(),List.of(new NgjarjeKohore(25,null,null,koloniVonuar)),26);
+        var scorePaMatje = VleresimCivilizimi.llogaritFaktik(List.of(),paInvestime(),paMatje);
+        ok(!paMatje.nevojaNetoSipasResursit().containsKey("2:USHQIM")
+                && scorePaMatje.mbulimiIPopullsise() == 0,
+                "Kolonia e shtuar pas mbylljes ditore nuk merr mbulim faktik te pamatur");
         gabim(() -> new ModelCivilizimi.Konfigurim(-.1));
         gabim(() -> new ModelCivilizimi.Konfigurim(Double.NaN));
     }

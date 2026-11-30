@@ -11,7 +11,11 @@ public record Rruge(
         double rreziku,
         long kapaciteti,
         double besueshmeria,
-        boolean disponueshme) {
+        boolean disponueshme, boolean wormhole) {
+    public Rruge(int id, int nga, int te, double distanca, double koha, double karburanti,
+            double rreziku, long kapaciteti, double besueshmeria, boolean disponueshme) {
+        this(id, nga, te, distanca, koha, karburanti, rreziku, kapaciteti, besueshmeria, disponueshme, false);
+    }
 
     public Rruge {
         if (id <= 0 || nga <= 0 || te <= 0) {

@@ -8,9 +8,15 @@ public record Planet(
         long popullsia,
         int teknologjia,
         int mbrojtja,
-        int rendesiaStrategjike) {
+        int rendesiaStrategjike, Lloji lloji) {
+    public enum Lloji { PLANET, KOLONI, STACION }
+    public Planet(int id, double x, double y, long popullsia, int teknologjia, int mbrojtja, int rendesiaStrategjike) {
+        this(id, x, y, popullsia, teknologjia, mbrojtja, rendesiaStrategjike, Lloji.PLANET);
+    }
 
     public Planet {
+        if (lloji == null || (lloji == Lloji.STACION && popullsia != 0))
+            throw new IllegalArgumentException("Lloj vendndodhjeje ose popullsi stacioni e pavlefshme");
         if (id <= 0) {
             throw new IllegalArgumentException("ID e planetit duhet te jete pozitive");
         }

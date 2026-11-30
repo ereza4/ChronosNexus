@@ -102,7 +102,7 @@ public final class MenaxhimInfrastrukture {
                     prodhim = Math.addExact(prodhim, shtese);
                 }
                 pasNdertimeve.shtoResurs(new ResursPlanet(r.idPlaneti(), r.lloji(),
-                        prodhim, r.konsumiDitor(), r.stoku(), r.kapacitetiMagazinimit()));
+                        prodhim, r.konsumiDitor(), r.stoku(), r.kapacitetiMagazinimit(), r.rendesia()));
             }
             // Kryen llogaritjet dhe commit-in e grafit/planeve para statusit.
             kontrollues.perditesoResursetPasNdertimit(pasNdertimeve);

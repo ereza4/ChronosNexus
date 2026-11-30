@@ -16,6 +16,7 @@ public final class ProcesuesNgjarjeshKohore {
         Objects.requireNonNull(kontrollues, "Kontrolluesi mungon");
         Objects.requireNonNull(ngjarjet, "Ngjarjet mungojne");
         List<Hapi> raport = new ArrayList<>();
+        var vendndodhjet = new MenaxhimVendndodhjesh(kontrollues);
         double oraFundit = -1;
         for (NgjarjeKohore n : ngjarjet) {
             Objects.requireNonNull(n, "Ngjarja mungon");
@@ -24,6 +25,12 @@ public final class ProcesuesNgjarjeshKohore {
             if (n.misionUrgjent() != null) {
                 var m = kontrollues.shtoMisionUrgjent(n.misionUrgjent());
                 raport.add(new Hapi(n.ora(), n.tipi(), false, true, 0, m.sasiaCaktuar()));
+            } else if (n.vendndodhje() != null) {
+                int para = kontrollues.statistikaCache().hyrjeNeCache();
+                vendndodhjet.apliko(n.vendndodhje());
+                boolean shtim = n.vendndodhje() instanceof NgjarjeKohore.VendndodhjeRe;
+                raport.add(new Hapi(n.ora(), n.tipi(), shtim, shtim,
+                        para - kontrollues.statistikaCache().hyrjeNeCache(), kontrollues.misionet().sasiaCaktuar()));
             } else {
                 var r = kontrollues.perpuno(n.ndryshim());
                 raport.add(new Hapi(n.ora(), n.tipi(), r.resurseRillogaritur(),
