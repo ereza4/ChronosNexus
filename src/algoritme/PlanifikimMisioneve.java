@@ -91,7 +91,8 @@ public final class PlanifikimMisioneve {
         Objects.requireNonNull(kerkesat, "Kerkesat nuk mund te jene null");
         List<Mision> misionet = new ArrayList<>(krijoMisionet(graf, plani, horizontDite));
         Map<Integer, String> refuzime = new LinkedHashMap<>();
-        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime, cacheKerkesash);
+        NumeruesRrugesh rr = new NumeruesRrugesh();
+        shtoMisionetJashtme(graf, plani, kerkesat, misionet, refuzime, cacheKerkesash, rr);
         Map<Integer, GjendjeAnije> gjendjet = new LinkedHashMap<>();
         for (Anije a : anijet) {
             if (a == null || graf.gjejPlanet(a.planetiAktual()) == null
@@ -119,7 +120,7 @@ public final class PlanifikimMisioneve {
                 return size() > 2048;
             }
         };
-        Numerues num = new Numerues(gjendjet.size());
+        Numerues num = new Numerues(gjendjet.size(), rr);
         int idPjese = (int) misionet.stream().filter(m -> m.id() < 1_000_000).count() + 1;
         for (Mision m : rendi) {
             if (shtyra.containsKey(m.id())) continue;
@@ -193,7 +194,7 @@ public final class PlanifikimMisioneve {
             leviz(g, c, sipasPlanetit);
         }
         return new RezultatMisioneve(ripoziciono ? "PRIORITET_RIPOZICIONIM" : mePrioritet ? "PRIORITET" : "RADHE",
-                misionet, caktimet, shtyra, num.rezultat());
+                misionet, caktimet, shtyra, num.rezultat(), rr.rezultat());
     }
 
     private static CaktimMisioni gjejAnijeNgaLarg(Graf graf, List<CaktimMisioni> ekzistuese,
@@ -212,7 +213,7 @@ public final class PlanifikimMisioneve {
             if (g.planeti == t.nga() || !a.pranon(t.lloji()) || a.kapacitetiNgarkeses() < t.sasia()
                     || g.karburanti + EPS < fuel || !neAfat(m, g.eLireNgaOra + kohe / a.shpejtesia())) continue;
             var key = new CacheRrugesh.Celes(g.planeti, t.nga(), KostoRruges.Profili.NORMAL);
-            RezultatRruge r = cache.computeIfAbsent(key, k -> Dijkstra.gjejRrugen(graf, k.nga(), k.te(), k.profili()));
+            RezultatRruge r = num.rr.kerko(graf, key, cache, true);
             if (!r.uGjet() || g.karburanti + EPS < fuel + r.karburanti()) continue;
             double marrje = g.eLireNgaOra + r.koha() / a.shpejtesia();
             double fund = marrje + kohe / a.shpejtesia();
@@ -290,7 +291,7 @@ public final class PlanifikimMisioneve {
     private static void shtoMisionetJashtme(Graf graf, RezultatShperndarjeje plani,
             List<KerkeseMisioni> kerkesat, List<Mision> misionet,
             Map<Integer, String> shtyra,
-            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash) {
+            Map<CacheRrugesh.Celes, RezultatRruge> cacheKerkesash, NumeruesRrugesh rr) {
         Map<String, Long> stok = new HashMap<>(plani.stokRezervuar());
         Map<Integer, Long> rruge = new HashMap<>(plani.kapacitetRezervuar());
         java.util.Set<Integer> idTe = new java.util.HashSet<>();
@@ -317,10 +318,7 @@ public final class PlanifikimMisioneve {
                 throw new IllegalArgumentException("Perplasje ID-je");
             CacheRrugesh.Celes celesRruge = new CacheRrugesh.Celes(k.nga(), k.te(),
                     KostoRruges.Profili.FURNIZIM);
-            RezultatRruge gjetur = cacheKerkesash == null
-                    ? Dijkstra.gjejRrugen(graf, k.nga(), k.te(), KostoRruges.Profili.FURNIZIM)
-                    : cacheKerkesash.computeIfAbsent(celesRruge, c ->
-                        Dijkstra.gjejRrugen(graf, c.nga(), c.te(), c.profili()));
+            RezultatRruge gjetur = rr.kerko(graf, celesRruge, cacheKerkesash, false);
             // Nje mision i parealizueshem ruhet si i shtyre, jo zhduket.
             if (!gjetur.uGjet()) {
                 // Plan sintetik vetem per raportim: pa skaje, por me dy nyje.
@@ -469,7 +467,8 @@ public final class PlanifikimMisioneve {
     private static final class Numerues {
         final int flota;
         long kalime, vizita, pranuar;
-        Numerues(int flota) { this.flota = flota; }
+        final NumeruesRrugesh rr;
+        Numerues(int flota, NumeruesRrugesh rr) { this.flota = flota; this.rr = rr; }
         StatistikaAnijesh rezultat() { return new StatistikaAnijesh(kalime * flota, vizita, pranuar); }
     }
 
@@ -488,14 +487,45 @@ public final class PlanifikimMisioneve {
         public double reduktimPct() { return potencial == 0 ? 0 : 100.0 * shmangur() / potencial; }
     }
 
+    /** Numrat e ekzekutimeve reale dhe hit-eve, sipas burimit te kerkimit. */
+    public record StatistikaRrugesh(long kerkimeJashtme, long nyjeJashtme, long hitJashtme,
+            long kerkimeBosh, long nyjeBosh, long hitBosh) {
+        public StatistikaRrugesh {
+            if (kerkimeJashtme < 0 || nyjeJashtme < 0 || hitJashtme < 0 || kerkimeBosh < 0 || nyjeBosh < 0 || hitBosh < 0)
+                throw new IllegalArgumentException("Statistika rrugesh negative");
+        }
+        public StatistikaRrugesh plus(StatistikaRrugesh r) {
+            return new StatistikaRrugesh(kerkimeJashtme+r.kerkimeJashtme, nyjeJashtme+r.nyjeJashtme,
+                    hitJashtme+r.hitJashtme, kerkimeBosh+r.kerkimeBosh, nyjeBosh+r.nyjeBosh, hitBosh+r.hitBosh);
+        }
+    }
+    private static final class NumeruesRrugesh {
+        long kj, nj, hj, kb, nb, hb;
+        RezultatRruge kerko(Graf graf, CacheRrugesh.Celes k,
+                Map<CacheRrugesh.Celes, RezultatRruge> cache, boolean bosh) {
+            RezultatRruge r = cache == null ? null : cache.get(k);
+            if (r != null) { if (bosh) hb++; else hj++; return r; }
+            r = Dijkstra.gjejRrugen(graf, k.nga(), k.te(), k.profili());
+            if (bosh) { kb++; nb += r.nyjeEksploruara(); }
+            else { kj++; nj += r.nyjeEksploruara(); }
+            if (cache != null) cache.put(k, r);
+            return r;
+        }
+        StatistikaRrugesh rezultat() { return new StatistikaRrugesh(kj,nj,hj,kb,nb,hb); }
+    }
+
     public record RezultatMisioneve(String varianti, List<Mision> misionet,
-            List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes, StatistikaAnijesh statistikaAnijesh) {
+            List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes, StatistikaAnijesh statistikaAnijesh, StatistikaRrugesh statistikaRrugesh) {
+        public RezultatMisioneve(String varianti, List<Mision> misionet, List<CaktimMisioni> caktimet,
+                Map<Integer, String> arsyetEShtyrjes, StatistikaAnijesh statistikaAnijesh) {
+            this(varianti, misionet, caktimet, arsyetEShtyrjes, statistikaAnijesh, new StatistikaRrugesh(0,0,0,0,0,0));
+        }
         public RezultatMisioneve(String varianti, List<Mision> misionet, List<CaktimMisioni> caktimet, Map<Integer, String> arsyetEShtyrjes) {
-            this(varianti, misionet, caktimet, arsyetEShtyrjes, null);
+            this(varianti, misionet, caktimet, arsyetEShtyrjes, null, new StatistikaRrugesh(0,0,0,0,0,0));
         }
         public RezultatMisioneve {
             if (varianti == null || varianti.isBlank() || misionet == null
-                    || caktimet == null || arsyetEShtyrjes == null) {
+                    || caktimet == null || arsyetEShtyrjes == null || statistikaRrugesh == null) {
                 throw new IllegalArgumentException("Rezultat i pavlefshem");
             }
             misionet = List.copyOf(misionet);

@@ -8,6 +8,8 @@ Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf t�
 
 **Gjendja e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **637/637 teste në Windows (614 Java, 23 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **20.059 s** në matjen përfundimtare të Hapit 8, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk është verifikuar. Analiza Monte Carlo e planit statik të misioneve u verifikua në `test5` dhe `small` me 100–200 përsëritje për skenar. Raporti i konsoliduar i Hapit 8 përmblodhi **45 grupe matjesh dhe 15 krahasime**.
 
+**Përditësimi 8.5.2:** statistikat e simulimit dhe kërkimeve janë konsoliduar; shih tabelën e 19 metrikave në fund të README-së. Kontrolli lokal i këtij versioni kaloi 823/823 kontrolle në Linux (Java 21 dhe Python); verifikimi me `testo_gjithcka.bat` në Windows/Java 25 mbetet për t’u ekzekutuar. Rezultatet historike të performancës më poshtë nuk janë rimatur për këtë version.
+
 ## Përmbajtja
 
 1. [Përdorimi i projektit](#1-përdorimi-i-projektit)
@@ -971,7 +973,7 @@ Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura*
 
 `Main eksperimente knapsack` dhe `Main eksperimente integrim` shkruajne edhe
 `rezultate/statistika_kerkimi.csv` per perseritjet e matura, jo ngrohjen.
-CSV-te e krahasimeve algoritmike dhe shkallezueshmerise mbeten te pandryshuara. DP numeron perditesimet e qelizave
+Skema e CSV-ve te krahasimeve algoritmike dhe shkallezueshmerise mbetet e pandryshuar. Nga 8.5.2, matjet e integruara te shkallezueshmerise plotesojne kolonat ekzistuese te kerkimeve Dijkstra dhe nyjeve. DP numeron perditesimet e qelizave
 (te gjitha rreshtat pervec rreshtit baze), qelizat e alokuara dhe payload-in
 `8 * qelizaDP` ne byte; kjo nuk eshte heap-i real ose overhead-i i JVM-se.
 Greedy ka zero qeliza DP. Kolonat jo te aplikueshme jane boshe.
@@ -990,3 +992,48 @@ te mbulojne te gjitha gjendjet e mundshme te optimizimit. Statistikat e
 Dijkstra per resurset ruajne metodologjine ekzistuese.
 `MatjeMemorieLarge` mbetet klase e ekzekutueshme brenda `MatjeShkallezueshmerie.java`;
 ndarja e proceseve dhe intervalet e kampionimit 5/10 ms ruhen.
+
+
+### Statistikat e konsoliduara të simulimit (8.5.2)
+
+Komandat e mëposhtme ruajnë rezultatet në CSV të reja (eksporti nuk mbishkruan një skedar ekzistues):
+
+```bat
+if not exist rezultate mkdir rezultate
+java -cp out Main simulim data/test5 24 100 --csv rezultate/faza852_determinist.csv
+java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --csv rezultate/faza852_zgjeruar.csv
+```
+
+CSV ruan prefiksin e vjetër të kolonave dhe shton 32 kolona në fund: 70 gjithsej në modalitetin standard, 83 me model civilizimi. `mbijetesaModel` është bosh kur modeli demografik nuk aktivizohet; `civilizationScoreRaportuar` zgjedh score-in faktik bazë ose të zgjeruar sipas modalitetit. Kolonat historike të score-it nuk ndryshojnë formulë.
+
+| Nr. | Statistika e kërkuar | Fusha në CSV / përkufizimi |
+|---:|---|---|
+| 1 | Total CivilizationScore | `civilizationScoreRaportuar`; `civilizationScore` dhe, kur aktivizohet, `civilizationScoreZgjeruar` ruhen veçmas |
+| 2 | Population survival rate | `mbijetesaModel`, vetëm me `--civilizim`; model hipotetik, jo normë empirike |
+| 3 | Resources successfully delivered | `dorezuar`, vetëm dorëzime të kryera |
+| 4 | Resource shortages | `mungesaReale`, deficit i pambuluar në mbylljet ditore |
+| 5 | Resource waste | `mbetjeTotal = mbetje + humbur`; mbetje nga magazinimi dhe humbje të ngarkesës dallohen |
+| 6 | Completed missions | `misionePerfunduara`, misione të ngarkuara me dorëzim të kryer |
+| 7 | Failed missions | `misioneDeshtuara`; dështimet e udhëtimeve bosh raportohen veçmas në `deshtimBosh` |
+| 8 | Total distance traveled | `distanceTotalVleresuar = distanceBoshVleresuar + distanceNgarkuarVleresuar`; distancat e konfirmuara nga mbërritjet ruhen në kolonat `distanceBoshPerf` dhe `distanceNgarkuarPerf` |
+| 9 | Total fuel consumed | `karburant`, shpenzimi i rezervuar në nisjet fizike sipas modelit |
+| 10 | Total transportation cost | `kosto`, kosto operative e ngarkuar në nisje, përfshirë vonesën e caktuar |
+| 11 | Total risk | `riskTotalParashikuar`, `riskMesatarParashikuar`, `rrezikSkajeshNisur` dhe `deshtimeFaktikePct`, me kuptime të ndryshme (shih më poshtë) |
+| 12 | Graph nodes explored | `nyjeDijkstraTotal = nyjeDijkstraResurse + nyjeDijkstraJashtme + nyjeDijkstraBosh` |
+| 13 | Candidate solutions evaluated | `kandidateTotal = kandidateResurse + anijeVizita`, numër vlerësimesh të dy fazave, jo zgjidhje globale unike |
+| 14 | States explored | `gjendjeDP` për përditësimet e gjendjeve të Knapsack DP; nyjet e grafit raportohen veçmas |
+| 15 | Search-space reduction | `reduktimKandidatePct` dhe `reduktimAnijePct`, secila me bazën përkatëse, jo një përqindje globale e sajuar |
+| 16 | Dynamic events handled | `ngjarjeTePerpunuara` |
+| 17 | Average re-planning time | `riplanifikimMesatarGjithsejNs` (për operacion), plus `riplanifikimMesatarNs` me përkufizimin e vjetër |
+| 18 | Total execution time | `koheTotaleNs`, nga hyrja në komandën e simulimit deri te përfundimi i matjes, pa nisjen e JVM-së dhe eksportin CSV; `koheNs` vetëm ekzekutimi i simulimit |
+| 19 | Peak memory consumption | `heapPikMiB`, maksimumi i kampionuar i heap-it me interval nominal 10 ms; jo maksimumi i saktë i RSS-it |
+
+**Distanca dhe risku.** Në nisjen fizike ruhen distanca e rrugës, koha e nisjes dhe ora e planifikuar e mbërritjes pas vonesës së caktuar. Me distancë `D`, nisje `s` dhe fund `f`, distanca e vlerësuar në orën `t` është `D * clamp((t-s)/(f-s), 0, 1)`. Një udhëtim aktiv në horizont ose i ndërprerë nga një ngjarje numëron vetëm fraksionin përkatës. Një dështim probabilistik që konstatohet në orën e planifikuar të mbërritjes numëron `D` në vlerësim, por jo në distancën e konfirmuar. Nuk simulohet pozicioni i saktë brenda skajit dhe nuk pretendohet distancë fizike e matur. Ndryshimet e mëvonshme të rrugës nuk rishkruajnë distancën e ruajtur në nisje. Çdo udhëtim (bosh ose me ngarkesë) regjistrohet një herë; matja nuk ndryshon stokun, konsumin e karburantit ose vendimet e planifikimit.
+
+`riskTotalParashikuar = sum(1 - besueshmeria)` mbi nisjet fizike, duke përdorur të njëjtën besueshmëri si modeli ekzistues i pasigurisë (rruga për udhëtim bosh; rruga dhe anija për udhëtim me ngarkesë). Është shuma e ekspozimit ndaj probabilitetit të dështimit / numri i pritur i dështimeve sipas këtij modeli, jo probabiliteti i dështimit të të gjithë sistemit. Mund të kalojë 1. `riskMesatarParashikuar` pjesëton me numrin e nisjeve (0 nëse nuk ka nisje). `rrezikSkajeshNisur` është shuma e niveleve `rreziku` të skajeve në rrugët e nisura, pa u interpretuar si probabilitet. `deshtimeFaktikePct` është 100 herë raporti i misioneve të dështuara ndaj misioneve terminale (të përfunduara + të dështuara); udhëtimet bosh të dështuara raportohen veçmas. Rreziku i parashikuar nuk ndryshon formulën e CivilizationScore dhe nuk barazohet me dështimet faktike.
+
+**Statistikat algoritmike.** Numëruesit e resurseve tani regjistrohen në kontrolluesin `RiplanifikimSelektiv` sa herë ndërtohet një plan i ri, duke përfshirë inicializimin, sinkronizimet, ngjarjet dhe ndërtimet. Një plan i ruajtur nuk rinumërohet. `kerkimeDijkstraResurse` ruan kuptimin e mëparshëm: pemë të reja të kërkimit të kthyer dhe kërkime direkte korrigjuese; vazhdimi i një peme nuk është kërkim i ri. `riperdorimePemeResurse` numëron gjetjet e pemës së kostos në cache, jo domosdoshmërisht kërkime pa punë: vazhdimi mund të eksplorojë nyje të reja. `cacheHitJashtme` dhe `cacheHitBosh` numërojnë gjetjet e rezultateve të rrugëve në cache, përfshirë rezultatet pa rrugë. Hit-et nuk shtojnë ekzekutime Dijkstra apo nyje të eksploruara. Nyjet janë vizita të përfunduara në kërkimet Dijkstra, jo ID unike ose të gjitha vizitat e strukturave ndihmëse të grafit. Kërkimi i furnizuesve dhe vizitat e anijeve kanë emërues të ndryshëm, ndaj reduktimet nuk bashkohen në një përqindje artificiale.
+
+**Koha dhe memoria.** `riplanifikimNs` mat rindërtimin e planit kronologjik (përfshirë sinkronizimin e tij). `kohePerditesimeshShteseNs` mat veçmas sinkronizimin dhe përpunimin për çdo ngjarje dhe grup ndërtimesh që përfundon. `koheRiplanifikimiGjithsejNs` është shuma e tyre; `operacioneRiplanifikimi` është numri i rindërtimeve kronologjike plus numri i përditësimeve shtesë. Mesatarja e konsoliduar pjesëton kohën me këtë numër. Nuk përfshin inicializimin e kontrolluesit, i cili përfshihet në kohën e simulimit. Për matje të izoluara përdoret `Main matje-shkallezueshmeri`; në variantet `integruar` dhe `integruar_grupuar` kolonat ekzistuese `kerkimeDijkstra` dhe `nyjeEksploruara` tani përfshijnë të tre burimet. Buxheti, timeout-i dhe skema e CSV-së nuk ndryshojnë. Rezultatet e dështimeve/timeout nuk mbushen me metrika të paobservuara. Peak heap i kampionuar mund të humbë kulme ndërmjet kampioneve dhe nuk përfshin memorien native.
+
+Kontrollet automatike të shtuara në 8.5.2 mbulojnë distancën e pjesshme dhe dështimet, riskun, ripërdorimin e pemëve, kërkimet e jashtme, ripozicionimin, numërimin kumulativ, raportimin e matjeve të izoluara dhe CSV-në në të dy modalitetet. Matjet historike të fazave të mëparshme përdorin përkufizimet e vjetra të numëruesve dhe nuk duhen krahasuar drejtpërdrejt me numëruesit e konsoliduar pa rimatje.

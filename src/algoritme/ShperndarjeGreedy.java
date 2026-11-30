@@ -282,7 +282,7 @@ public final class ShperndarjeGreedy {
         
         List<PlanTransferimi> transferet = new ArrayList<>();
         int kerkime = 0;
-        long nyje = 0, kandidate = 0, arritshem = 0;
+        long nyje = 0, kandidate = 0, arritshem = 0, riperdorimePeme = 0;
 
         // Nje konsumator mund te kete disa furnizues; rezervimet ndahen mes resurseve.
         for (ParashikimResursi kerkesa : nevojat) {
@@ -300,7 +300,7 @@ public final class ShperndarjeGreedy {
                     kufij = new KufijRrugesh(marresi.idPlaneti(), hyrjet, false);
                     kufijtePerMarres.put(marresi.idPlaneti(), kufij);
                     kerkime++; // Nje kerkese e re, jo cdo vazhdim i te njejtes peme.
-                }
+                } else riperdorimePeme++;
                 int nyjePara = kufij.size();
                 PriorityQueue<FurnizuesIRenditur> radha = null;
                 if (iKufizuar) {
@@ -431,7 +431,7 @@ public final class ShperndarjeGreedy {
         }
         return new RezultatShperndarjeje(urgjenca ? "URGJENCE" : "BAZE",
                 parashikimet, transferet, mbetje, stokRezervuar,
-                kapacitetRezervuar, kerkime, nyje, kandidate, arritshem);
+                kapacitetRezervuar, kerkime, nyje, kandidate, arritshem, riperdorimePeme);
     }
 
     /** Minimumi i stokut te lire sot dhe te stoku te lire ne fund te horizontit. */
@@ -500,7 +500,14 @@ public final class ShperndarjeGreedy {
             Map<String, Long> mungesaPaMbuluara,
             Map<String, Long> stokRezervuar,
             Map<Integer, Long> kapacitetRezervuar,
-            int kerkimeDijkstra, long nyjeEksploruara, long kandidateVleresuar, long furnizuesArritshem) {
+            int kerkimeDijkstra, long nyjeEksploruara, long kandidateVleresuar, long furnizuesArritshem, long riperdorimePemeKosto) {
+        public RezultatShperndarjeje(String varianti, List<ParashikimResursi> parashikimet,
+                List<PlanTransferimi> planet, Map<String, Long> mungesaPaMbuluara,
+                Map<String, Long> stokRezervuar, Map<Integer, Long> kapacitetRezervuar, int kerkimeDijkstra,
+                long nyjeEksploruara, long kandidateVleresuar, long furnizuesArritshem) {
+            this(varianti, parashikimet, planet, mungesaPaMbuluara, stokRezervuar, kapacitetRezervuar,
+                    kerkimeDijkstra, nyjeEksploruara, kandidateVleresuar, furnizuesArritshem, 0);
+        }
         public RezultatShperndarjeje(String varianti, List<ParashikimResursi> parashikimet,
                 List<PlanTransferimi> planet, Map<String, Long> mungesaPaMbuluara,
                 Map<String, Long> stokRezervuar, Map<Integer, Long> kapacitetRezervuar, int kerkimeDijkstra) {

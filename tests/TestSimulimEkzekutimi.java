@@ -322,6 +322,11 @@ public final class TestSimulimEkzekutimi {
         var prish = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.prishAnije(1), null)), 3, 0, true);
         ok(prish.statistika().deshtimBosh() == 1 && prish.statistika().boshAktive() == 0 && prish.statistika().distanceBoshPerf() == 0, "Prishja bosh ne statistika");
         ok(prish.ekzekutimi().njesiDorezuara() == 0 && prish.ekzekutimi().njesiHumbura() == 0 && prish.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Prishja bosh nuk humb ngarkese");
+        ok(prish.statistika().perditesimeShtese() == 1 && prish.statistika().kohePerditesimeshShteseNs() > 0 && prish.statistika().koheRiplanifikimiGjithsejNs() > prish.statistika().riplanifikimNs(), "Puna per ngjarjen matet vecmas nga rindertimi i planit");
+        ok(Math.abs(paraK.statistika().distanceBoshVleresuar()-3.5)<1e-9, "Distanca e pjesshme ne horizont");
+        ok(Math.abs(prish.statistika().distanceBoshVleresuar()-3.5)<1e-9, "Distanca para prishjes supozon progres linear");
+        ok(fundK.statistika().distanceTotalVleresuar() == 17, "Distanca totale nuk numeron dy here udhetimin bosh");
+        ok(fundK.statistika().statistikaRrugesh().kerkimeBosh() > 0 && fundK.statistika().statistikaRrugesh().nyjeBosh() > 0, "Kerkimet e ripozicionimit maten");
         var bllok = SimulimEkzekutimi.ekzekutoIntegruar(g, flota, 7, 2, paInvestime(), List.of(), List.of(new NgjarjeKohore(.5, NgjarjeGalaktike.blloko(1), null)), 3, 0, true);
         ok(bllok.ekzekutimi().njesiDorezuara() == 0 && bllok.ekzekutimi().stokuFinal().get("1:USHQIM") == 100, "Bllokimi para ngarkimit pengon transportin");
         var pak = new Anije(1, 3, 100, 4, 10, 1, 0, 1, 5, Set.of("USHQIM"));
@@ -366,6 +371,8 @@ public final class TestSimulimEkzekutimi {
         ok(deshtim.ekzekutimi().njesiDorezuara() == 0 && deshtim.ekzekutimi().njesiHumbura() == 35, "Deshtim me probabilitet 1");
         ok(deshtim.ekzekutimi().numero("DESHTUAR") == 1 && deshtim.riplanifikime() > 1, "Deshtimi regjistrohet dhe riplanifikohet");
         ok(deshtim.statistika().deshtimProbabilistikNgarkuar() == 1 && deshtim.statistika().distanceNgarkuarPerf() == 0, "Deshtim probabilistik i matur");
+        ok(deshtim.statistika().riskTotalParashikuar() == 1 && deshtim.statistika().riskMesatarParashikuar() == 1, "Risku i nisur sipas besueshmerise");
+        ok(deshtim.statistika().distanceNgarkuarVleresuar() == 10, "Deshtimi probabilistik ne fund: distanca e vleresuar, jo mberritje e sigurt");
         g.shtoPlanet(new Planet(3, 2, 0, 100, 2, 2, 5));
         g.shtoRruge(new Rruge(2, 3, 1, 7, 1, 2, 0, 100, 1, true));
         var larg = List.of(new Anije(1, 3, 100, 10, 10, 1, 0, 1, 5, Set.of("USHQIM")));

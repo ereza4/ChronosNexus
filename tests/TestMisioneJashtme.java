@@ -36,6 +36,11 @@ public class TestMisioneJashtme {
             var menaxher = new RiplanifikimSelektiv(graf, anije, 7, 2);
             var pas = menaxher.shtoMisionUrgjent(kerkesat.get(0));
             kontrollo(pas.misionet().size() == orig.misionet().size() + 1, "Urgjenca");
+            kontrollo(pas.statistikaRrugesh().kerkimeJashtme() == 1 && pas.statistikaRrugesh().nyjeJashtme() > 0, "Kerkimi real i misionit te jashtem");
+            long kerkimePara = menaxher.kerkimeResurse();
+            var pasDyte = menaxher.shtoMisionUrgjent(new KerkeseMisioni(2,1,2,"USHQIM",1,24,5));
+            kontrollo(pasDyte.statistikaRrugesh().kerkimeJashtme() == 0 && pasDyte.statistikaRrugesh().hitJashtme() == 2 && pasDyte.statistikaRrugesh().nyjeJashtme() == 0, "Cache hits nuk numerohen si Dijkstra ose nyje");
+            kontrollo(menaxher.kerkimeResurse() == kerkimePara && menaxher.statistikaRrugesh().kerkimeJashtme() == 1 && menaxher.statistikaRrugesh().hitJashtme() == 2, "Statistika kumulative pa rinumerim te planit te ruajtur");
             pretGabim(() -> menaxher.shtoMisionUrgjent(kerkesat.get(0)));
             pretGabim(() -> PlanifikimMisioneve.mePrioritet(graf, plan, anije, 7,
                     List.of(kerkesat.get(0), kerkesat.get(0))));

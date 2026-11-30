@@ -246,6 +246,7 @@ public final class MatjeShkallezueshmerie {
                         kerkesat,List.of(),p.ore(),
                         p.varianti().equals("integruar_grupuar") ? 1.0 : 0.0);
                 var ek = r.ekzekutimi();
+                dj = r.statistika().kerkimeDijkstraTotal(); nyje = r.statistika().nyjeDijkstraTotal();
                 perf = ek.numero("PERFUNDUAR"); desh = ek.numero("DESHTUAR");
                 der = ek.njesiDorezuara(); rip = r.riplanifikime();
                 score = VleresimCivilizimi.llogaritFaktik(kandidatet,investimet,r).civilizationScore();

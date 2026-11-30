@@ -82,9 +82,23 @@ public class TestIntegrimFinal {
                     && java.nio.file.Files.isRegularFile(dosja.resolve("sim.csv")), "Main simulim: rezultat dhe CSV");
             var simCSV = java.nio.file.Files.readAllLines(dosja.resolve("sim.csv"));
             String[] koka = simCSV.get(0).split(",", -1), vlerat = simCSV.get(1).split(",", -1);
-            kontrollo(koka.length == 38 && vlerat.length == 38 && koka[28].equals("planifikimeAnijesh")
+            kontrollo(koka.length == 70 && vlerat.length == koka.length && koka[28].equals("planifikimeAnijesh")
                     && Long.parseLong(vlerat[35]) == 606 && Long.parseLong(vlerat[36]) == 707,
                     "Main simulim: CSV ruan kolonat e vjetra dhe statistikat DP/anije");
+            var metrika = new java.util.HashMap<String, String>();
+            for (int i = 0; i < koka.length; i++) metrika.put(koka[i], vlerat[i]);
+            kontrollo(Double.parseDouble(metrika.get("distanceTotalVleresuar")) >= Double.parseDouble(metrika.get("distanceNgarkuarPerf")), "CSV: distanca e vleresuar perfshin distancen e perfunduar");
+            kontrollo(Long.parseLong(metrika.get("nyjeDijkstraTotal")) == Long.parseLong(metrika.get("nyjeDijkstraResurse")) + Long.parseLong(metrika.get("nyjeDijkstraJashtme")) + Long.parseLong(metrika.get("nyjeDijkstraBosh")), "CSV: nyjet totale pa dyfishim");
+            kontrollo(Double.parseDouble(metrika.get("heapPikMiB")) > 0 && Long.parseLong(metrika.get("koheTotaleNs")) >= Long.parseLong(metrika.get("koheNs")), "CSV: kohe totale dhe heap i kampionuar");
+            kontrollo(Long.parseLong(metrika.get("misionePerfunduara")) == 5 && Long.parseLong(metrika.get("misioneDeshtuara")) == 1 && Long.parseLong(metrika.get("mungesaReale")) == 0, "CSV: metrikat faktike");
+            kontrollo(metrika.get("mbijetesaModel").isEmpty(), "CSV pa model demografik nuk shpik mbijetese");
+            kontrollo(Long.parseLong(metrika.get("mbetjeTotal")) == Long.parseLong(metrika.get("humbur")) + Long.parseLong(metrika.get("mbetje")), "CSV: humbjet dhe mbetjet totale");
+            DaljeCLI zg = cli(dosja, "simulim", data, "168", "100", "pasiguri", "2026", "4", "ripozicionim", "--civilizim", "0.1", "--csv", "zg.csv");
+            var csvZg = java.nio.file.Files.readAllLines(dosja.resolve("zg.csv"));
+            String[] kZg = csvZg.get(0).split(",", -1), vZg = csvZg.get(1).split(",", -1);
+            var mZg = new java.util.HashMap<String,String>();
+            for (int i=0; i<kZg.length; i++) mZg.put(kZg[i],vZg[i]);
+            kontrollo(zg.kodi() == 0 && kZg.length == 83 && vZg.length == kZg.length && Double.parseDouble(mZg.get("mbijetesaModel")) > 0 && mZg.get("mbijetesaModel").equals(mZg.get("mbijetesa")) && mZg.get("civilizationScoreRaportuar").equals(mZg.get("civilizationScoreZgjeruar")), "CSV zgjeruar raporton mbijetesen dhe score-in e modelit");
             DaljeCLI dk = cli(dosja, "eksperimente", "knapsack", data, "100", "1", "1", "2026");
             DaljeCLI dm = cli(dosja, "eksperimente", "integrim", data, "1", "1", "1", "2026");
             var statistika = java.nio.file.Files.readAllLines(dosja.resolve("rezultate/statistika_kerkimi.csv"));

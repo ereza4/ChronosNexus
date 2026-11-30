@@ -56,11 +56,25 @@ public final class RiplanifikimSelektiv {
     private RezultatMisioneve misionet;
     private StatistikaAnijesh statistikaAnijesh = new StatistikaAnijesh(0, 0, 0);
     private long planifikimeAnijesh;
+    private PlanifikimMisioneve.StatistikaRrugesh statistikaRrugesh = new PlanifikimMisioneve.StatistikaRrugesh(0,0,0,0,0,0);
+    private long kerkimeResurse, nyjeResurse, kandidateResurse, furnizuesArritshem, riperdorimePemeResurse;
+    private void regjistroResurse(RezultatShperndarjeje r) {
+        kerkimeResurse += r.kerkimeDijkstra(); nyjeResurse += r.nyjeEksploruara();
+        kandidateResurse += r.kandidateVleresuar(); furnizuesArritshem += r.furnizuesArritshem();
+        riperdorimePemeResurse += r.riperdorimePemeKosto();
+    }
+    public long kerkimeResurse() { return kerkimeResurse; }
+    public long nyjeResurse() { return nyjeResurse; }
+    public long kandidateResurse() { return kandidateResurse; }
+    public long furnizuesArritshem() { return furnizuesArritshem; }
+    public long riperdorimePemeResurse() { return riperdorimePemeResurse; }
+    public PlanifikimMisioneve.StatistikaRrugesh statistikaRrugesh() { return statistikaRrugesh; }
 
     /** Nje regjistrim per planifikim real, jo per lexim te planit te ruajtur. */
     private RezultatMisioneve regjistro(RezultatMisioneve rezultat) {
         statistikaAnijesh = statistikaAnijesh.plus(rezultat.statistikaAnijesh());
         planifikimeAnijesh++;
+        statistikaRrugesh = statistikaRrugesh.plus(rezultat.statistikaRrugesh());
         return rezultat;
     }
     public StatistikaAnijesh statistikaAnijesh() { return statistikaAnijesh; }
@@ -84,6 +98,7 @@ public final class RiplanifikimSelektiv {
         this.horizontDite = horizontDite;
         this.diteRezerve = diteRezerve;
         this.shperndarja = ShperndarjeGreedy.meUrgjence(this.graf, horizontDite, diteRezerve);
+        regjistroResurse(this.shperndarja);
         this.misionet = regjistro(PlanifikimMisioneve.mePrioritet(this.graf, shperndarja,
                 this.anijet, horizontDite, kerkesatJashtme, cacheMisioneJashtme));
         this.cache = new CacheRrugesh(this.graf);
@@ -209,6 +224,7 @@ public final class RiplanifikimSelektiv {
         if (rrugaNdryshoi) cacheMisioneJashtme.clear();
         graf = grafIRi;
         anijet = flotaRe;
+        if (shperndarjaRe != shperndarja) regjistroResurse(shperndarjaRe);
         shperndarja = shperndarjaRe;
         misionet = rifreskoMisione ? regjistro(misioneRe) : misioneRe;
         return new Raport(pershkrim, invalidim.numri(), invalidim.global(),
@@ -237,6 +253,7 @@ public final class RiplanifikimSelektiv {
         // Mund te kete edhe ndryshime te planeteve/skajeve nga API-ja.
         cacheMisioneJashtme.clear();
         graf = iRi;
+        if (shperndarjaRe != shperndarja) regjistroResurse(shperndarjaRe);
         shperndarja = shperndarjaRe;
         misionet = rillogarit ? regjistro(misioneRe) : misioneRe;
     }
@@ -285,6 +302,7 @@ public final class RiplanifikimSelektiv {
         graf = iRi;
         anijet = flotaRe;
         kerkesatJashtme = kerkesatRe;
+        if (shperndarjaRe != shperndarja) regjistroResurse(shperndarjaRe);
         shperndarja = shperndarjaRe;
         misionet = regjistro(misioneRe);
     }

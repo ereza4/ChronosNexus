@@ -83,7 +83,8 @@ final class DemonstrimeSimulimi {
         private DemoKronologji() { }
 
         static void ekzekuto(String[] args) {
-            try {
+            long fillimTotal = System.nanoTime();
+            try (var monitor = new MatjeShkallezueshmerie.Monitor(10)) {
                 Path eksport = null;
                 if (args.length >= 2 && args[args.length-2].equals("--csv")) {
                     eksport = Path.of(args[args.length-1]);
@@ -166,6 +167,26 @@ final class DemonstrimeSimulimi {
                     System.out.printf(Locale.US, "CivilizationScoreZgjeruar=%.6f MbijetesaNeScore=%.6f ShkencaProxy=%.6f ZhvillimiStrategjikProxy=%.6f%n",
                             zgjeruar.civilizationScore(), zgjeruar.mbijetesa(), zgjeruar.progresiShkencorProxy(), zgjeruar.zhvillimiStrategjikProxy());
                 }
+                monitor.mbyll();
+                long koheTotaleNs = System.nanoTime() - fillimTotal;
+                double heapPikMiB = monitor.piku()/1048576.0;
+                var sr = st.statistikaRrugesh();
+                double riplanMes = rezultat.riplanifikime() == 0 ? 0 : (double) st.riplanifikimNs()/rezultat.riplanifikime();
+                long kandidateTotal = Math.addExact(st.kandidateResurse(), sa.vizita());
+                long mbetjeTotal = Math.addExact(ek.njesiHumbura(), rezultat.humbjeNgaKapaciteti());
+                long operacioneRiplan = rezultat.riplanifikime() + st.perditesimeShtese();
+                double riplanMesGjithsej = operacioneRiplan == 0 ? 0 : (double) st.koheRiplanifikimiGjithsejNs()/operacioneRiplan;
+                System.out.printf(Locale.US, "DistancaTotalVleresuar=%.6f DistancaBoshVleresuar=%.6f DistancaNgarkuarVleresuar=%.6f%n",
+                        st.distanceTotalVleresuar(), st.distanceBoshVleresuar(), st.distanceNgarkuarVleresuar());
+                System.out.printf(Locale.US, "RiskTotalParashikuar=%.6f RiskMesatarParashikuar=%.6f RrezikSkajeshNisur=%.6f DeshtimeFaktikePct=%.6f%n",
+                        st.riskTotalParashikuar(), st.riskMesatarParashikuar(), st.rrezikSkajeshNisur(), 100*vleresimi.perqindjaEDeshtimeve());
+                System.out.printf(Locale.US, "DijkstraTotal=%d NyjeTotal=%d DijkstraJashtme=%d NyjeJashtme=%d CacheHitJashtme=%d DijkstraBosh=%d NyjeBosh=%d CacheHitBosh=%d%n",
+                        st.kerkimeDijkstraTotal(), st.nyjeDijkstraTotal(), sr.kerkimeJashtme(), sr.nyjeJashtme(), sr.hitJashtme(), sr.kerkimeBosh(), sr.nyjeBosh(), sr.hitBosh());
+                System.out.printf(Locale.US, "KandidateTotal=%d RiplanifikimMesatarNs=%.2f KoheTotaleNs=%d HeapPikMiB=%.6f%n",
+                        kandidateTotal, riplanMes, koheTotaleNs, heapPikMiB);
+                System.out.printf(Locale.US, "RiperdorimePemeResurse=%d MbetjeTotal=%d RiplanifikimGjithsejNs=%d OperacioneRiplanifikimi=%d RiplanifikimMesatarGjithsejNs=%.2f%n",
+                        st.riperdorimePemeResurse(), mbetjeTotal, st.koheRiplanifikimiGjithsejNs(), operacioneRiplan, riplanMesGjithsej);
+                System.out.println("KUFIZIM STATISTIKASH: Distanca e vleresuar supozon progres linear ne kohe; risku i nisjeve nuk eshte deshtim faktik; heap-i eshte i kampionuar, jo RSS.");
                 if (eksport != null) {
                     String header = "varianti,seed,vonesaMaksOre,ore,koheNs,riplanifikime,riplanifikimNs,riplanifikimMesatarNs,kerkimeDijkstraResurse,nyjeDijkstraResurse,kandidateResurse,furnizuesTeArritshem,reduktimKandidatePct,nisjeBosh,suksesBosh,deshtimBosh,boshAktive,nisjeNgarkuar,deshtimProbNgarkuar,udhetimeMeVonese,vonesaCaktuarOre,distanceBoshPerf,distanceNgarkuarPerf,dorezuar,humbur,karburant,kosto,civilizationScore";
                     String row = String.join(",", java.util.stream.Stream.of(
@@ -190,6 +211,14 @@ final class DemonstrimeSimulimi {
                         header += ",hyrjePopullsie,daljePopullsie";
                         row += "," + rezultat.demografia().hyrjePopullsie() + "," + rezultat.demografia().daljePopullsie();
                     }
+                    header += ",distanceTotalVleresuar,distanceBoshVleresuar,distanceNgarkuarVleresuar,riskTotalParashikuar,riskMesatarParashikuar,rrezikSkajeshNisur,deshtimeFaktikePct,kerkimeDijkstraTotal,nyjeDijkstraTotal,kerkimeDijkstraJashtme,nyjeDijkstraJashtme,cacheHitJashtme,kerkimeDijkstraBosh,nyjeDijkstraBosh,cacheHitBosh,kandidateTotal,mungesaReale,mbetje,misionePerfunduara,misioneDeshtuara,ngjarjeTePerpunuara,koheTotaleNs,heapPikMiB,riperdorimePemeResurse,mbetjeTotal,kohePerditesimeshShteseNs,perditesimeShtese,koheRiplanifikimiGjithsejNs,operacioneRiplanifikimi,riplanifikimMesatarGjithsejNs,mbijetesaModel,civilizationScoreRaportuar";
+                    row += "," + String.join(",", java.util.stream.Stream.of(st.distanceTotalVleresuar(), st.distanceBoshVleresuar(), st.distanceNgarkuarVleresuar(),
+                            st.riskTotalParashikuar(), st.riskMesatarParashikuar(), st.rrezikSkajeshNisur(), 100*vleresimi.perqindjaEDeshtimeve(),
+                            st.kerkimeDijkstraTotal(), st.nyjeDijkstraTotal(), sr.kerkimeJashtme(), sr.nyjeJashtme(), sr.hitJashtme(),
+                            sr.kerkimeBosh(), sr.nyjeBosh(), sr.hitBosh(), kandidateTotal, rezultat.mungesaReale(), rezultat.humbjeNgaKapaciteti(),
+                            ek.numero("PERFUNDUAR"), ek.numero("DESHTUAR"), rezultat.ngjarjeTePerpunuara(), koheTotaleNs, heapPikMiB, st.riperdorimePemeResurse(), mbetjeTotal,
+                            st.kohePerditesimeshShteseNs(), st.perditesimeShtese(), st.koheRiplanifikimiGjithsejNs(), operacioneRiplan, riplanMesGjithsej,
+                            zgjeruar == null ? "" : rezultat.demografia().mbijetesa(), zgjeruar == null ? vleresimi.civilizationScore() : zgjeruar.civilizationScore()).map(String::valueOf).toList());
                     java.nio.file.Files.writeString(eksport, header + "\n" + row + "\n", java.nio.file.StandardOpenOption.CREATE_NEW);
                 }
                 System.out.println((civilizim == null ? "KUFIZIM: Mbulimi i popullsise eshte proxy i deficitit neto, JO mbijetese e matur; shkenca/zgjerimi te pamatura; popullsia ndryshon vetem nga ngjarjet."

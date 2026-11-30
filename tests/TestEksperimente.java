@@ -124,6 +124,7 @@ public class TestEksperimente {
             ok(integruar.status().equals("OK"),"Simulimi kronologjik matet ne JVM te izoluar");
             ok(integruar.perfunduara()>0 && integruar.score()>=0 && integruar.score()<=100,
                     "Matja e integruar ruan misionet dhe CivilizationScore faktik");
+            ok(integruar.dijkstra()>0 && integruar.nyje()>0, "Matja e integruar raporton te gjitha kerkimet dhe nyjet");
             var pg=new MatjeShkallezueshmerie.Parametra("integruar_grupuar",d,15,256,24,100,12,2026,csvMatje);
             var grupuar=MatjeShkallezueshmerie.mat(pg);
             ok(grupuar.status().equals("OK") && grupuar.heapPik()>0,

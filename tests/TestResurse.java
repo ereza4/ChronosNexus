@@ -295,6 +295,7 @@ public class TestResurse {
                 "Shterimi ne komponent tjeter nuk ndryshon rendin e transfereve");
         kontrollo(ps.kerkimeDijkstra() == 2 && ps.nyjeEksploruara() == 4,
                 "Cache selektiv ruan pemen e paprekur per marresin e meparshem");
+        kontrollo(ps.riperdorimePemeKosto() == 1, "Riperdorimi i pemes nuk numeron kerkim te ri");
         kontrollo(ps.kapacitetRezervuar().equals(Map.of(1, 16L, 2, 8L))
                 && ps.mungesaTotale() == 0 && ruanKufizimet(ps, selektiv, 1, 0)
                 && selektiv.gjejRruge(2).disponueshme(),
