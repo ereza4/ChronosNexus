@@ -1,0 +1,291 @@
+burimi,eksperiment,dataset,skenari,varianti,seed,perseritje,planete,rruge,kerkesa,buxheti,koheMesMs,koheMedianMs,koheMinMs,koheMaxMs,nyjeEksploruara,kerkimeDijkstra,rezultat,metrikaRezultat,heapMostraMaxMiB,heapKufiMiB,kandidatePotenciale,vizita,reduktimVizitaPct,shenim
+faza86,rruge,test5,,hershem,2026,10,5,8,40,,0.129980,0.108100,0.060600,0.235100,141,40,37.531000,kosto agregate,5.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,test5,,pa_ndalim,2026,10,5,8,40,,0.205950,0.156600,0.078300,0.500600,200,40,37.531000,kosto agregate,5.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,small,,hershem,2026,10,100,500,40,,0.481700,0.464950,0.369700,0.653700,1972,40,160.834870,kosto agregate,6.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,small,,pa_ndalim,2026,10,100,500,40,,1.007380,0.828850,0.637400,2.130300,4000,40,160.834870,kosto agregate,6.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,medium,,hershem,2026,10,1000,10000,40,,5.724470,4.574650,3.806300,11.830400,19499,40,139.281360,kosto agregate,20.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,medium,,pa_ndalim,2026,10,1000,10000,40,,11.070000,8.904400,6.475000,19.258800,40000,40,139.281360,kosto agregate,20.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,large,,hershem,2026,10,10000,100000,40,,51.183080,51.548250,45.661000,54.128000,207181,40,190.232915,kosto agregate,66.889732,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,rruge,large,,pa_ndalim,2026,10,10000,100000,40,,83.980210,83.296100,76.979800,95.207400,400000,40,190.232915,kosto agregate,66.889732,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,test5,,selektiv,2026,10,5,8,40,,0.303260,0.286300,0.163300,0.456600,43,21,21.000000,kerkime te kryera,5.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,test5,,nga_zero,2026,10,5,8,40,,0.084680,0.060250,0.036600,0.184500,103,40,40.000000,kerkime te kryera,5.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,small,,selektiv,2026,10,100,500,40,,0.356260,0.295750,0.223600,0.544900,514,6,6.000000,kerkime te kryera,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,small,,nga_zero,2026,10,100,500,40,,0.500360,0.417900,0.372800,0.727000,2066,40,40.000000,kerkime te kryera,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,medium,,selektiv,2026,10,1000,10000,40,,0.700510,0.682300,0.532000,0.987500,2124,4,4.000000,kerkime te kryera,24.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,medium,,nga_zero,2026,10,1000,10000,40,,4.385270,3.674650,3.384900,8.179900,19201,40,40.000000,kerkime te kryera,24.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,large,,selektiv,2026,10,10000,100000,40,,3.598220,3.597700,3.395600,3.872200,16294,2,2.000000,kerkime te kryera,55.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,cache,large,,nga_zero,2026,10,10000,100000,40,,45.022760,44.294850,43.004100,50.171100,207111,40,40.000000,kerkime te kryera,55.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,dp,2026,10,10000,100000,200,1000,7.512920,2.126050,1.002500,48.762300,0,0,3130.500000,pike,78.025421,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,greedy,2026,10,10000,100000,200,1000,0.488310,0.389500,0.235700,1.535400,0,0,3129.700000,pike,76.525421,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,dp,2026,10,10000,100000,200,10000,13.043810,12.407500,9.784300,18.414700,0,0,10159.600000,pike,103.626984,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,greedy,2026,10,10000,100000,200,10000,0.358160,0.295750,0.183200,0.742300,0,0,10153.600000,pike,89.669083,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,dp,2026,10,10000,100000,200,5000,7.412170,6.065300,1.700400,21.665800,0,0,7222.300000,pike,80.329681,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,large,,greedy,2026,10,10000,100000,200,5000,0.424260,0.400600,0.189500,0.936700,0,0,7221.800000,pike,80.852905,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,dp,2026,10,1000,10000,100,2000,2.569550,2.567450,1.485800,3.433400,0,0,3155.700000,pike,41.272964,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,greedy,2026,10,1000,10000,100,2000,0.256910,0.246450,0.167700,0.406800,0,0,3155.700000,pike,40.124443,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,dp,2026,10,1000,10000,100,500,0.596560,0.592450,0.452200,0.772600,0,0,1432.400000,pike,25.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,greedy,2026,10,1000,10000,100,500,0.226870,0.205550,0.139900,0.416500,0,0,1411.000000,pike,24.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,dp,2026,10,1000,10000,100,5000,5.982640,3.712350,1.381800,25.372100,0,0,4911.300000,pike,46.215172,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,medium,,greedy,2026,10,1000,10000,100,5000,0.269850,0.208250,0.130600,0.659300,0,0,4911.300000,pike,46.715172,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,dp,2026,10,100,500,30,100,0.331500,0.301000,0.239700,0.536900,0,0,316.900000,pike,6.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,greedy,2026,10,100,500,30,100,0.095320,0.092050,0.049000,0.213200,0,0,316.900000,pike,6.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,dp,2026,10,100,500,30,1000,0.519080,0.418300,0.336300,1.250500,0,0,1257.600000,pike,9.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,greedy,2026,10,100,500,30,1000,0.157920,0.117550,0.064700,0.431500,0,0,1250.800000,pike,9.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,dp,2026,10,100,500,30,500,0.448390,0.399150,0.205900,1.375300,0,0,858.500000,pike,7.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,small,,greedy,2026,10,100,500,30,500,0.156530,0.112300,0.080500,0.372900,0,0,858.500000,pike,7.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,dp,2026,10,5,8,6,100,0.158660,0.140900,0.064100,0.302800,0,0,148.000000,pike,4.662056,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,greedy,2026,10,5,8,6,100,0.104620,0.098550,0.049500,0.170600,0,0,146.000000,pike,4.662056,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,dp,2026,10,5,8,6,20,0.043330,0.041600,0.014300,0.078600,0,0,20.000000,pike,4.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,greedy,2026,10,5,8,6,20,0.104190,0.069650,0.046000,0.345400,0,0,20.000000,pike,4.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,dp,2026,10,5,8,6,200,0.173080,0.157300,0.132700,0.231300,0,0,271.000000,pike,4.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,knapsack,test5,,greedy,2026,10,5,8,6,200,0.077150,0.060950,0.037400,0.167000,0,0,271.000000,pike,4.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,resurse,small,,urgjence,2026,10,100,500,46,,2.121920,1.998700,1.351100,3.707500,0,32,2998.000000,sasi planifikuar,16.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,resurse,small,,baze,2026,10,100,500,46,,1.855290,1.886950,1.435200,2.597400,0,32,2998.000000,sasi planifikuar,16.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,misione,small,,prioritet,2026,10,100,500,46,,1.119740,0.986800,0.653200,2.226900,0,0,886.000000,sasi caktuar,16.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,misione,small,,radhe,2026,10,100,500,46,,1.042650,0.935550,0.548600,2.661500,0,0,787.000000,sasi caktuar,16.646416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,resurse,test5,,urgjence,2026,10,5,8,7,,0.826050,0.721500,0.452400,1.465700,0,5,575.000000,sasi planifikuar,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,resurse,test5,,baze,2026,10,5,8,6,,1.496230,0.705500,0.435700,5.852500,0,5,575.000000,sasi planifikuar,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,misione,test5,,prioritet,2026,10,5,8,7,,0.582790,0.564250,0.450400,0.838000,0,0,560.000000,sasi caktuar,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,misione,test5,,radhe,2026,10,5,8,7,,2.519850,0.550500,0.311700,18.956100,0,0,560.000000,sasi caktuar,7.146416,2048,,,,Heap i kampionuar; jo peak i sakte. Kerkesa sipas eksperimentit.
+faza86,kerkimi_anijeve,small,,prioritet,2026,10,,,,,,,,,,,,,,,3320,11,99.668675,Jo reduktim kohor; jo hapesira globale e gjendjeve.
+faza86,kerkimi_anijeve,small,,radhe,2026,10,,,,,,,,,,,,,,,3360,10,99.702381,Jo reduktim kohor; jo hapesira globale e gjendjeve.
+faza86,kerkimi_anijeve,test5,,prioritet,2026,10,,,,,,,,,,,,,,,63,17,73.015873,Jo reduktim kohor; jo hapesira globale e gjendjeve.
+faza86,kerkimi_anijeve,test5,,radhe,2026,10,,,,,,,,,,,,,,,63,18,71.428571,Jo reduktim kohor; jo hapesira globale e gjendjeve.
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,4814,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,396722,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,12701,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,315,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,25887,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,9500,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,17.5621,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,large,integrim,FILLESTAR,,1,10000,100000,,100,,,,,,,394039,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,497,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,42421,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,961,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,121,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,10648,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,876,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,24.4167,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,medium,integrim,FILLESTAR,,1,1000,10000,,100,,,,,,,36757,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,small,integrim,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,integrim,test5,integrim,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,00_pa,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,45,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,18,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,32.7138,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,01_blloko288,PAS_NGJARJES,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,44,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,2950,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,48,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,75,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,32.6778,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,02_blloko336,PAS_NGJARJES,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,20,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,1717,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,76,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,32.8610,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,03_hap134,PAS_NGJARJES,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,18,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,1390,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,78,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,29.5449,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,04_prish32,PAS_NGJARJES,,1,100,500,,100,,,,,,,2315,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,3110,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,1711,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,33.7872,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,05_ulje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,46,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,2998,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,77,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,32.6526,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,FILLESTAR,,1,100,500,,100,,,,,,,2106,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,42,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,2614,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,0,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,19,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,1599,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,73,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,34.4716,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,small,06_rritje_prodhimi,PAS_NGJARJES,,1,100,500,,100,,,,,,,1722,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,00_pa,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,2,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,225,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,615,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,2,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,225,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,0,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,56.3258,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,01_blloko5,PAS_NGJARJES,,1,5,8,,100,,,,,,,615,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=BLLOKO_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,9,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,735,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,105,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,450,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,4,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,56.5469,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,02_hap4,PAS_NGJARJES,,1,5,8,,100,,,,,,,390,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=HAP_RRUGE
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,4,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,337,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,3,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,52.1894,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,03_prish1,PAS_NGJARJES,,1,5,8,,100,,,,,,,503,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PRISH_ANIJE
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,4,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,502,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,3,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,64.1147,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,04_ulje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,338,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,7,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,575,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,265,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,5,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,560,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,2,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,69.0230,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,FILLESTAR,,1,5,8,,100,,,,,,,280,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=PA
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,5,plane_transferimi,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,497,sasia_planifikuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,38,mungesa_pa_mbuluar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,2,misione_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,225,sasia_caktuar,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,3,misione_shtyra,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,49.9613,score_plani,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_demonstrim,test5,05_rritje_prodhimi,PAS_NGJARJES,,1,5,8,,100,,,,,,,310,mungesa_pas_caktimeve,,,,,,Plan statik; jo dorezim faktik. Ngjarja=NDRYSHO_PRODHIM
+faza86,riplanifikim_sekuencial,test5,BLLOKO_RRUGE,selektiv,,1,,,,,0.522200,,,,16,4,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,BLLOKO_RRUGE,nga_zero,,1,,,,,0.213400,,,,32,10,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,HAP_RRUGE,selektiv,,1,,,,,0.372500,,,,34,10,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,HAP_RRUGE,nga_zero,,1,,,,,0.194000,,,,34,10,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,PRISH_ANIJE,selektiv,,1,,,,,0.095200,,,,0,0,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,PRISH_ANIJE,nga_zero,,1,,,,,0.246400,,,,34,10,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,NDRYSHO_PRODHIM,selektiv,,1,,,,,0.084000,,,,0,0,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+faza86,riplanifikim_sekuencial,test5,NDRYSHO_PRODHIM,nga_zero,,1,,,,,0.180400,,,,34,10,,,,,,,,Demonstrim individual; jo benchmark i perseritur.
+historik_kontributi_riplanifikim,cache_skenare,small,bllokim_perdorur,selektiv,2026,5,100,500,80,,1.557120,1.045400,0.735000,4.134400,875,11,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.
+historik_kontributi_riplanifikim,cache_skenare,small,bllokim_perdorur,nga_zero,2026,5,100,500,80,,3.515160,3.339900,2.538000,4.470400,3887,80,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.
+historik_kontributi_riplanifikim,cache_skenare,small,bllokim_paprekur,selektiv,2026,5,100,500,80,,0.089620,0.053500,0.037000,0.165000,0,0,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.
+historik_kontributi_riplanifikim,cache_skenare,small,bllokim_paprekur,nga_zero,2026,5,100,500,80,,4.021840,3.864100,2.563000,6.229100,3754,80,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.
+historik_kontributi_riplanifikim,cache_skenare,small,permiresim_global,selektiv,2026,5,100,500,80,,3.030220,2.486700,2.141700,4.395500,3758,80,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.
+historik_kontributi_riplanifikim,cache_skenare,small,permiresim_global,nga_zero,2026,5,100,500,80,,3.351440,3.308400,2.391400,4.106200,3758,80,,,,,,,,Cache i ngrohte; pa mbushjen fillestare; version historik.

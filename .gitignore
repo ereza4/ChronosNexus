@@ -1,22 +1,13 @@
+# CHRONOS NEXUS
 
-# =====================================
-# CHRONOS NEXUS - .gitignore
-# =====================================
-
-# Java - skedaret e kompiluar
+# Java - skedaret dhe dosjet e kompilimit
 *.class
 *.jar
 *.war
-
-# Dosjet e kompilimit
-out/
-bin/
-build/
-target/
-
-# VS Code
-.vscode/
-*.code-workspace
+/out/
+/bin/
+/build/
+/target/
 
 # Python - cache dhe mjedise virtuale
 __pycache__/
@@ -24,6 +15,10 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# IDE dhe editori
+.vscode/
+*.code-workspace
 
 # Sistemi operativ
 .DS_Store
@@ -36,20 +31,12 @@ desktop.ini
 *.log
 *.bak
 
-# Rezultatet e gjeneruara nga programi
-rezultate/*.csv
-rezultate/*.png
+# Rezultatet lokale (perfshire benchmark-et dhe profilizimin)
+/rezultate/
 
-# Dataset-et e medha te gjeneruara
-data/medium/
-data/large/
-data/extreme/
+# Datasetet sintetike te rigjenerueshme
+/data/medium/
+/data/large/
+/data/extreme/
 
-# Ruaj dosjet boshe
-!rezultate/.gitkeep
-
-# Profilizimi Hapi 7.1 - JFR, CSV, dataset-e dhe log-e lokale
-rezultate/profil_hapi71*/
-/rezultate/profil_hapi721/
-/rezultate/profil_hapi722/
-/rezultate/profil_hapi723/
+# data/test5, data/small, docs/rezultate dhe docs/grafike publikohen.
