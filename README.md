@@ -6,9 +6,13 @@ Projekt individual — **Dizajni dhe Analiza e Algoritmeve**
 
 Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
 
-**Gjendja historike e verifikuar (24 nëntor 2026):** `testo_gjithcka.bat` kaloi **637/637 teste në Windows (614 Java, 23 Python)**. Simulimi kronologjik për `data/test5` (336 orë) ruan `CivilizationScoreFaktik=55.47/100`; ky është tregues i modelit dhe jo normë mbijetese. Në matjen 24-orëshe me buxhet 30 s dhe heap 2 GiB, varianti heuristik me ri-planifikim të grupuar përfundoi në Medium për **20.059 s** në matjen përfundimtare të Hapit 8, ndërsa Large raportoi **TIMEOUT**. Kufijtë e eksperimentit janë shpjeguar në seksionin 7; Extreme nuk ishte verifikuar në atë fazë. Analiza Monte Carlo e planit statik të misioneve u verifikua në `test5` dhe `small` me 100–200 përsëritje për skenar. Raporti i konsoliduar i Hapit 8 përmblodhi **45 grupe matjesh dhe 15 krahasime**.
+## Përmbledhje
 
-**Përditësimi 8.5.2:** statistikat e simulimit dhe kërkimeve janë konsoliduar; shih tabelën e 19 metrikave në fund të README-së. Kontrolli lokal i këtij versioni kaloi 823/823 kontrolle në Linux (Java 21 dhe Python); verifikimi me `testo_gjithcka.bat` në Windows/Java 25 mbetet për t’u ekzekutuar. Rezultatet historike të performancës më poshtë nuk janë rimatur për këtë version.
+Qëllimi i projektit është të ndërtojë një sistem autonom vendimmarrjeje që balancon cilësinë e planeve me koston llogaritëse në një galaktikë dinamike. Zgjidhja kombinon Dijkstra, programimin dinamik për Knapsack 0/1 dhe heuristikat Greedy, të zgjeruara me kërkim në grafin e kthyer, indekse, pruning, cache dhe ri-planifikim selektiv. Politika adaptive zgjedh strategjinë sipas karakteristikave të problemit dhe kufizimeve të memories.
+
+Vlerësimi eksperimental përfshin katër madhësi grafi, nga 5 deri në 10 000 planetë, dhe 525 regjistrime kohore të konsoliduara nga seri të dallueshme matjesh. Në skenarët e matur, cache-i selektiv redukton deri në 95% kërkimet Dijkstra, ndërsa indeksi i anijeve shmang deri në 99.70% të vizitave ndaj kandidatëve potencialë. Programimi dinamik jep vlerë të barabartë ose më të lartë se Greedy në të 12 skenarët Knapsack. Këto rezultate karakterizojnë komponentët e matur dhe nuk përbëjnë garanci për optimum global.
+
+Kompilimi dhe të 854 kontrollet automatike (826 Java dhe 28 Python) kanë kaluar në një kopje të pastër lokale të repository-t në Windows, me Java 25.0.2 dhe Python 3.14.3, pa rezultatet eksperimentale lokale. Integrimi statik është verifikuar deri në Large; simulimi kronologjik Large brenda 30 sekondave dhe ngarkesa Extreme mbeten të pakonfirmuara.
 
 ## Përmbajtja
 
@@ -21,7 +25,7 @@ Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf t�
 7. [Eksperimentet dhe rezultatet](#7-eksperimentet-dhe-rezultatet)
 8. [Testet automatike](#8-testet-automatike)
 9. [Struktura e projektit](#9-struktura-e-projektit)
-10. [Supozimet, kufizimet dhe puna e mbetur](#10-supozimet-kufizimet-dhe-puna-e-mbetur)
+10. [Supozimet dhe kufizimet](#10-supozimet-dhe-kufizimet)
 11. [Përfundimet](#11-përfundimet)
 
 ## 1. Përdorimi i projektit
@@ -39,7 +43,7 @@ java -cp out Main simulim data\test5 336 100
 
 Argumentet e `Main integrim` janë `[dosjaCSV] [horizontDite] [diteRezerve] [buxheti] [ngjarja]`. Ngjarja mund të jetë `demo`, `pa`, `blloko:ID`, `hap:ID`, `prish:ID` ose `prodhim:ID:LLOJ:VLERE`. `Main` integron optimizimin e planit, por **nuk** e ekzekuton automatikisht simulimin kohor të misioneve. Simulimi kronologjik nis veçmas me `Main simulim [dosjaCSV] [orë] [buxheti]` (horizont parashikimi 7 ditë dhe rezervë 2 ditë të fiksuara në demonstrim).
 
-Të gjitha demonstrimet nisen nga `Main` me nënkomanda. Shih `java -cp out Main --help`. Sintaksa e mëparshme `Main <dosja> ...` ruhet për dosje ekzistuese. Hyrjet e vjetra `Demo...` zëvendësohen nga komandat më poshtë. Klasat e matjeve mbeten të disponueshme edhe drejtpërdrejt për skriptet ekzistuese.
+Të gjitha demonstrimet nisen nga `Main` me nënkomanda. Shih `java -cp out Main --help`. Sintaksa e mëparshme `Main <dosja> ...` ruhet për dosje ekzistuese. Klasat e matjeve mbeten të disponueshme edhe drejtpërdrejt për skriptet ekzistuese.
 
 | Qëllimi | Komanda pas kompilimit | Skedari burimor |
 |---|---|---|
@@ -67,7 +71,7 @@ Për eksperimentet e përsëritura:
 .\eksperimente.bat large
 ```
 
-Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. **Emra historikë si `faza7_matje.csv` dhe `faza7_*.png` mbeten emra realë të artefakteve**, jo ndarje e kodit në faza. `scripts/raport_perfundimtar.py` verifikon dhe konsolidon CSV-të, pa i riekzekutuar algoritmet; komandat e sakta jepen në seksionin 7.
+Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. `scripts/raport_perfundimtar.py` verifikon dhe konsolidon CSV-të, pa i riekzekutuar algoritmet; komandat e sakta jepen në seksionin 7.
 
 ## 2. Arkitektura dhe funksionalitetet
 
@@ -195,7 +199,7 @@ q_{k} \le S_{\text{real}}(p,r)-R_{\text{Faza4}}(p,r)-R_{\text{jashtme}}(p,r)
 Ku `q_k` është sasia e kërkesës, `S_real` stoku i regjistruar dhe `R` rezervimet e planit. Po ashtu kontrollohet kapaciteti i mbetur i çdo skaji të itinerarit. Kërkesat e rezervuara dërgohen te planifikuesi Greedy ekzistues, i cili merr vendimet për anije dhe afatet; rezervimi nuk përbën kryerje fizike. Ky proces është heuristik dhe varet nga rendi i kërkesave.
 
 ### `CivilizationScore` — cilësia e planit
-Funksioni `VleresimCivilizimi` vlerëson **planin e propozuar**, jo përfundimin real të dërgesave. Rezultati është tregues krahasues i përkufizuar për këtë projekt; **nuk është formulë zyrtare e profesorit** dhe nuk garanton optimum global:
+Funksioni `VleresimCivilizimi` vlerëson **planin e propozuar**, jo përfundimin real të dërgesave. Rezultati është tregues krahasues i përkufizuar për këtë projekt; **nuk është funksioni zyrtar i vlerësimit të konkurrimit** dhe nuk garanton optimum global:
 
 $$
 \operatorname{CivilizationPlanScore}=100\cdot\operatorname{clip}_{[0,1]}\left(
@@ -237,7 +241,7 @@ $$
 - **`H_f`** — njësitë e humbura gjatë transportit / (njësi të humbura + të dorëzuara).
 - **`W_f`** — mbetjet nga kapaciteti i magazinës / (mbetje + njësi të dorëzuara). Ky është tregues i veçantë nga humbjet gjatë transportit.
 
-Në këtë formulë **shkenca dhe zgjerimi territorial janë të pamatura** dhe nuk marrin kontribut të shpikur. Shuma e peshave pozitive të mbështetura është `0.90`, prandaj tavani i këtij modeli, para penaliteteve, është **90/100**. Koeficientët janë supozime eksplicite të projektit, jo peshat zyrtare të profesorit. **Score-i faktik dhe ai i planit nuk krahasohen numerikisht drejtpërdrejt**: kanë emërues dhe penalitete të ndryshme.
+Në këtë formulë **shkenca dhe zgjerimi territorial janë të pamatura** dhe nuk marrin kontribut të shpikur. Shuma e peshave pozitive të mbështetura është `0.90`, prandaj tavani i këtij modeli, para penaliteteve, është **90/100**. Koeficientët janë supozime eksplicite të projektit, jo koeficientët zyrtarë të konkurrimit. **Score-i faktik dhe ai i planit nuk krahasohen numerikisht drejtpërdrejt**: kanë emërues dhe penalitete të ndryshme.
 
 *Përkufizim i rëndësishëm:* `nevojaNeto` mat vetëm bilancin pozitiv `max(0, konsum − prodhim)` në mbylljet 24-orëshe; nuk është konsumi bruto total. Mungesat dhe mbetjet janë shuma të akumuluara gjatë simulimit. Vlerësimi faktik është një **metrikë e modelit determinist**, jo provë që mbijetesa, ekonomia, shkenca ose zgjerimi janë matur plotësisht.
 
@@ -262,7 +266,7 @@ Dijkstra(G, burim, destinacion, profil):
 ```
 **Argument korrektësie:** të gjitha kostot janë jonegative. Kur një nyje përpunohet për herë të parë nga radha në rend të kostos minimale, distanca më e lirë drejt saj është përcaktuar. Prandaj është e sigurt të ndalemi kur përpunohet destinacioni.
 
-### Optimizimi i kërkimit (8.4.3)
+### Optimizimi i kërkimit
 
 - **Dijkstra përpara:** `Graf` ndërton me kërkesë një indeks të dendur (ID të renditura dhe vargje të skajeve dalëse, CSR). Peshat e secilit profil dhe hapësira e punës ripërdoren; shtimi i një planeti ose skaji invalidon indeksin. Rendi i skajeve, krahasimi kosto/ID, relaksimi strikt dhe rendi i mbledhjes së metrikave gjatë rikonstruktimit ruhen. Filtrat e skajeve zbatohen në çdo kërkim. Heap-i i indeksuar është i përbashkët me kërkimin e kthyer, me `decrease-key` dhe maksimumi `V` hyrje.
 - **Dijkstra i kthyer:** për graf të lidhur fort, dy pemë të arritshmërisë (nga dhe drejt një rrënje) certifikojnë që të gjithë furnizuesit aktivë janë të arritshëm. Certifikata rishikohet vetëm kur shterohet një skaj dëshmues. Kërkimi ruan kufirin e heap-it dhe zgjerohet sipas nevojës; furnizuesit aktivë gjenden sipas ID-së. Kur ekziston kandidat i realizueshëm, kërkimi ndalon sapo kufiri minimal tejkalon koston e tij plus tolerancën ekzistuese `1e-9`. Alternativat brenda tolerancës finalizohen para rikonstruktimit, dhe barazitë vazhdojnë të përdorin Dijkstra përpara. Cache-i LRU ruan pemë edhe të pjesshme; shterimi i një skaji të pemës (edhe i një rruge ende provizore) e invalidon atë. Nëse nuk provohet lidhja e fortë ose kufijtë numerikë, përdoret kërkimi i plotë i mëparshëm.
@@ -466,11 +470,54 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 
 **Kufiri i kontributit.** Mekanizmi optimizon ripërdorimin e kërkimeve të rrugëve, por nuk është algoritëm *shortest-path* plotësisht inkremental dhe nuk garanton optimalitetin global të planeve Greedy. Selektiviteti i cache-it nuk nënkupton ri-planifikim individual të çdo misioni; kufizimet e përbashkëta mund të kërkojnë rillogaritje të plotë.
 
+### Përzgjedhja adaptive e algoritmeve (Meta-Optimization Layer)
+
+Modaliteti opsional `--auto kufiDPMiB` i simulimit kronologjik perdor
+`MetaOptimizues`. Pa kete opsion, sjellja e meparshme (DP, Greedy me
+urgjence, misione me prioritet) mbetet e pandryshuar.
+
+```cmd
+java -cp out Main simulim data/test5 24 100 --auto 64
+java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --auto 0
+```
+
+Politika deterministe:
+
+| Komponenti | Rregulli |
+| --- | --- |
+| Infrastruktura | DP kur `(n+1)*(B+1) <= 8 000 000` dhe vleresimi `8*qeliza + 32*(n+1) + 32` byte eshte brenda kufirit DP; perndryshe Greedy. |
+| Resurset | Greedy me urgjence kur te pakten nje mungese e parashikuar bie nen rezerve brenda `diteRezerve`; perndryshe Greedy baze. |
+| Misionet | Prioritet kur numri i transfereve dhe kerkesave te jashtme kalon numrin e anijeve, ose nje kerkese e jashtme ka prioritet eksplicit pozitiv apo afat deri ne 24 ore; perndryshe radha. |
+| Rruget | Per kerkesat e jashtme: EMERGJENCE kur prioriteti >= 7 ose afati <= 24 ore; FURNIZIM kur rendesia >= 5; NORMAL per rastet e tjera. |
+| Ri-planifikimi | Ruhet mekanizmi i sigurt ekzistues: invalidim global kur mund te permiresohet nje rruge ose shtohet topologji aktive; selektiv per perkeqesim. |
+
+Pragjet jane heuristike dhe nuk jane kalibruar ne menyre shteruese. Kufiri DP (0..2048 MiB) vlen per vleresimin
+konservativ te tabeles, jo per heap-in total apo kohen e procesit; 0
+zgjedh gjithmone Greedy. Politika e misioneve perdor nje proxy te
+konkurrences, jo nje analize ekzakte te disponueshmerise per cdo mision.
+Per resurset kryhet nje parashikim shtese O(R) per zgjedhjen e strategjise.
+Profilet e transfereve te resurseve dhe ripozicionimit bosh mbeten ato te
+algoritmeve ekzistuese. Prioriteti eksplicit i rezervimeve te kerkesave te
+jashtme mbetet i respektuar edhe kur zgjidhet radha e caktimit te anijeve.
+Invalidimi selektiv/global nuk zgjidhet arbitrarisht ne kurriz te
+korrektesise; cache i misioneve te jashtme vazhdon te pastrohet kur
+ndryshojne rruget. Ndertimet perzgjidhen ne fillim; resurset dhe misionet
+rishqyrtohen ne cdo planifikim real.
+
+`MetaOptimizim` raporton numrin e zgjedhjeve sipas strategjise dhe arsyes,
+jo nje log te pakufizuar per cdo veprim. Mund te kete disa planifikime
+brenda nje riplanifikimi. CSV adaptiv ka prapashtesen `_adaptiv` ne
+`varianti` dhe kolonen shtese `metaVendime`; CSV manual ruan skemen e vjeter.
+Rendi i opsioneve: `--civilizim norma`, `--auto kufiDPMiB`, `--csv skedari`.
+Skedari CSV duhet te jete i ri. `TestMetaOptimizues` kontrollon zgjedhjet,
+pragjet, invalidimin dhe integrimin me simulimin. Nuk pretendohet optimum
+global ose permiresim i garantuar.
+
 ## 5. Kompleksiteti teorik
 | Pjesa | Koha në rastin më të keq | Hapësira | Statusi |
 |---|---|---|---|
 | Grafi me lista fqinjësie | Ndërtimi `O(V + E)` | `O(V + E)` | Implementuar |
-| Dijkstra me heap të indeksuar, maksimumi një hyrje për nyje | `O(V + (V + E) log V)` për kërkim; ndërtimi i indeksit `O(V log V + E)` një herë për topologji | `O(V)` hapësirë pune; `O(V + E)` indeks i ripërdorshëm | Implementuar (8.4.3) |
+| Dijkstra me heap të indeksuar, maksimumi një hyrje për nyje | `O(V + (V + E) log V)` për kërkim; ndërtimi i indeksit `O(V log V + E)` një herë për topologji | `O(V)` hapësirë pune; `O(V + E)` indeks i ripërdorshëm | Implementuar |
 | Parashikimi për `P` regjistrime resursesh | `O(P)` | `O(P)` për rezultatet | Implementuar |
 | Greedy për resurse (përfshin Dijkstra) | `O(P + Q log Q + T(V+E+P) + K(V+E)log(V+E))`, kufi konservativ | `O(P+V+E+L)` për strukturat dhe rezultatet, pa përfshirë përmbajtjen e çdo rruge të ruajtur | Implementuar |
 | Knapsack DP dydimensional | `O(nB)` | `O(nB)` | Implementuar |
@@ -503,7 +550,7 @@ Në skenarin e parë, raporti i medianave është `3.14×`; në të tretin, vari
 
 **Ndryshimi dhe shtimi i vendndodhjeve:** Kopjimi i grafit në `MenaxhimVendndodhjesh` kërkon `O(V+E+P+E_r+P_r)` kohë dhe hapësirë për `V` nyje, `E` rrugë, `P` regjistrime resursesh dhe `E_r`/`P_r` lidhjet/resurset e reja (me supozimin e operacioneve të hartave mesatarisht `O(1)`). Shtimi i vendndodhjes përfshin edhe koston e ri-planifikimit të algoritmeve të resurseve dhe misioneve, e cila **nuk** është konstante; ndryshimi i popullsisë nuk i thërret këta algoritme. Tipi ruhet në vetë nyjen, pa hartë të dytë; leximi i tipit nga indeksi i grafit është mesatarisht `O(1)`. Në simulimin kronologjik, ndryshimi i popullsisë mund të shkaktojë ri-planifikim fizik dhe, në modelin demografik, ndryshim të konsumit.
 
-### Plotësimi i analizës teorike (8.7.2)
+### Rastet kufitare dhe analiza e zgjeruar
 
 Kufijtë më poshtë plotësojnë tabelën e mësipërme. Për algoritmet që varen nga topologjia, renditja e kërkesave ose shpërndarja e të dhënave, nuk supozohet një shpërndarje probabilistike e hyrjeve: një kompleksitet mesatar asimptotik më i ngushtë nuk nxirret nga matjet me një seed. Operacionet hash trajtohen me kosto mesatare konstante; kufijtë strukturorë nuk janë garanci për përplasje arbitrare hash.
 
@@ -530,7 +577,7 @@ Për `MatjePasigurie`, me `s` kufij vonese dhe `r` prova për kufi, kostoja për
 
 Knapsack 0/1 është NP-hard: formulimi përmban problemin klasik me kosto dhe vlerë të çdo projekti. DP zgjidh nënproblemin e modeluar me rekurrencën për marrjen/mosmarrjen e projektit, me buxhet të plotë dhe pikë të shkallëzuara, jo të gjithë civilizimin. Kompleksiteti pseudo-polinomial varet nga vlera numerike e B, jo vetëm nga numri i biteve të saj. Edhe caktimi i përgjithshëm me kapacitete dhe afate përmban variante kombinatorike të vështira: p.sh. vendosja e ngarkesave të pandashme në anije me kapacitete të kufizuara përfshin vendosjen në kontejnerë (bin packing). Ky është argument për një nënproblem të përgjithësuar, jo provë NP-hard për çdo variant të kufizuar të implementimit. Greedy shmang enumerimin e kombinimeve; ruan kufizimet e kontrolluara gjatë ndërtimit, por nuk ka raport të provuar aproksimimi për problemin e integruar. Shembujt e test5 ku hapja e rrugës ul sasinë e caktuar dhe ku Greedy humb ndaj DP janë kundërshembuj ndaj pretendimit të optimumit universal.
 
-**Kontributi i projektit.** Kontributi është përshtatja dhe integrimi i teknikave standarde në `ShperndarjeGreedy`, `CacheRrugesh`, `RiplanifikimSelektiv` dhe `PlanifikimMisioneve`: kërkim i kthyer sipas marrësit, zgjerim sipas kufirit të kostos, ripërdorim i kufizuar i pemëve, kontroll i afateve dhe rezervimeve, indeks i varësive të skajeve dhe indeks i anijeve sipas vendndodhjes. Nuk pretendohet shpikja e Dijkstra-s, DP-së ose Greedy-t. Pseudokodi dhe argumentet në seksionin 4, krahasimet në seksionin 7 dhe referenca baseline/hybrid/adaptive në fund të raportit mbështesin këtë kontribut.
+**Kontributi i projektit.** Kontributi është përshtatja dhe integrimi i teknikave standarde në `ShperndarjeGreedy`, `CacheRrugesh`, `RiplanifikimSelektiv` dhe `PlanifikimMisioneve`: kërkim i kthyer sipas marrësit, zgjerim sipas kufirit të kostos, ripërdorim i kufizuar i pemëve, kontroll i afateve dhe rezervimeve, indeks i varësive të skajeve dhe indeks i anijeve sipas vendndodhjes. Nuk pretendohet shpikja e Dijkstra-s, DP-së ose Greedy-t. Pseudokodi dhe argumentet në seksionin 4, krahasimet në seksionin 7 dhe krahasimi baseline/hybrid/adaptive në seksionin 7 mbështesin këtë kontribut.
 
 ## 6. Të dhënat dhe riprodhueshmëria
 **`data/small/kerkesat_misioneve.csv`** (edhe në dataset-et e tjera sintetike ku është gjeneruar)
@@ -557,7 +604,7 @@ id,nga,te,distanca,koha,karburanti,rreziku,kapaciteti,besueshmeria,disponueshme
 idPlaneti,lloji,prodhimiDitor,konsumiDitor,stoku,kapacitetiMagazinimit
 ```
 
-**Zgjerime opsionale të formateve (8.5.1):** `planetet.csv` mund të ketë kolonën e fundit `lloji` (`PLANET`, `KOLONI`, `STACION`; parazgjedhje `PLANET`). Në këtë model stacionet nuk kanë popullsi civile. `rruget.csv` mund të ketë kolonën e fundit `wormhole` (`true`/`false`; parazgjedhje `false`). Wormhole përdor të njëjtat kufizime e kosto si çdo skaj; shembja realizohet me `BLLOKO_RRUGE`. `resurset.csv` mund të ketë kolonën e fundit `rendesia` (0–10; parazgjedhje 5). Rëndësia e resursit zgjidh barazitë pas urgjencës dhe rëndësisë strategjike, para ID-së/llojit. Çdo rresht duhet të ketë saktësisht kolonat e deklaruara. Dataset-et ekzistuese nuk kërkojnë konvertim.
+**Zgjerime opsionale të formateve:** `planetet.csv` mund të ketë kolonën e fundit `lloji` (`PLANET`, `KOLONI`, `STACION`; parazgjedhje `PLANET`). Në këtë model stacionet nuk kanë popullsi civile. `rruget.csv` mund të ketë kolonën e fundit `wormhole` (`true`/`false`; parazgjedhje `false`). Wormhole përdor të njëjtat kufizime e kosto si çdo skaj; shembja realizohet me `BLLOKO_RRUGE`. `resurset.csv` mund të ketë kolonën e fundit `rendesia` (0–10; parazgjedhje 5). Rëndësia e resursit zgjidh barazitë pas urgjencës dhe rëndësisë strategjike, para ID-së/llojit. Çdo rresht duhet të ketë saktësisht kolonat e deklaruara. Dataset-et ekzistuese nuk kërkojnë konvertim.
 **`data/test5/infrastruktura.csv`**
 
 ```csv
@@ -612,13 +659,13 @@ Në simulimin pa `--civilizim`, popullsia ndryshon nga ngjarjet eksplicite, pa n
 
 ### Madhësitë dhe gjenerimi i dataset-eve
 
-Statuset në tabelën e mëposhtme janë historike; konsolidimi i fazës 8.6 gjendet në seksionin 7.
+Tabela paraqet konfigurimet e dataset-eve dhe shtrirjen e verifikimit eksperimental.
 | Dataset-i | Planetë | Rrugë | Kërkesa sintetike misioni | Anije | Projekte | Statusi |
 |---|---:|---:|---:|---:|---:|---|
 | `test5` | 5 | 8 | 7 plane misioni nga Shpërndarja e resurseve | 7 | 6 | Teste dhe integrim |
 | Small | 100 | 500 | 50 | 40 | 30 | **Gjeneruar dhe matur** |
 | Medium | 1,000 | 10,000 | 500 | 200 | 100 | **Gjeneruar dhe matur** (rrugë, Knapsack, cache) |
-| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur për Dijkstra, cache dhe Java heap**; jo integrim i plotë |
+| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur** (rrugë, cache, Knapsack dhe integrim statik); simulimi kronologjik me timeout |
 | Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | I parashikuar; **nuk është ekzekutuar në këtë seri** |
 
 Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesCSV.lexoKerkesaMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium` dhe `data/large`, me kufizimet e shënuara në seksionin 7.
@@ -642,7 +689,7 @@ Dataset-i **Large** është gjeneruar dhe testuar në Windows me seed `2026` pë
 
 Rruga direkte **2 → 4** është e bllokuar, prandaj Dijkstra zgjedh një rrugë alternative. Për kërkesën **1 → 5**, distanca totale është `12`, koha `14` orë, karburanti `19` njësi dhe besueshmëria e llogaritur `0.8460` nën supozimin e pavarësisë.
 
-Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kërkim**, por këto janë **matje individuale**, jo krahasime statistikore ose prova të shkallëzueshmërisë. Benchmark-et e eksperimenteve janë kryer më pas në seri të përsëritura; shih seksionin 11.6. Matjet individuale të mëparshme ruhen vetëm si referencë historike.
+Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kërkim**, por këto janë **matje individuale**, jo krahasime statistikore ose prova të shkallëzueshmërisë. Benchmark-et e eksperimenteve janë kryer më pas në seri të përsëritura; shih krahasimet eksperimentale në këtë seksion. Matjet individuale të mëparshme ruhen vetëm si referencë historike.
 
 ### Knapsack DP kundrejt Greedy
 
@@ -651,7 +698,7 @@ Në ekzekutimet fillestare në Windows u regjistruan rreth **10–13 ms për kë
 | 100 | 1, 3, 6 | 148.0 | 3, 2, 4 | 146.0 | +2.0 |
 | 70 | 1, 2 | 106.0 | 3, 4 | 100.0 | +6.0 |
 
-Të dy algoritmet respektojnë buxhetin. **DP është optimal për këtë model të Knapsack 0/1**, ndërsa Greedy sipas raportit vlerë/kosto nuk garanton optimalitet. Në optimizimin e infrastrukturës dhe menaxhimin e ndërtimeve kaluan **48/48 teste**; përfshihet kontrolli i DP me kërkim shterues (*brute force*) në 50 raste të vogla me `seed = 2026`.
+Të dy algoritmet respektojnë buxhetin. **DP është optimal për këtë model të Knapsack 0/1**, ndërsa Greedy sipas raportit vlerë/kosto nuk garanton optimalitet. Në optimizimin e infrastrukturës dhe menaxhimin e ndërtimeve kaluan **51/51 teste** në verifikimin përfundimtar; përfshihet kontrolli i DP me kërkim shterues (*brute force*) në 50 raste të vogla me `seed = 2026`.
 
 Matje individuale me buxhet 100: DP `1.946 ms`, Greedy `11.736 ms`; me buxhet 70: DP `1.937 ms`, Greedy `12.658 ms`. Këto janë **ekzekutime fillestare**, jo provë se DP është përgjithësisht më i shpejtë se Greedy.
 
@@ -685,7 +732,7 @@ Vlerat negative të stokut final paraqesin **deficit teorik**. Rezultatet e plan
 | `BAZE` | 6 | 575 | 265 | 24 |
 | `URGJENCE` | 7 | 575 | 265 | 27 |
 
-Të dy variantet planifikojnë `575/840 ≈ 68.45%` të mungesave të parashikuara. Urgjenca ndryshon renditjen dhe shpërndarjen sipas planetëve, por **nuk rrit sasinë totale** në këtë dataset. Varianti me urgjencë kryen **3 kërkime Dijkstra më shumë**, pa qenë kjo provë për kohën e përgjithshme. `testo_gjithcka.bat` kaloi **34/34 teste në Windows**, përfshirë rastet kufitare të stokut, kapacitetit, drejtimit të rrugëve dhe afateve. Këto janë rezultate funksionale, jo eksperimente performance.
+Të dy variantet planifikojnë `575/840 ≈ 68.45%` të mungesave të parashikuara. Urgjenca ndryshon renditjen dhe shpërndarjen sipas planetëve, por **nuk rrit sasinë totale** në këtë dataset. Varianti me urgjencë kryen **3 kërkime Dijkstra më shumë**, pa qenë kjo provë për kohën e përgjithshme. `TestResurse` kaloi **72/72 kontrolle në Windows**, përfshirë rastet kufitare të stokut, kapacitetit, drejtimit të rrugëve dhe afateve. Këto janë rezultate funksionale, jo eksperimente performance.
 
 ### Planifikimi i misioneve në `test5`
 Për `data/test5/`, me 7 anije, horizont 7 ditë dhe rezervë 2 ditë konsumi, Planifikimi i misioneve përdori **7 plane me urgjencë nga Shpërndarja e resurseve** (575 njësi):
@@ -700,7 +747,7 @@ Për `data/test5/`, me 7 anije, horizont 7 ditë dhe rezervë 2 ditë konsumi, P
 
 Të dyja variantet caktuan **560/575 ≈ 97.39%** të sasisë së planifikuar nga Shpërndarja e resurseve, jo të mungesës së përgjithshme në galaktikë. Dy misionet e shtyra janë transferimet `1 → 4, ENERGJI, 2 njësi` dhe `5 → 4, ENERGJI, 13 njësi`. Në demonstrim variantet dhanë të njëjtin rezultat; **një test konkurrimi për të njëjtën anije** verifikon që prioritizimi mund ta ndryshojë vendimin.
 
-`testo_gjithcka.bat` kaloi **58/58 teste në Windows me Java 25**, përfshirë afatet strikte, mungesën e anijes në origjinë, ngarkesën, karburantin, misionet zinxhir, magazinën në orën reale të mbërritjes dhe rastet e pavlefshme CSV. Këto janë **teste funksionale në shembuj të vegjël**, jo benchmark. Statusi `CAKTUAR` është orar i propozuar, jo mision i kryer.
+`TestMisione` kaloi **68/68 kontrolle në Windows me Java 25**, përfshirë afatet strikte, mungesën e anijes në origjinë, ngarkesën, karburantin, misionet zinxhir, magazinën në orën reale të mbërritjes dhe rastet e pavlefshme CSV. Këto janë **teste funksionale në shembuj të vegjël**, jo benchmark. Statusi `CAKTUAR` është orar i propozuar, jo mision i kryer.
 
 ### Ri-planifikimi dhe cache-i në `test5`
 Demonstrimi përdor `data/test5/` dhe **10 kërkesa rrugësh të ruajtura**. Para ngjarjeve, Shpërndarja e resurseve planifikon **575 njësi** dhe Planifikimi i misioneve cakton anije për **560 njësi**. Ngjarjet më poshtë ekzekutohen **në rendin e dhënë**, prandaj sasitë pas secilës ngjarje nuk janë skenarë të pavarur.
@@ -714,11 +761,11 @@ Demonstrimi përdor `data/test5/` dhe **10 kërkesa rrugësh të ruajtura**. Par
 
 Për bllokimin, janë kryer **60% më pak kërkime Dijkstra** dhe janë eksploruar **50% më pak nyje** në grupin e kërkesave të cache-it. Kjo **nuk** do të thotë ulje 60% e kohës së të gjithë planifikimit, sepse algoritmet e resurseve dhe misioneve mund të rillogariten plotësisht. Invalidimi global me 10 kërkime tregon një rast ku cache-i nuk kursen kërkime. Në testet automatike, **80 skenarë me seed 2026** verifikuan përputhjen e cache-it me Dijkstra nga zero për **60 kërkesa për skenar**. U verifikua gjithashtu përputhja e planeve të algoritmeve të resurseve dhe misioneve me rillogaritjen e plotë për ngjarjet e testuara.
 
-`testo_gjithcka.bat` kaloi **73/73 teste të ri-planifikimit selektiv** dhe regresionin për komponentët fillestarë, **210/210** në Windows me Java 25. Rezultatet demonstrative ruhen te `rezultate/faza6_ngjarje.csv` (emërtim historik); kohët e demonstrimit nuk janë benchmark përfundimtar. Statuset `CAKTUAR` janë orare të propozuara.
+`TestRiplanifikim` kaloi **76/76 kontrolle** në Windows me Java 25. Rezultatet demonstrative ruhen te `rezultate/faza6_ngjarje.csv` (emërtim historik); kohët e demonstrimit nuk janë benchmark përfundimtar. Statuset `CAKTUAR` janë orare të propozuara.
 
 ### Matjet Small/Medium dhe krahasimet algoritmike (24.11.2026)
 
-Metodologjia: dataset-e të gjeneruara me `seed=2026`, dy përsëritje ngrohjeje dhe pesë përsëritje të matura për variant. Vlerat kohore janë **mediana në ms**, nga ri-ekzekutimi në Windows me versionin e Hapit 8. Leximi i CSV-së nuk përfshihet në kohët e algoritmeve; për cache-in përdoret cache e ngrohtë dhe mbushja fillestare nuk përfshihet.
+Metodologjia: dataset-e të gjeneruara me `seed=2026`, dy përsëritje ngrohjeje dhe pesë përsëritje të matura për variant. Vlerat kohore janë **mediana në ms**, nga seria e matjeve në Windows e datës 24.11.2026. Leximi i CSV-së nuk përfshihet në kohët e algoritmeve; për cache-in përdoret cache e ngrohtë dhe mbushja fillestare nuk përfshihet.
 
 | Algoritmi dhe dataset-i | Varianti i parë | Mediana | Varianti krahasues | Mediana | Rezultati |
 |---|---|---:|---|---:|---|
@@ -758,15 +805,15 @@ Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi 30 s për p
 
 | Dataset | Dijkstra: 40 kërkesa | Heap Dijkstra | Simulimi i zakonshëm, 24 h | Simulimi i grupuar (1 h), 24 h | Heap i grupuar |
 |---|---:|---:|---|---|---:|
-| Small | — | — | OK, pa matje të re në këtë seri | 0.527 s (Hapi 6) | 45.15 MiB |
+| Small | — | — | OK, pa matje të re në këtë seri | 0.527 s (matje historike) | 45.15 MiB |
 | Medium | 0.342 s | 40.15 MiB | TIMEOUT, 30 s | **20.059 s** | 215.56 MiB |
 | Large | 1.253 s | 101.53 MiB | TIMEOUT, 30 s | **TIMEOUT, 30 s** | N/A |
 
-Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar (matja më e fundit e Hapit 8); në këtë seri historike nuk u vërtetua përfundimi i sistemit të integruar Large brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/hapi8_shkallezueshmeri.csv` (matja e Hapit 8); rezultatet e mëparshme ruhen te `rezultate/shkallezueshmeri.csv`.
+Varianti i grupuar konsolidon ri-planifikimet e shkaktuara nga mbërritjet në intervale njëorëshe; ngjarjet dhe ndërtimet trajtohen në orët përkatëse. Ky është **kompromis heuristik cilësi–kohë**, jo transformim që ruan detyrimisht vendimet: në provën lokale Small, score-i ndryshoi nga 56.85 në 56.97. Për `test5`, mënyra e zakonshme ruan rezultatin faktik 55.47. Në Medium, grupimi përfundon brenda buxhetit të testuar (matja e 24.11.2026); në këtë seri historike nuk u vërtetua përfundimi i sistemit të integruar Large brenda 30 s. `N/A` për heap-in e Large do të thotë se ekzekutimi u ndërpre nga timeout-i, **jo** se u tejkalua kufiri i memories. Rezultatet janë prova individuale, jo mediana të përsëritura. CSV: `rezultate/hapi8_shkallezueshmeri.csv` (seria e 24.11.2026); rezultatet e mëparshme ruhen te `rezultate/shkallezueshmeri.csv`.
 
 ### `CivilizationScore` para dhe pas bllokimit (21.11.2026)
 
-Në Windows me **Java 25**, skripti `testo_gjithcka.bat` kaloi **310/310 teste** (41 teste të reja për komponentin e pikëzimit). Në `data/test5` u krahasua plani fillestar me planin pas ngjarjes demonstrative `BLLOKO_RRUGE`.
+Në verifikimin përfundimtar në Windows me Java 25, `TestCivilizationScore` kaloi 86/86 kontrolle. Në `data/test5` u krahasua plani fillestar me planin pas ngjarjes demonstrative `BLLOKO_RRUGE`.
 
 | Treguesi i planit | Fillimisht | Pas ngjarjes |
 |---|---:|---:|
@@ -833,11 +880,11 @@ Demonstrimi i menaxhimit të vendndodhjeve krijoi 7 nyje gjithsej: `1001=KOLONI`
 
 Në `test5` me horizont **168 h** dhe 200 përsëritje, të tre skenarët dhanë mesataren **316.11** njësi të dorëzuara (IC 95%: [310.09, 322.13]), me diferencë të çiftuar zero. Vonesat ndikojnë dorëzimet brenda horizontit, jo domosdoshmërisht totalin përfundimtar. Modeli nuk është kalibruar mbi të dhëna empirike dhe **nuk** përfshin ri-planifikim kronologjik ose `CivilizationScoreFaktik`. Rezultatet ruhen në `rezultate/pasiguri_prova.csv` dhe `rezultate/pasiguri_permbledhje.csv`; përsëritja e komandës shton rreshta.
 
-### Konsolidimi i rezultateve eksperimentale – Hapi 8 (24.11.2026)
+### Përmbledhja statistikore e serisë së 24.11.2026
 
 Skripti `scripts/raport_perfundimtar.py` konsolidon matjet e Dijkstra-s, Knapsack, cache-it, resurseve, misioneve, shkallëzueshmërisë dhe analizës Monte Carlo. Ai kontrollon përputhjen e kostove të Dijkstra-s, vlerën DP ≥ Greedy, saktësinë e intervaleve statistikore dhe mungesën e përsëritjeve të dyfishuara sipas konfigurimit. **`TIMEOUT` raportohet si status, jo si kohë përfundimi;** matjet nga konfigurime të ndryshme mbahen të ndara.
 
-Ekzekutimi i verifikuar në Windows prodhoi **45 grupe matjesh dhe 15 krahasime algoritmike**, të ruajtura në `rezultate/hapi8_matje.csv` dhe `rezultate/hapi8_krahasime.csv`. Kopjet për dorëzim publikohen te [`docs/rezultate/hapi8_matje.csv`](docs/rezultate/hapi8_matje.csv) dhe [`docs/rezultate/hapi8_krahasime.csv`](docs/rezultate/hapi8_krahasime.csv). Për ri-ekzekutim, pasi të jenë gjeneruar CSV-të burimore:
+Ekzekutimi i verifikuar në Windows prodhoi **45 grupe matjesh dhe 15 krahasime algoritmike**, të ruajtura në `rezultate/hapi8_matje.csv` dhe `rezultate/hapi8_krahasime.csv`. Kopjet e konsoliduara publikohen te [`docs/rezultate/hapi8_matje.csv`](docs/rezultate/hapi8_matje.csv) dhe [`docs/rezultate/hapi8_krahasime.csv`](docs/rezultate/hapi8_krahasime.csv). Për ri-ekzekutim, pasi të jenë gjeneruar CSV-të burimore:
 
 ```bat
 python scripts\raport_perfundimtar.py --algoritme rezultate\faza7_matje.csv --large rezultate\large_matje.csv --cache rezultate\kontributi_riplanifikim.csv --shkalle rezultate\hapi8_shkallezueshmeri.csv --prova rezultate\pasiguri_prova.csv --statistika rezultate\pasiguri_permbledhje.csv --dalja rezultate
@@ -900,11 +947,11 @@ Grafikët e mëposhtëm janë krijuar nga matjet e ruajtura; emrat historikë t�
 | Misionet | [Koha](docs/grafike/faza7_misione_koha.png) | [Sasia e caktuar](docs/grafike/faza7_misione_rezultat.png) |
 | Large | [Dijkstra](docs/grafike/large_rruge_koha.png) | [Cache](docs/grafike/large_cache_koha.png) |
 
-Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.csv), [Përmbledhja Large](docs/rezultate/large_permbledhje.csv). Raporti i Hapit 8: [grupet e matjeve](docs/rezultate/hapi8_matje.csv) dhe [krahasimet](docs/rezultate/hapi8_krahasime.csv). CSV-të e papërpunuara gjenerohen në `rezultate/`; mund të mos jenë në Git për shkak të `.gitignore`.
+Tabela burimore: [Përmbledhja Small/Medium](docs/rezultate/faza7_permbledhje.csv), [Përmbledhja Large](docs/rezultate/large_permbledhje.csv). Raporti statistikor i serisë së 24.11.2026: [grupet e matjeve](docs/rezultate/hapi8_matje.csv) dhe [krahasimet](docs/rezultate/hapi8_krahasime.csv). CSV-të e papërpunuara gjenerohen në `rezultate/`, dosje lokale e përjashtuar nga versionimi; përmbledhjet e publikuara ruhen në `docs/rezultate/`.
 
-### Konsolidimi eksperimental 8.6 (8.7.1)
+### Vlerësimi eksperimental i konsoliduar
 
-Kjo përmbledhje përdor matjet ekzistuese, pa ekzekutuar benchmark-e të reja. Evidenca numerike publikohet në [`docs/rezultate/faza86_permbledhje.csv`](docs/rezultate/faza86_permbledhje.csv); CSV-të e papërpunuara në `rezultate/` mbeten lokale. Raportet dhe grafikët historikë ruhen veçmas. Matjet nuk bashkohen ndërmjet konfigurimeve ose versioneve të ndryshme.
+Ky vlerësim përmbledh seritë e matjeve të komponentëve kryesorë. Evidenca numerike publikohet në [`docs/rezultate/faza86_permbledhje.csv`](docs/rezultate/faza86_permbledhje.csv); CSV-të e papërpunuara në `rezultate/` mbeten lokale. Raportet dhe grafikët historikë ruhen veçmas. Matjet nuk bashkohen ndërmjet konfigurimeve ose versioneve të ndryshme.
 
 **Metodologjia.** Windows, Intel Core i5-1135G7 (4 bërthama fizike, 8 logjike), RAM 7.76 GiB, heap i konfiguruar 2048 MiB, seed 2026, 3 ngrohje sipas planit dhe 10 përsëritje për variant në seritë e reja. Benchmark-u historik i cache-it përdor 5 përsëritje. Koha raportohet në ms (1 ms = 1 000 000 ns); mediana dhe mesatarja përshkruajnë përsëritje të të njëjtit konfigurim, jo intervale besimi. Nuk hiqen matjet ekstreme. Heap-i i kampionuar nuk është maksimumi i saktë i memories së procesit. Seria e re përmban 480 matje kohore (160 rrugë/cache, 240 Knapsack, 80 resurse/misione), 40 regjistrime të kërkimit të anijeve dhe demonstrime statike/dinamike. Seria historike ka 45 matje (përfshirë mbushjen fillestare të cache-it); nuk numërohet si eksperiment i ri.
 
@@ -985,7 +1032,7 @@ Bllokimi i rrugës së përdorur redukton kërkimet 86.25% dhe eksplorimet 77.49
 
 Integrimi statik përfundon në Large; kjo nuk provon përfundimin e simulimit kronologjik Large brenda 30 s. Matja historike e simulimit të grupuar Medium është 20.059 s; Large ka status TIMEOUT dhe Extreme nuk është verifikuar. Ulja e score-it ndërmjet dataseteve nuk izolon efektin e madhësisë: ndryshojnë edhe flotat, kërkesat dhe kufizimet. Nuk ka buxhet zyrtar të konfirmuar për konkurrimin final.
 
-**Pasiguria dhe hibridi.** Ripërdoret evidenca historike e seksionit të pasigurisë (Monte Carlo për plan statik) dhe seksionit 8.5.4 (baseline/hybrid/adaptive në Linux). Në Small diagnostikues hibridi ruajti sasinë 3397 dhe mungesën 404, uli kërkimet 4403 → 36 dhe medianën 47.160 → 4.120 ms; në test5 koha u rrit. Nuk janë matje të reja 8.6 dhe nuk provojnë optimum global, konvergjencë iterative ose avantazh universal. Nuk u kryen benchmark-e të reja për pasigurinë/hibridin.
+**Pasiguria dhe hibridi.** Ripërdoret evidenca historike e seksionit të pasigurisë (Monte Carlo për plan statik) dhe seksionit të vlerësimit të qasjes hibride (baseline/hybrid/adaptive në Linux). Në Small diagnostikues hibridi ruajti sasinë 3397 dhe mungesën 404, uli kërkimet 4403 → 36 dhe medianën 47.160 → 4.120 ms; në test5 koha u rrit. Këto matje i përkasin një konfigurimi të veçantë dhe nuk provojnë optimum global, konvergjencë iterative ose avantazh universal.
 
 **Riprodhueshmëria.** Për shembull, nga rrënja e projektit në Windows CMD, pas `kompilo.bat`, mund të gjenerohen datasetet dhe të përsëriten matjet e një nënproblemi në një dosje pune të izoluar (CSV-të e benchmark-ut shtojnë rreshta; përdorni dosje të re për seri të reja):
 
@@ -1002,11 +1049,165 @@ java -Xmx2048m -cp "%BAZA%\out" Main eksperimente integrim "%BAZA%\data\small" 1
 popd
 ```
 
-Këto komanda janë shembuj riprodhimi, jo një kërkesë për benchmark të ri dhe jo pretendim për kohë identike në pajisje të tjera. Përmbledhja e publikuar nuk zëvendëson matjet e papërpunuara për auditim të çdo përsëritjeje. Matjet e izoluara shtesë nuk janë përfshirë në këtë konsolidim.
+Kohët e riprodhuara varen nga pajisja dhe konfigurimi i mjedisit të ekzekutimit. Përmbledhja e publikuar nuk zëvendëson matjet e papërpunuara për auditim të çdo përsëritjeje. Matjet e izoluara shtesë nuk janë përfshirë në këtë konsolidim.
+
+### Vlerësimi i qasjes hibride
+
+Qasja hibride ekzistuese kombinon parashikimin e mungesave, ndërtimin
+Greedy, kërkimin e kthyer me heap të indeksuar, kufizimin e kërkimit sipas
+kostos/afatit, ripërdorimin e pemëve dhe validimin e kufizimeve fizike.
+Kontrolluesi kronologjik shton ri-planifikimin dhe invalidimin selektiv.
+Nuk është një metaheuristikë iterative që përmirëson një zgjidhje globale.
+
+Komanda `hibrid` izolon planifikimin e resurseve, me tre variante:
+
+- `baseline`: e njëjta renditje urgjente, furnizues aktivë të të njëjtit lloj,
+  kërkim Dijkstra përpara për secilin kandidat (me ndalim në destinacion),
+  pa pruning ndërmjet furnizuesve dhe pa ripërdorim të pemëve. Kur rruga
+  sipas kostos humb afatin, ndërtohet një pemë e plotë e kthyer sipas kohës
+  për atë kandidat, pa cache. Indeksi i përbashkët i skajeve dhe rezervimet
+  mbeten të njëjta. Nuk është një implementim qëllimisht i ngadalësuar i heap-it.
+- `hybrid`: Greedy me urgjencë, Reverse Dijkstra, pruning dhe cache ekzistues.
+- `adaptive`: zgjedh renditjen bazë/urgjente me politikën MetaOptimizues,
+  pastaj përdor planifikuesin e optimizuar. Vetëm politika e resurseve
+  krahasohet nga kjo komandë; për gjithë civilizimin përdoret `simulim --auto`.
+
+```cmd
+java -Xmx2048m -cp out Main hibrid data/test5 baseline 7 2 1 3 rezultate/hibrid_test5_b.csv
+java -Xmx2048m -cp out Main hibrid data/test5 hybrid 7 2 1 3 rezultate/hibrid_test5_h.csv
+java -Xmx2048m -cp out Main hibrid data/test5 adaptive 7 2 1 3 rezultate/hibrid_test5_a.csv
+python scripts/gjenero_dataset.py small --seed 8532027 --dalja rezultate/galaktika854
+```
+
+Pas gjenerimit përdoren të njëjtat tre komanda me dosjen e re dhe emra
+CSV të ndryshëm. Argumentet janë dosja, varianti, horizonti në ditë,
+rezerva në ditë, ngrohja, përsëritjet e matura dhe CSV i ri. Një JVM për
+variant; leximi CSV nuk përfshihet në kohën e planifikimit. Indekset e
+Graf-it mund të mbeten të ngrohura ndërmjet provave. Heap-i i kampionuar
+përfshin gjendjen e JVM-së, jo vetëm alokimet e algoritmit; nuk është RSS.
+Numri i kufizuar i përsëritjeve dhe proceset e përdorura kufizojnë përgjithësimin statistikor.
+
+`kostoFurnizimPonderuar` është shuma e sasisë shumëzuar me koston e
+ponderuar të profilit FURNIZIM të skajeve të planifikuara; nuk është kosto
+monetare. Numëruesit `nyjeEksploruara` përfshijnë vizitat Dijkstra, jo
+traversimet e certifikatave të lidhshmërisë. `transferime` numëron hapat e
+pranuar të ndërtimit (jo iteracionet e një metaheuristike); konvergjenca
+iterative nuk aplikohet. Cilësia matet me sasi të planifikuara, mungesa të
+pambuluara dhe kosto të ponderuar. Nuk paraqiten si dorëzime faktike.
+Të dy algoritmet ndajnë kontrollin e stokut, kapacitetit, afatit dhe
+magazinës; nuk garantohet barazi e rrugëve në çdo graf (tie-break,
+rrumbullakime dhe heuristika). Varianti hibrid ruan sjelljen historike.
+
+**Provë diagnostikuese në Linux**, Java 21, një ngrohje + tri përsëritje,
+heap 2048 MiB. Dataset i ri Small: seed 8532027, 100 planetë, 500 rrugë,
+50 kërkesa të jashtme (nuk përdoren në krahasimin vetëm të resurseve).
+
+| Dataset | Variant | Sasi në plan | Mungesë | Kërkime | Nyje | Kandidatë | Medianë ms | Medianë heap MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| test5 | baseline | 575 | 265 | 27 | 97 | 23 | 0.748 | 4.049 |
+| test5 | hybrid | 575 | 265 | 5 | 20 | 13 | 0.996 | 4.049 |
+| test5 | adaptive | 575 | 265 | 5 | 20 | 13 | 1.215 | 4.049 |
+| Small i ri | baseline | 3397 | 404 | 4403 | 241161 | 3794 | 47.160 | 36.752 |
+| Small i ri | hybrid | 3397 | 404 | 36 | 115 | 52 | 4.120 | 6.049 |
+| Small i ri | adaptive | 3397 | 404 | 36 | 115 | 52 | 3.739 | 6.049 |
+
+Kostoja e ponderuar ishte e njëjtë për të tre variantet në secilin dataset:
+291.078 dhe 3248.41554. Në test5 koha e hibridit nuk u përmirësua; në
+Small diagnostikues kërkimet dhe koha ranë ndjeshëm. Këto janë prova
+paraprake, jo rezultate përfundimtare të shkallëzueshmërisë.
+
+Për testimin dinamik të dataset-it të ri shto `ngjarjet.csv` me:
+
+```csv
+ora,tipi,parametra
+2,BLLOKO_RRUGE,1
+4,HAP_RRUGE,1
+6,NDRYSHO_PRODHIM,1:USHQIM:5
+8,MISION_URGJENT,99999:1:2:USHQIM:1:24:10:8
+```
+
+```cmd
+java -Xmx2048m -cp out Main simulim rezultate/galaktika854 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --auto 64 --csv rezultate/hibrid_skenar.csv
+```
+
+Prova Linux përpunoi 4 ngjarje, dha 217 misione të përfunduara,
+35 të dështuara, 10945 njësi të dorëzuara, 133 mungesa reale dhe
+CivilizationScore të zgjeruar 64.424529. U regjistruan invalidimi selektiv,
+ai global dhe të tre profilet e rrugës. Ky është një skenar i krijuar për
+verifikim, jo dataset i fshehtë i vlerësimit.
+
+### Statistikat e kërkimit
+
+`Main eksperimente knapsack` dhe `Main eksperimente integrim` shkruajne edhe
+`rezultate/statistika_kerkimi.csv` per perseritjet e matura, jo ngrohjen.
+Skema e CSV-ve te krahasimeve algoritmike dhe shkallezueshmerise mbetet e pandryshuar. Matjet e integruara te shkallezueshmerise plotesojne kolonat ekzistuese te kerkimeve Dijkstra dhe nyjeve. DP numeron perditesimet e qelizave
+(te gjitha rreshtat pervec rreshtit baze), qelizat e alokuara dhe payload-in
+`8 * qelizaDP` ne byte; kjo nuk eshte heap-i real ose overhead-i i JVM-se.
+Greedy ka zero qeliza DP. Kolonat jo te aplikueshme jane boshe.
+Per anijet, potenciali eshte madhesia e flotes per cdo kalim te ekzekutuar
+(lokal, ndarje, ripozicionim); vizitat numerojne iterimet faktike, jo ID unike.
+Pranuar do te thote se kandidati kaloi filtrat e kalimit (ne ndarje filtri
+paraprak, jo rezervimi final i magazines); refuzuar = vizita - pranuar.
+Shmangur = potencial - vizita; reduktimi = 100 * shmangur / potencial.
+Ne `Main simulim` statistikat e anijeve akumulohen per cdo planifikim real
+te kontrolluesit, perfshire inicializimin, sinkronizimet, ngjarjet dhe
+ripozicionimin; leximi i nje plani te ruajtur nuk numeron pune te re.
+Statistikat DP i perkasin perzgjedhjes fillestare te infrastruktures.
+CSV i simulimit perfshin 10 kolona statistikore te kerkimit (38 standard / 49 me civilizim) dhe dy kolona demografike shtese (51 me civilizim);
+kolonat e meparshme mbeten ne te njejtin rend. Keto numerime nuk pretendojne
+te mbulojne te gjitha gjendjet e mundshme te optimizimit. Statistikat e
+Dijkstra per resurset ruajne metodologjine ekzistuese.
+`MatjeMemorieLarge` mbetet klase e ekzekutueshme brenda `MatjeShkallezueshmerie.java`;
+ndarja e proceseve dhe intervalet e kampionimit 5/10 ms ruhen.
+
+
+### Metrikat e simulimit dhe përkufizimet e tyre
+
+Komandat e mëposhtme ruajnë rezultatet në CSV të reja (eksporti nuk mbishkruan një skedar ekzistues):
+
+```bat
+if not exist rezultate mkdir rezultate
+java -cp out Main simulim data/test5 24 100 --csv rezultate/faza852_determinist.csv
+java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --csv rezultate/faza852_zgjeruar.csv
+```
+
+CSV ruan prefiksin e vjetër të kolonave dhe shton 32 kolona në fund: 70 gjithsej në modalitetin standard, 83 me model civilizimi. `mbijetesaModel` është bosh kur modeli demografik nuk aktivizohet; `civilizationScoreRaportuar` zgjedh score-in faktik bazë ose të zgjeruar sipas modalitetit. Kolonat historike të score-it nuk ndryshojnë formulë.
+
+| Nr. | Statistika e kërkuar | Fusha në CSV / përkufizimi |
+|---:|---|---|
+| 1 | Total CivilizationScore | `civilizationScoreRaportuar`; `civilizationScore` dhe, kur aktivizohet, `civilizationScoreZgjeruar` ruhen veçmas |
+| 2 | Population survival rate | `mbijetesaModel`, vetëm me `--civilizim`; model hipotetik, jo normë empirike |
+| 3 | Resources successfully delivered | `dorezuar`, vetëm dorëzime të kryera |
+| 4 | Resource shortages | `mungesaReale`, deficit i pambuluar në mbylljet ditore |
+| 5 | Resource waste | `mbetjeTotal = mbetje + humbur`; mbetje nga magazinimi dhe humbje të ngarkesës dallohen |
+| 6 | Completed missions | `misionePerfunduara`, misione të ngarkuara me dorëzim të kryer |
+| 7 | Failed missions | `misioneDeshtuara`; dështimet e udhëtimeve bosh raportohen veçmas në `deshtimBosh` |
+| 8 | Total distance traveled | `distanceTotalVleresuar = distanceBoshVleresuar + distanceNgarkuarVleresuar`; distancat e konfirmuara nga mbërritjet ruhen në kolonat `distanceBoshPerf` dhe `distanceNgarkuarPerf` |
+| 9 | Total fuel consumed | `karburant`, shpenzimi i rezervuar në nisjet fizike sipas modelit |
+| 10 | Total transportation cost | `kosto`, kosto operative e ngarkuar në nisje, përfshirë vonesën e caktuar |
+| 11 | Total risk | `riskTotalParashikuar`, `riskMesatarParashikuar`, `rrezikSkajeshNisur` dhe `deshtimeFaktikePct`, me kuptime të ndryshme (shih më poshtë) |
+| 12 | Graph nodes explored | `nyjeDijkstraTotal = nyjeDijkstraResurse + nyjeDijkstraJashtme + nyjeDijkstraBosh` |
+| 13 | Candidate solutions evaluated | `kandidateTotal = kandidateResurse + anijeVizita`, numër vlerësimesh të dy fazave, jo zgjidhje globale unike |
+| 14 | States explored | `gjendjeDP` për përditësimet e gjendjeve të Knapsack DP; nyjet e grafit raportohen veçmas |
+| 15 | Search-space reduction | `reduktimKandidatePct` dhe `reduktimAnijePct`, secila me bazën përkatëse, jo një përqindje globale e sajuar |
+| 16 | Dynamic events handled | `ngjarjeTePerpunuara` |
+| 17 | Average re-planning time | `riplanifikimMesatarGjithsejNs` (për operacion), plus `riplanifikimMesatarNs` me përkufizimin e vjetër |
+| 18 | Total execution time | `koheTotaleNs`, nga hyrja në komandën e simulimit deri te përfundimi i matjes, pa nisjen e JVM-së dhe eksportin CSV; `koheNs` vetëm ekzekutimi i simulimit |
+| 19 | Peak memory consumption | `heapPikMiB`, maksimumi i kampionuar i heap-it me interval nominal 10 ms; jo maksimumi i saktë i RSS-it |
+
+**Distanca dhe risku.** Në nisjen fizike ruhen distanca e rrugës, koha e nisjes dhe ora e planifikuar e mbërritjes pas vonesës së caktuar. Me distancë `D`, nisje `s` dhe fund `f`, distanca e vlerësuar në orën `t` është `D * clamp((t-s)/(f-s), 0, 1)`. Një udhëtim aktiv në horizont ose i ndërprerë nga një ngjarje numëron vetëm fraksionin përkatës. Një dështim probabilistik që konstatohet në orën e planifikuar të mbërritjes numëron `D` në vlerësim, por jo në distancën e konfirmuar. Nuk simulohet pozicioni i saktë brenda skajit dhe nuk pretendohet distancë fizike e matur. Ndryshimet e mëvonshme të rrugës nuk rishkruajnë distancën e ruajtur në nisje. Çdo udhëtim (bosh ose me ngarkesë) regjistrohet një herë; matja nuk ndryshon stokun, konsumin e karburantit ose vendimet e planifikimit.
+
+`riskTotalParashikuar = sum(1 - besueshmeria)` mbi nisjet fizike, duke përdorur të njëjtën besueshmëri si modeli ekzistues i pasigurisë (rruga për udhëtim bosh; rruga dhe anija për udhëtim me ngarkesë). Është shuma e ekspozimit ndaj probabilitetit të dështimit / numri i pritur i dështimeve sipas këtij modeli, jo probabiliteti i dështimit të të gjithë sistemit. Mund të kalojë 1. `riskMesatarParashikuar` pjesëton me numrin e nisjeve (0 nëse nuk ka nisje). `rrezikSkajeshNisur` është shuma e niveleve `rreziku` të skajeve në rrugët e nisura, pa u interpretuar si probabilitet. `deshtimeFaktikePct` është 100 herë raporti i misioneve të dështuara ndaj misioneve terminale (të përfunduara + të dështuara); udhëtimet bosh të dështuara raportohen veçmas. Rreziku i parashikuar nuk ndryshon formulën e CivilizationScore dhe nuk barazohet me dështimet faktike.
+
+**Statistikat algoritmike.** Numëruesit e resurseve tani regjistrohen në kontrolluesin `RiplanifikimSelektiv` sa herë ndërtohet një plan i ri, duke përfshirë inicializimin, sinkronizimet, ngjarjet dhe ndërtimet. Një plan i ruajtur nuk rinumërohet. `kerkimeDijkstraResurse` ruan kuptimin e mëparshëm: pemë të reja të kërkimit të kthyer dhe kërkime direkte korrigjuese; vazhdimi i një peme nuk është kërkim i ri. `riperdorimePemeResurse` numëron gjetjet e pemës së kostos në cache, jo domosdoshmërisht kërkime pa punë: vazhdimi mund të eksplorojë nyje të reja. `cacheHitJashtme` dhe `cacheHitBosh` numërojnë gjetjet e rezultateve të rrugëve në cache, përfshirë rezultatet pa rrugë. Hit-et nuk shtojnë ekzekutime Dijkstra apo nyje të eksploruara. Nyjet janë vizita të përfunduara në kërkimet Dijkstra, jo ID unike ose të gjitha vizitat e strukturave ndihmëse të grafit. Kërkimi i furnizuesve dhe vizitat e anijeve kanë emërues të ndryshëm, ndaj reduktimet nuk bashkohen në një përqindje artificiale.
+
+**Koha dhe memoria.** `riplanifikimNs` mat rindërtimin e planit kronologjik (përfshirë sinkronizimin e tij). `kohePerditesimeshShteseNs` mat veçmas sinkronizimin dhe përpunimin për çdo ngjarje dhe grup ndërtimesh që përfundon. `koheRiplanifikimiGjithsejNs` është shuma e tyre; `operacioneRiplanifikimi` është numri i rindërtimeve kronologjike plus numri i përditësimeve shtesë. Mesatarja e konsoliduar pjesëton kohën me këtë numër. Nuk përfshin inicializimin e kontrolluesit, i cili përfshihet në kohën e simulimit. Për matje të izoluara përdoret `Main matje-shkallezueshmeri`; në variantet `integruar` dhe `integruar_grupuar` kolonat ekzistuese `kerkimeDijkstra` dhe `nyjeEksploruara` tani përfshijnë të tre burimet. Buxheti, timeout-i dhe skema e CSV-së nuk ndryshojnë. Rezultatet e dështimeve/timeout nuk mbushen me metrika të paobservuara. Peak heap i kampionuar mund të humbë kulme ndërmjet kampioneve dhe nuk përfshin memorien native.
+
+Kontrollet automatike mbulojnë distancën e pjesshme dhe dështimet, riskun, ripërdorimin e pemëve, kërkimet e jashtme, ripozicionimin, numërimin kumulativ, raportimin e matjeve të izoluara dhe CSV-në në të dy modalitetet. Matjet historike të fazave të mëparshme përdorin përkufizimet e vjetra të numëruesve dhe nuk duhen krahasuar drejtpërdrejt me numëruesit e konsoliduar pa rimatje.
 
 ## 8. Testet automatike
 
-Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Në 8.5.4 janë verifikuar në Linux (Java 21) **854/854 kontrolle**; verifikimi i të njëjtit version në Windows bëhet para commit-it.
+Skripti `testo_gjithcka.bat` kompilon të gjitha klasat dhe ekzekuton testet Java dhe Python. Në kopjen e pastër lokale të repository-t, kompilimi dhe **854/854 kontrolle** kaluan në Windows (Java/Javac 25.0.2, Python 3.14.3). Verifikimi u krye pa datasetet Medium/Large dhe pa rezultatet eksperimentale lokale.
 
 | Testet | Numri |
 |---|---:|
@@ -1064,18 +1265,18 @@ ChronosNexus/
 └── rezultate/                             # skedarë të gjeneruar; mund të injorohen nga Git
 ```
 
-Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `DemonstrimeSimulimi.java`; ekzekutohen përmes nënkomandave të `Main`. Eksperimentet përdorin `Main eksperimente`; klasat e matjeve ruajnë hyrjet ekzistuese për proceset dhe skriptet ndihmëse. Nuk ekzistojnë më hyrjet `FazaXMain` ose `DijkstraEksperimental.java` në strukturën e konsoliduar. **Algoritmet nuk janë bashkuar artificialisht në `Main.java`;** janë ruajtur si komponentë të testueshëm. Programi ruan ende disa emra historikë në tekstet e testeve dhe në CSV-të e eksperimentit; kjo nuk ndikon në funksionimin e tyre.
+Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `DemonstrimeSimulimi.java`; ekzekutohen përmes nënkomandave të `Main`. Eksperimentet përdorin `Main eksperimente`; klasat e matjeve ruajnë hyrjet ekzistuese për proceset dhe skriptet ndihmëse. Algoritmet janë organizuar në komponentë të pavarur dhe të testueshëm; `Main.java` koordinon ekzekutimin e tyre.
 
-## 10. Supozimet, kufizimet dhe puna e mbetur
+## 10. Supozimet dhe kufizimet
 - Grafi është i drejtuar. Rrugët e bllokuara ruhen në të dhëna, por nuk përdoren nga Dijkstra.
 
 - Distanca matet në njësi galaktike, koha në orë, karburanti në njësi të përcaktuara nga dataset-i.
 
 - Rreziku dhe besueshmëria janë në `[0,1]`. Produkti i besueshmërive supozon pavarësi të dështimeve.
 
-- Dijkstra i algoritmit Dijkstra optimizon koston e rrugës pa kufizime të stokut ose të anijes. Në shpërndarjen e resurseve kontrollohen stoku, kapacitetet dhe koha e mbërritjes së planeve paraprake; në planifikimin e misioneve kontrollohen kapaciteti, karburanti, pozicioni, disponueshmëria dhe afati i anijes. **Rruga më e lirë nuk është domosdoshmërisht dërgesë e realizueshme.**
+- Algoritmi Dijkstra optimizon koston e rrugës pa kufizime të stokut ose të anijes. Në shpërndarjen e resurseve kontrollohen stoku, kapacitetet dhe koha e mbërritjes së planeve paraprake; në planifikimin e misioneve kontrollohen kapaciteti, karburanti, pozicioni, disponueshmëria dhe afati i anijes. **Rruga më e lirë nuk është domosdoshmërisht dërgesë e realizueshme.**
 
-- Modeli fillestar i resurseve përdor `USHQIM` dhe `ENERGJI`; shpërndarja e shpërndarjes së resurseve trajton të dyja llojet dhe i rezervon kapacitetet e përbashkëta të rrugëve pa dyfishim.
+- Modeli fillestar i resurseve përdor `USHQIM` dhe `ENERGJI`; algoritmi i shpërndarjes së resurseve trajton të dyja llojet dhe i rezervon kapacitetet e përbashkëta të rrugëve pa dyfishim.
 
 - Parashikimi i shpërndarjes së resurseve supozon prodhim/konsum ditorë konstantë ndërmjet ngjarjeve dhe nuk përdor prodhimin e ardhshëm si stok fizik sot. Planet e shpërndarjes së resurseve supozojnë nisje në `t=0`; Planifikimi i misioneve llogarit nisjet dhe mbërritjet e anijeve, pa ndryshuar stokun fizik ose rezervimet e shpërndarjes së resurseve.
 
@@ -1087,247 +1288,40 @@ Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `Demons
 
 - Versioni aktual ka caktim paraprak, ri-planifikim, ndarje të transferimeve të resurseve, variant me ripozicionim dhe simulim statik/kronologjik determinist ose probabilistik. `Main simulim` përfshin ngjarjet e vendndodhjeve dhe, opsionalisht, modelin demografik hipotetik. Cache-i kursen disa kërkime rrugësh; planet me kufizime të përbashkëta mund të rillogariten më gjerë. Heuristikat nuk garantojnë optimum global.
 
-### Çështjet ende të hapura për përputhjen me specifikimin
+### Kufijtë e modelit dhe të verifikimit
 
-- **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; mbeten efektet e justifikuara për llojet e tjera të ndikimit (popullsi, teknologji, mbrojtje).
+- **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; efektet e tjera (popullsi, teknologji, mbrojtje) nuk modelohen plotësisht.
 - **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Pasiguria probabilistike e integruar mbështetet; nuk optimizohet ndaj një shpërndarjeje të plotë të vonesave.
 - **Vendndodhjet:** kolonitë dhe stacionet lexohen dhe mund të shtohen me ngjarje; konsumi shkallëzohet me popullsinë vetëm në variantin `--civilizim`, sipas supozimeve të modelit.
-- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (20.059 s në matjen e Hapit 8), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Ulja e kostos së kërkimeve të përsëritura dhe të planifikimit të misioneve mbetet objektiv i hapur; grupimi është heuristik, jo garanci cilësie.
+- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (20.059 s në matjen e 24.11.2026), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Kostoja e kërkimeve të përsëritura dhe e planifikimit të misioneve kufizon shkallëzueshmërinë; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
-- **Raporti akademik:** kontributi algoritmik dokumentohet me pseudokod, korrektësi, kompleksitet dhe eksperimente krahasuese. Raporti i konsoliduar verifikon 45 grupe dhe 15 krahasime; rezultatet 8.6 janë konsoliduar në seksionin 7; analiza teorike është plotësuar në 8.7.2; Extreme dhe buxheti zyrtar mbeten të pakonfirmuar.
 
-## 11. Përfundimet
+### Mbulimi i specifikimit
 
-Zgjidhja ndan nënproblemet në rrugëtim me Dijkstra, optimizim investimesh me Knapsack DP, shpërndarje dhe planifikim me Greedy, si dhe përditësim pas ngjarjeve me cache dhe ri-planifikim selektiv. Arkitektura ruan një implementim të vetëm Dijkstra dhe demonstrime të organizuara sipas funksionalitetit, duke ulur përsëritjet pa ndryshuar matematikën apo rezultatet e testeve.
+Tabela përmbledh mekanizmat e implementuar, evidencën e verifikimit dhe kufijtë e modelit.
 
-Rezultatet Small/Medium/Large tregojnë përfitime në **nënproblemet e matura**; sidomos cache-i selektiv redukton kërkimet e përsëritura në skenarët përkatës. Kjo **nuk provon optimizim global ose përmbushjen e plotë të ngarkesës Extreme**. Raporti dallon qartë planet e transferimit, caktimet e anijeve, rezultatet faktike të simuluara, `CivilizationScore` të planit dhe `CivilizationScoreFaktik`. Mënyra kronologjike lidh aktivizimin e ndërtimeve, bilancin ditor të stokut, ekzekutimin e misioneve dhe ri-planifikimin. Vlerësimi faktik përdor rezultatet e kësaj rrjedhe, por nuk pretendon vlerësim të plotë të mbijetesës ose zhvillimit shkencor/territorial. Kontributi algoritmik i ri-planifikimit selektiv tani është analizuar dhe verifikuar me skenarë ku fiton dhe ku nuk fiton kohë; mbetet i kufizuar te kërkesat e ruajtura të rrugëve. Analiza përfundimtare kombinon 480 matje të fazës 8.6 me 45 regjistrime historike të cache-it, duke i mbajtur konfigurimet të ndara. DP arriti vlerë të barabartë ose më të mirë se Greedy në të 12 skenarët; cache-i selektiv në Large uli kërkimet nga 40 në 2, ndërsa reduktimi maksimal i vizitave ndaj kandidatëve potencialë të anijeve ishte 99.70%. Këto janë rezultate të komponentëve, jo garanci globale për kohën, memorien apo cilësinë. Për pasigurinë dhe hibridin ruhet evidenca historike, përfshirë rastet pa përfitim kohor. Verifikimi përfundimtar nga një kopje e pastër në Windows mbetet hapi i publikimit; simulimi Large/Extreme dhe modeli i plotë demografik, ekonomik, shkencor e territorial mbeten kufizime të deklaruara.
-
-### Statistikat shtese te kerkimit (8.3)
-
-`Main eksperimente knapsack` dhe `Main eksperimente integrim` shkruajne edhe
-`rezultate/statistika_kerkimi.csv` per perseritjet e matura, jo ngrohjen.
-Skema e CSV-ve te krahasimeve algoritmike dhe shkallezueshmerise mbetet e pandryshuar. Nga 8.5.2, matjet e integruara te shkallezueshmerise plotesojne kolonat ekzistuese te kerkimeve Dijkstra dhe nyjeve. DP numeron perditesimet e qelizave
-(te gjitha rreshtat pervec rreshtit baze), qelizat e alokuara dhe payload-in
-`8 * qelizaDP` ne byte; kjo nuk eshte heap-i real ose overhead-i i JVM-se.
-Greedy ka zero qeliza DP. Kolonat jo te aplikueshme jane boshe.
-Per anijet, potenciali eshte madhesia e flotes per cdo kalim te ekzekutuar
-(lokal, ndarje, ripozicionim); vizitat numerojne iterimet faktike, jo ID unike.
-Pranuar do te thote se kandidati kaloi filtrat e kalimit (ne ndarje filtri
-paraprak, jo rezervimi final i magazines); refuzuar = vizita - pranuar.
-Shmangur = potencial - vizita; reduktimi = 100 * shmangur / potencial.
-Ne `Main simulim` statistikat e anijeve akumulohen per cdo planifikim real
-te kontrolluesit, perfshire inicializimin, sinkronizimet, ngjarjet dhe
-ripozicionimin; leximi i nje plani te ruajtur nuk numeron pune te re.
-Statistikat DP i perkasin perzgjedhjes fillestare te infrastruktures.
-CSV i simulimit shtoi 10 kolona ne fund ne 8.3 (38 standard / 49 me civilizim); ne 8.5.1 u shtuan dy kolona demografike ne fund (51 me civilizim);
-kolonat e meparshme mbeten ne te njejtin rend. Keto numerime nuk pretendojne
-te mbulojne te gjitha gjendjet e mundshme te optimizimit. Statistikat e
-Dijkstra per resurset ruajne metodologjine ekzistuese.
-`MatjeMemorieLarge` mbetet klase e ekzekutueshme brenda `MatjeShkallezueshmerie.java`;
-ndarja e proceseve dhe intervalet e kampionimit 5/10 ms ruhen.
-
-
-### Statistikat e konsoliduara të simulimit (8.5.2)
-
-Komandat e mëposhtme ruajnë rezultatet në CSV të reja (eksporti nuk mbishkruan një skedar ekzistues):
-
-```bat
-if not exist rezultate mkdir rezultate
-java -cp out Main simulim data/test5 24 100 --csv rezultate/faza852_determinist.csv
-java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --csv rezultate/faza852_zgjeruar.csv
-```
-
-CSV ruan prefiksin e vjetër të kolonave dhe shton 32 kolona në fund: 70 gjithsej në modalitetin standard, 83 me model civilizimi. `mbijetesaModel` është bosh kur modeli demografik nuk aktivizohet; `civilizationScoreRaportuar` zgjedh score-in faktik bazë ose të zgjeruar sipas modalitetit. Kolonat historike të score-it nuk ndryshojnë formulë.
-
-| Nr. | Statistika e kërkuar | Fusha në CSV / përkufizimi |
-|---:|---|---|
-| 1 | Total CivilizationScore | `civilizationScoreRaportuar`; `civilizationScore` dhe, kur aktivizohet, `civilizationScoreZgjeruar` ruhen veçmas |
-| 2 | Population survival rate | `mbijetesaModel`, vetëm me `--civilizim`; model hipotetik, jo normë empirike |
-| 3 | Resources successfully delivered | `dorezuar`, vetëm dorëzime të kryera |
-| 4 | Resource shortages | `mungesaReale`, deficit i pambuluar në mbylljet ditore |
-| 5 | Resource waste | `mbetjeTotal = mbetje + humbur`; mbetje nga magazinimi dhe humbje të ngarkesës dallohen |
-| 6 | Completed missions | `misionePerfunduara`, misione të ngarkuara me dorëzim të kryer |
-| 7 | Failed missions | `misioneDeshtuara`; dështimet e udhëtimeve bosh raportohen veçmas në `deshtimBosh` |
-| 8 | Total distance traveled | `distanceTotalVleresuar = distanceBoshVleresuar + distanceNgarkuarVleresuar`; distancat e konfirmuara nga mbërritjet ruhen në kolonat `distanceBoshPerf` dhe `distanceNgarkuarPerf` |
-| 9 | Total fuel consumed | `karburant`, shpenzimi i rezervuar në nisjet fizike sipas modelit |
-| 10 | Total transportation cost | `kosto`, kosto operative e ngarkuar në nisje, përfshirë vonesën e caktuar |
-| 11 | Total risk | `riskTotalParashikuar`, `riskMesatarParashikuar`, `rrezikSkajeshNisur` dhe `deshtimeFaktikePct`, me kuptime të ndryshme (shih më poshtë) |
-| 12 | Graph nodes explored | `nyjeDijkstraTotal = nyjeDijkstraResurse + nyjeDijkstraJashtme + nyjeDijkstraBosh` |
-| 13 | Candidate solutions evaluated | `kandidateTotal = kandidateResurse + anijeVizita`, numër vlerësimesh të dy fazave, jo zgjidhje globale unike |
-| 14 | States explored | `gjendjeDP` për përditësimet e gjendjeve të Knapsack DP; nyjet e grafit raportohen veçmas |
-| 15 | Search-space reduction | `reduktimKandidatePct` dhe `reduktimAnijePct`, secila me bazën përkatëse, jo një përqindje globale e sajuar |
-| 16 | Dynamic events handled | `ngjarjeTePerpunuara` |
-| 17 | Average re-planning time | `riplanifikimMesatarGjithsejNs` (për operacion), plus `riplanifikimMesatarNs` me përkufizimin e vjetër |
-| 18 | Total execution time | `koheTotaleNs`, nga hyrja në komandën e simulimit deri te përfundimi i matjes, pa nisjen e JVM-së dhe eksportin CSV; `koheNs` vetëm ekzekutimi i simulimit |
-| 19 | Peak memory consumption | `heapPikMiB`, maksimumi i kampionuar i heap-it me interval nominal 10 ms; jo maksimumi i saktë i RSS-it |
-
-**Distanca dhe risku.** Në nisjen fizike ruhen distanca e rrugës, koha e nisjes dhe ora e planifikuar e mbërritjes pas vonesës së caktuar. Me distancë `D`, nisje `s` dhe fund `f`, distanca e vlerësuar në orën `t` është `D * clamp((t-s)/(f-s), 0, 1)`. Një udhëtim aktiv në horizont ose i ndërprerë nga një ngjarje numëron vetëm fraksionin përkatës. Një dështim probabilistik që konstatohet në orën e planifikuar të mbërritjes numëron `D` në vlerësim, por jo në distancën e konfirmuar. Nuk simulohet pozicioni i saktë brenda skajit dhe nuk pretendohet distancë fizike e matur. Ndryshimet e mëvonshme të rrugës nuk rishkruajnë distancën e ruajtur në nisje. Çdo udhëtim (bosh ose me ngarkesë) regjistrohet një herë; matja nuk ndryshon stokun, konsumin e karburantit ose vendimet e planifikimit.
-
-`riskTotalParashikuar = sum(1 - besueshmeria)` mbi nisjet fizike, duke përdorur të njëjtën besueshmëri si modeli ekzistues i pasigurisë (rruga për udhëtim bosh; rruga dhe anija për udhëtim me ngarkesë). Është shuma e ekspozimit ndaj probabilitetit të dështimit / numri i pritur i dështimeve sipas këtij modeli, jo probabiliteti i dështimit të të gjithë sistemit. Mund të kalojë 1. `riskMesatarParashikuar` pjesëton me numrin e nisjeve (0 nëse nuk ka nisje). `rrezikSkajeshNisur` është shuma e niveleve `rreziku` të skajeve në rrugët e nisura, pa u interpretuar si probabilitet. `deshtimeFaktikePct` është 100 herë raporti i misioneve të dështuara ndaj misioneve terminale (të përfunduara + të dështuara); udhëtimet bosh të dështuara raportohen veçmas. Rreziku i parashikuar nuk ndryshon formulën e CivilizationScore dhe nuk barazohet me dështimet faktike.
-
-**Statistikat algoritmike.** Numëruesit e resurseve tani regjistrohen në kontrolluesin `RiplanifikimSelektiv` sa herë ndërtohet një plan i ri, duke përfshirë inicializimin, sinkronizimet, ngjarjet dhe ndërtimet. Një plan i ruajtur nuk rinumërohet. `kerkimeDijkstraResurse` ruan kuptimin e mëparshëm: pemë të reja të kërkimit të kthyer dhe kërkime direkte korrigjuese; vazhdimi i një peme nuk është kërkim i ri. `riperdorimePemeResurse` numëron gjetjet e pemës së kostos në cache, jo domosdoshmërisht kërkime pa punë: vazhdimi mund të eksplorojë nyje të reja. `cacheHitJashtme` dhe `cacheHitBosh` numërojnë gjetjet e rezultateve të rrugëve në cache, përfshirë rezultatet pa rrugë. Hit-et nuk shtojnë ekzekutime Dijkstra apo nyje të eksploruara. Nyjet janë vizita të përfunduara në kërkimet Dijkstra, jo ID unike ose të gjitha vizitat e strukturave ndihmëse të grafit. Kërkimi i furnizuesve dhe vizitat e anijeve kanë emërues të ndryshëm, ndaj reduktimet nuk bashkohen në një përqindje artificiale.
-
-**Koha dhe memoria.** `riplanifikimNs` mat rindërtimin e planit kronologjik (përfshirë sinkronizimin e tij). `kohePerditesimeshShteseNs` mat veçmas sinkronizimin dhe përpunimin për çdo ngjarje dhe grup ndërtimesh që përfundon. `koheRiplanifikimiGjithsejNs` është shuma e tyre; `operacioneRiplanifikimi` është numri i rindërtimeve kronologjike plus numri i përditësimeve shtesë. Mesatarja e konsoliduar pjesëton kohën me këtë numër. Nuk përfshin inicializimin e kontrolluesit, i cili përfshihet në kohën e simulimit. Për matje të izoluara përdoret `Main matje-shkallezueshmeri`; në variantet `integruar` dhe `integruar_grupuar` kolonat ekzistuese `kerkimeDijkstra` dhe `nyjeEksploruara` tani përfshijnë të tre burimet. Buxheti, timeout-i dhe skema e CSV-së nuk ndryshojnë. Rezultatet e dështimeve/timeout nuk mbushen me metrika të paobservuara. Peak heap i kampionuar mund të humbë kulme ndërmjet kampioneve dhe nuk përfshin memorien native.
-
-Kontrollet automatike të shtuara në 8.5.2 mbulojnë distancën e pjesshme dhe dështimet, riskun, ripërdorimin e pemëve, kërkimet e jashtme, ripozicionimin, numërimin kumulativ, raportimin e matjeve të izoluara dhe CSV-në në të dy modalitetet. Matjet historike të fazave të mëparshme përdorin përkufizimet e vjetra të numëruesve dhe nuk duhen krahasuar drejtpërdrejt me numëruesit e konsoliduar pa rimatje.
-
-### 8.5.3 — Meta-Optimization Layer (modaliteti adaptiv)
-
-Modaliteti opsional `--auto kufiDPMiB` i simulimit kronologjik perdor
-`MetaOptimizues`. Pa kete opsion, sjellja e meparshme (DP, Greedy me
-urgjence, misione me prioritet) mbetet e pandryshuar.
-
-```cmd
-java -cp out Main simulim data/test5 24 100 --auto 64
-java -cp out Main simulim data/test5 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --auto 0
-```
-
-Politika deterministe:
-
-| Komponenti | Rregulli |
-| --- | --- |
-| Infrastruktura | DP kur `(n+1)*(B+1) <= 8 000 000` dhe vleresimi `8*qeliza + 32*(n+1) + 32` byte eshte brenda kufirit DP; perndryshe Greedy. |
-| Resurset | Greedy me urgjence kur te pakten nje mungese e parashikuar bie nen rezerve brenda `diteRezerve`; perndryshe Greedy baze. |
-| Misionet | Prioritet kur numri i transfereve dhe kerkesave te jashtme kalon numrin e anijeve, ose nje kerkese e jashtme ka prioritet eksplicit pozitiv apo afat deri ne 24 ore; perndryshe radha. |
-| Rruget | Per kerkesat e jashtme: EMERGJENCE kur prioriteti >= 7 ose afati <= 24 ore; FURNIZIM kur rendesia >= 5; NORMAL per rastet e tjera. |
-| Ri-planifikimi | Ruhet mekanizmi i sigurt ekzistues: invalidim global kur mund te permiresohet nje rruge ose shtohet topologji aktive; selektiv per perkeqesim. |
-
-Pragjet jane heuristike te dokumentuara, jo te kalibruara ende me
-eksperimentet perfundimtare. Kufiri DP (0..2048 MiB) vlen per vleresimin
-konservativ te tabeles, jo per heap-in total apo kohen e procesit; 0
-zgjedh gjithmone Greedy. Politika e misioneve perdor nje proxy te
-konkurrences, jo nje analize ekzakte te disponueshmerise per cdo mision.
-Per resurset kryhet nje parashikim shtese O(R) per zgjedhjen e strategjise.
-Profilet e transfereve te resurseve dhe ripozicionimit bosh mbeten ato te
-algoritmeve ekzistuese. Prioriteti eksplicit i rezervimeve te kerkesave te
-jashtme mbetet i respektuar edhe kur zgjidhet radha e caktimit te anijeve.
-Invalidimi selektiv/global nuk zgjidhet arbitrarisht ne kurriz te
-korrektesise; cache i misioneve te jashtme vazhdon te pastrohet kur
-ndryshojne rruget. Ndertimet perzgjidhen ne fillim; resurset dhe misionet
-rishqyrtohen ne cdo planifikim real.
-
-`MetaOptimizim` raporton numrin e zgjedhjeve sipas strategjise dhe arsyes,
-jo nje log te pakufizuar per cdo veprim. Mund te kete disa planifikime
-brenda nje riplanifikimi. CSV adaptiv ka prapashtesen `_adaptiv` ne
-`varianti` dhe kolonen shtese `metaVendime`; CSV manual ruan skemen e vjeter.
-Rendi i opsioneve: `--civilizim norma`, `--auto kufiDPMiB`, `--csv skedari`.
-Skedari CSV duhet te jete i ri. `TestMetaOptimizues` kontrollon zgjedhjet,
-pragjet, invalidimin dhe integrimin me simulimin. Nuk pretendohet optimum
-global ose permiresim i garantuar; krahasimet akademike vijne ne 8.6.
-
-### 8.5.4 — Qasja hibride dhe referenca eksperimentale
-
-Qasja hibride ekzistuese kombinon parashikimin e mungesave, ndërtimin
-Greedy, kërkimin e kthyer me heap të indeksuar, kufizimin e kërkimit sipas
-kostos/afatit, ripërdorimin e pemëve dhe validimin e kufizimeve fizike.
-Kontrolluesi kronologjik shton ri-planifikimin dhe invalidimin selektiv.
-Nuk është një metaheuristikë iterative që përmirëson një zgjidhje globale.
-
-Komanda e re `hibrid` izolon planifikimin e resurseve, me tre variante:
-
-- `baseline`: e njëjta renditje urgjente, furnizues aktivë të të njëjtit lloj,
-  kërkim Dijkstra përpara për secilin kandidat (me ndalim në destinacion),
-  pa pruning ndërmjet furnizuesve dhe pa ripërdorim të pemëve. Kur rruga
-  sipas kostos humb afatin, ndërtohet një pemë e plotë e kthyer sipas kohës
-  për atë kandidat, pa cache. Indeksi i përbashkët i skajeve dhe rezervimet
-  mbeten të njëjta. Nuk është një implementim qëllimisht i ngadalësuar i heap-it.
-- `hybrid`: Greedy me urgjencë, Reverse Dijkstra, pruning dhe cache ekzistues.
-- `adaptive`: zgjedh renditjen bazë/urgjente me politikën MetaOptimizues,
-  pastaj përdor planifikuesin e optimizuar. Vetëm politika e resurseve
-  krahasohet nga kjo komandë; për gjithë civilizimin përdoret `simulim --auto`.
-
-```cmd
-java -Xmx2048m -cp out Main hibrid data/test5 baseline 7 2 1 3 rezultate/hibrid_test5_b.csv
-java -Xmx2048m -cp out Main hibrid data/test5 hybrid 7 2 1 3 rezultate/hibrid_test5_h.csv
-java -Xmx2048m -cp out Main hibrid data/test5 adaptive 7 2 1 3 rezultate/hibrid_test5_a.csv
-python scripts/gjenero_dataset.py small --seed 8532027 --dalja rezultate/galaktika854
-```
-
-Pas gjenerimit përdoren të njëjtat tre komanda me dosjen e re dhe emra
-CSV të ndryshëm. Argumentet janë dosja, varianti, horizonti në ditë,
-rezerva në ditë, ngrohja, përsëritjet e matura dhe CSV i ri. Një JVM për
-variant; leximi CSV nuk përfshihet në kohën e planifikimit. Indekset e
-Graf-it mund të mbeten të ngrohura ndërmjet provave. Heap-i i kampionuar
-përfshin gjendjen e JVM-së, jo vetëm alokimet e algoritmit; nuk është RSS.
-Për matje të besueshme duhen përsëritje dhe procese të tjera në 8.6.
-
-`kostoFurnizimPonderuar` është shuma e sasisë shumëzuar me koston e
-ponderuar të profilit FURNIZIM të skajeve të planifikuara; nuk është kosto
-monetare. Numëruesit `nyjeEksploruara` përfshijnë vizitat Dijkstra, jo
-traversimet e certifikatave të lidhshmërisë. `transferime` numëron hapat e
-pranuar të ndërtimit (jo iteracionet e një metaheuristike); konvergjenca
-iterative nuk aplikohet. Cilësia matet me sasi të planifikuara, mungesa të
-pambuluara dhe kosto të ponderuar. Nuk paraqiten si dorëzime faktike.
-Të dy algoritmet ndajnë kontrollin e stokut, kapacitetit, afatit dhe
-magazinës; nuk garantohet barazi e rrugëve në çdo graf (tie-break,
-rrumbullakime dhe heuristika). Varianti hibrid ruan sjelljen historike.
-
-**Provë diagnostikuese në Linux**, Java 21, një ngrohje + tri përsëritje,
-heap 2048 MiB. Dataset i ri Small: seed 8532027, 100 planetë, 500 rrugë,
-50 kërkesa të jashtme (nuk përdoren në krahasimin vetëm të resurseve).
-
-| Dataset | Variant | Sasi në plan | Mungesë | Kërkime | Nyje | Kandidatë | Medianë ms | Medianë heap MiB |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| test5 | baseline | 575 | 265 | 27 | 97 | 23 | 0.748 | 4.049 |
-| test5 | hybrid | 575 | 265 | 5 | 20 | 13 | 0.996 | 4.049 |
-| test5 | adaptive | 575 | 265 | 5 | 20 | 13 | 1.215 | 4.049 |
-| Small i ri | baseline | 3397 | 404 | 4403 | 241161 | 3794 | 47.160 | 36.752 |
-| Small i ri | hybrid | 3397 | 404 | 36 | 115 | 52 | 4.120 | 6.049 |
-| Small i ri | adaptive | 3397 | 404 | 36 | 115 | 52 | 3.739 | 6.049 |
-
-Kostoja e ponderuar ishte e njëjtë për të tre variantet në secilin dataset:
-291.078 dhe 3248.41554. Në test5 koha e hibridit nuk u përmirësua; në
-Small diagnostikues kërkimet dhe koha ranë ndjeshëm. Këto janë prova
-paraprake, jo rezultate përfundimtare të shkallëzueshmërisë.
-
-Për testimin dinamik të dataset-it të ri shto `ngjarjet.csv` me:
-
-```csv
-ora,tipi,parametra
-2,BLLOKO_RRUGE,1
-4,HAP_RRUGE,1
-6,NDRYSHO_PRODHIM,1:USHQIM:5
-8,MISION_URGJENT,99999:1:2:USHQIM:1:24:10:8
-```
-
-```cmd
-java -Xmx2048m -cp out Main simulim rezultate/galaktika854 168 100 pasiguri 2026 4 ripozicionim --civilizim 0.1 --auto 64 --csv rezultate/hibrid_skenar.csv
-```
-
-Prova Linux përpunoi 4 ngjarje, dha 217 misione të përfunduara,
-35 të dështuara, 10945 njësi të dorëzuara, 133 mungesa reale dhe
-CivilizationScore të zgjeruar 64.424529. U regjistruan invalidimi selektiv,
-ai global dhe të tre profilet e rrugës. Ky është një skenar i krijuar për
-verifikim, jo dataset sekret i profesorit.
-
-### Auditimi përfundimtar akademik 8.7.2 — specifikimi i profesorit
-
-Statusi `F` nënkupton mekanizëm funksional me evidencë nga kodi/testet;
-`P` nënkupton mbulim të pjesshëm ose evidencë akademike ende të paplotë;
-`H` nënkupton kriter ende të pakonfirmuar. Nuk barazohet me notën finale.
-
-| Nr. | Kërkesa | Status | Evidenca dhe kufizimi |
+| Nr. | Kërkesa funksionale ose analitike | Mbulimi | Evidenca dhe kufizimi |
 |---:|---|:---:|---|
-| 1 | Graf dinamik i peshuar | F | Graf, indeksi i Dijkstra, ngjarjet dhe TestGraf/TestRiplanifikim |
-| 2 | Modelet e galaktikës | F | Planet me lloj, wormhole, Anije, ResursPlanet, Mision, NgjarjeKohore; aftësitë përmes ngarkesave/kufizimeve, jo një fushë arbitrare për çdo aftësi |
-| 3 | Planifikim efikas i rrugëve | F | Dijkstra me heap të indeksuar, ndalim, Reverse Dijkstra, teste dhe prova diagnostikuese |
-| 4 | Objektiva të shumëfishta | F | KostoRruges: distancë, karburant, kohë, risk, besueshmëri; optimizim me peshë, jo frontier Pareto |
-| 5 | Shpërndarje e kufizuar | F | ShperndarjeGreedy me rezervime; heuristikë, jo optimum global |
-| 6 | Planifikim i anijeve/misioneve | F | PlanifikimMisioneve, ndarje, afate, ripozicionim dhe TestMisione |
-| 7 | Infrastrukturë me buxhet | F | Knapsack DP/Greedy; efekt fizik kryesisht në prodhim, jo model i plotë ekonomik |
-| 8 | Ndryshime dinamike | F | NgjarjeGalaktike/NgjarjeKohore, simulator dhe skenari me katër ngjarje |
-| 9 | Detektimi i pavlefshmërisë | F | CacheRrugesh, kontroll i rezervimeve dhe ngjarjeve |
-| 10 | Ri-planifikim selektiv | F | Indeks varësish për rrugët; planet me kufizime të përbashkëta mund të rillogariten; cache i misioneve të jashtme pastrohet kur ndryshojnë rrugët |
-| 11 | Parashikim proaktiv | F | ParashikimResursesh dhe validimi i mbërritjes para afatit |
-| 12 | Pasiguria | P | Risk/besueshmëri në zgjedhje dhe vonesë/dështim në simulim; jo optimizim ndaj shpërndarjes së plotë të vonesave |
-| 13 | Tri teknika algoritmike | F | Dijkstra, DP, Greedy; zbatim i brendshëm |
-| 14 | Algoritëm i modifikuar | F | Reverse Dijkstra me pruning/cache dhe ri-planifikim me indeks; argumentimi final në README |
-| 15 | Kompleksitet kohor/hapësinor | F | Seksioni 5 dhe plotësimi 8.7.2: kufij teorikë, hapësirë, supozime dhe varësi nga hyrja; matjet praktike në seksionin 7 |
-| 16 | Eksperimente me madhësi në rritje | P | Seksioni 7: matje të konsoliduara test5/Small/Medium/Large; Extreme i patestuar dhe simulimi kronologjik Large me TIMEOUT historik |
-| 17 | Reduktim i hapësirës së kërkimit | F | Pruning, ndalim, indekse, cache; prova e re baseline/hybrid |
-| 18 | Buxhet kompjuterik i paracaktuar | H | Buxheti zyrtar nuk dihet; Large/Extreme nuk kanë garanci 30 s; heap i kampionuar nuk është RSS |
+| 1 | Graf dinamik i peshuar | Zbatuar | Graf, indeksi i Dijkstra, ngjarjet dhe TestGraf/TestRiplanifikim |
+| 2 | Modelet e galaktikës | Zbatuar | Planet me lloj, wormhole, Anije, ResursPlanet, Mision, NgjarjeKohore; aftësitë përmes ngarkesave/kufizimeve, jo një fushë arbitrare për çdo aftësi |
+| 3 | Planifikim efikas i rrugëve | Zbatuar | Dijkstra me heap të indeksuar, ndalim, Reverse Dijkstra, teste dhe prova diagnostikuese |
+| 4 | Objektiva të shumëfishta | Zbatuar | KostoRruges: distancë, karburant, kohë, risk, besueshmëri; optimizim me peshë, jo frontier Pareto |
+| 5 | Shpërndarje e kufizuar | Zbatuar | ShperndarjeGreedy me rezervime; heuristikë, jo optimum global |
+| 6 | Planifikim i anijeve/misioneve | Zbatuar | PlanifikimMisioneve, ndarje, afate, ripozicionim dhe TestMisione |
+| 7 | Infrastrukturë me buxhet | Zbatuar | Knapsack DP/Greedy; efekt fizik kryesisht në prodhim, jo model i plotë ekonomik |
+| 8 | Ndryshime dinamike | Zbatuar | NgjarjeGalaktike/NgjarjeKohore, simulator dhe skenari me katër ngjarje |
+| 9 | Detektimi i pavlefshmërisë | Zbatuar | CacheRrugesh, kontroll i rezervimeve dhe ngjarjeve |
+| 10 | Ri-planifikim selektiv | Zbatuar | Indeks varësish për rrugët; planet me kufizime të përbashkëta mund të rillogariten; cache i misioneve të jashtme pastrohet kur ndryshojnë rrugët |
+| 11 | Parashikim proaktiv | Zbatuar | ParashikimResursesh dhe validimi i mbërritjes para afatit |
+| 12 | Pasiguria | I pjesshëm | Risk/besueshmëri në zgjedhje dhe vonesë/dështim në simulim; jo optimizim ndaj shpërndarjes së plotë të vonesave |
+| 13 | Tri teknika algoritmike | Zbatuar | Dijkstra, DP, Greedy; zbatim i brendshëm |
+| 14 | Algoritëm i modifikuar | Zbatuar | Reverse Dijkstra me pruning/cache dhe ri-planifikim me indeks; argumentimi në seksionin 4 |
+| 15 | Kompleksitet kohor/hapësinor | Zbatuar | Seksioni 5: kufij teorikë, hapësirë, supozime dhe varësi nga hyrja; matjet praktike në seksionin 7 |
+| 16 | Eksperimente me madhësi në rritje | I pjesshëm | Seksioni 7: matje të konsoliduara test5/Small/Medium/Large; Extreme i patestuar dhe simulimi kronologjik Large me TIMEOUT historik |
+| 17 | Reduktim i hapësirës së kërkimit | Zbatuar | Pruning, ndalim, indekse, cache; krahasimi baseline/hybrid |
+| 18 | Buxhet kompjuterik i paracaktuar | I pakonfirmuar | Buxheti zyrtar nuk dihet; Large/Extreme nuk kanë garanci 30 s; heap i kampionuar nuk është RSS |
 
-- 19 statistikat: tabela e 8.5.2 është hartë e fushave; mbijetesa është model
+- 19 statistikat: tabela e statistikave të simulimit është hartë e fushave; mbijetesa është model
   opsional, distanca e udhëtimeve të ndërprera është vlerësim, risku dhe
   reduktimi kanë përkufizime të deklaruara. Nuk pretendohet metrikë globale
   ekzakte ose konsum peak RSS. Cilësia dhe kostoja kompjuterike mbahen veç.
@@ -1342,4 +1336,14 @@ Statusi `F` nënkupton mekanizëm funksional me evidencë nga kodi/testet;
   (koeficientët zyrtarë të konkurrimit mungojnë).
 - Advanced 1: politika adaptive ekziston; pragjet mbeten heuristike dhe nuk janë kalibruar në mënyrë exhaustive. Advanced 2: kombinimi i teknikave dhe referenca e matshme ekzistojnë; evidenca historike krahason cilësinë, kohën, heap-in e kampionuar dhe numëruesit e kërkimit. Nuk matet konvergjencë iterative, sepse hibridi është konstruktiv; nuk pretendohet ulje e provuar e peak RSS.
 
-Përmbledhje: 15 kërkesa F, 2 P (pasiguria dhe shkallëzueshmëria), 1 H (buxheti zyrtar). Ky klasifikim i referohet mbulimit të mekanizmave, jo çdo aspekti të modelit apo notës. Në 8.7.2 nuk ndryshohet kodi dhe nuk ekzekutohen benchmark-e të reja. Çështjet P/H nuk shndërrohen në F vetëm sepse testet kalojnë. Verifikimi i riprodhueshmërisë dhe testimi përfundimtar në Windows mbeten për 8.8.
+## 11. Përfundimet
+
+Zgjidhja e propozuar e dekompozon optimizimin e civilizimit ndëryjor në nënprobleme me karakteristika të ndryshme llogaritëse. Dijkstra siguron rrugën optimale për profilin skalar me pesha jonegative, ndërsa programimi dinamik zgjidh në mënyrë ekzakte modelin Knapsack 0/1. Për shpërndarjen e resurseve dhe caktimin e misioneve, strategjitë Greedy ofrojnë një kompromis ndërmjet cilësisë së planit dhe kostos së kërkimit, duke respektuar kufizimet fizike të modelit.
+
+Kontributi algoritmik i projektit qëndron në kombinimin e kërkimit të kthyer, pruning-ut, ripërdorimit të pemëve, indeksimit të kandidatëve dhe invalidimit selektiv të cache-it. Këto mekanizma reduktojnë punën e panevojshme pa kërkuar enumerimin e hapësirës së plotë të zgjidhjeve. Në Large, cache-i selektiv uli numrin e kërkimeve Dijkstra nga 40 në 2; në demonstrimin sekuencial të ri-planifikimit, kërkimet u reduktuan me 65% dhe eksplorimet e nyjeve me 62.69%. Reduktimi maksimal i vizitave ndaj kandidatëve potencialë të anijeve ishte 99.70%. Këto përqindje matin operacione të përcaktuara algoritmike dhe jo përshpejtimin e të gjithë sistemit.
+
+Krahasimi i DP-së me Greedy-n në 12 skenarë konfirmon se një zgjidhje ekzakte mund të ketë kosto kohore më të lartë edhe kur përfitimi në cilësi është i vogël. Qasja hibride dhe politika adaptive adresojnë këtë kompromis. Rezultatet në grafe të vogla tregojnë gjithashtu se kostoja e mirëmbajtjes së indekseve dhe cache-it mund të tejkalojë kursimin nga reduktimi i kërkimeve; përfitimi nuk është universal.
+
+Simulimi kronologjik ndërthur prodhimin dhe konsumin, misionet, ndërtimet dhe ngjarjet dinamike. Ndarja ndërmjet `CivilizationScore` të planit dhe `CivilizationScoreFaktik` lejon vlerësimin e vendimeve të propozuara veçmas nga rezultatet e ekzekutimit të simuluar. Trajtimi i pasigurisë përfshin riskun, besueshmërinë dhe skenarët probabilistikë, por nuk optimizon ndaj një shpërndarjeje të plotë stokastike. Modeli nuk pretendon matje të plotë të mbijetesës, ekonomisë, shkencës ose zgjerimit territorial.
+
+Analiza teorike dhe 525 regjistrimet kohore të konsoliduara mbështesin përfundimin se dekompozimi dhe reduktimi i kërkimit përmirësojnë efikasitetin e nënproblemeve të matura. Integrimi statik është realizuar deri në 10 000 planetë dhe 100 000 rrugë, ndërsa simulimi kronologjik Large brenda buxhetit të testuar prej 30 sekondash dhe ngarkesa Extreme nuk janë konfirmuar. Kompilimi dhe kalimi i 854 kontrolleve automatike nga një kopje e pastër dokumentojnë riprodhueshmërinë funksionale për rastet e testuara, pa përbërë provë të optimumit global ose të përmbushjes së një buxheti zyrtar ende të papërcaktuar.
