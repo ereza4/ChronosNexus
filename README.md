@@ -10,9 +10,9 @@ Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf t�
 
 Qëllimi i projektit është të ndërtojë një sistem autonom vendimmarrjeje që balancon cilësinë e planeve me koston llogaritëse në një galaktikë dinamike. Zgjidhja kombinon Dijkstra, programimin dinamik për Knapsack 0/1 dhe heuristikat Greedy, të zgjeruara me kërkim në grafin e kthyer, indekse, pruning, cache dhe ri-planifikim selektiv. Politika adaptive zgjedh strategjinë sipas karakteristikave të problemit dhe kufizimeve të memories.
 
-Vlerësimi eksperimental përfshin katër madhësi grafi, nga 5 deri në 10 000 planetë, dhe 525 regjistrime kohore të konsoliduara nga seri të dallueshme matjesh. Në skenarët e matur, cache-i selektiv redukton deri në 95% kërkimet Dijkstra, ndërsa indeksi i anijeve shmang deri në 99.70% të vizitave ndaj kandidatëve potencialë. Programimi dinamik jep vlerë të barabartë ose më të lartë se Greedy në të 12 skenarët Knapsack. Këto rezultate karakterizojnë komponentët e matur dhe nuk përbëjnë garanci për optimum global.
+Vlerësimi eksperimental përfshin pesë madhësi grafi, nga 5 deri në 100 000 planetë, 525 regjistrime kohore të konsoliduara nga seri të dallueshme matjesh dhe katër prova shtesë të shkallëzueshmërisë. Në skenarët e matur, cache-i selektiv redukton deri në 95% kërkimet Dijkstra, ndërsa indeksi i anijeve shmang deri në 99.70% të vizitave ndaj kandidatëve potencialë. Programimi dinamik jep vlerë të barabartë ose më të lartë se Greedy në të 12 skenarët Knapsack. Këto rezultate karakterizojnë komponentët e matur dhe nuk përbëjnë garanci për optimum global.
 
-Kompilimi dhe të 854 kontrollet automatike (826 Java dhe 28 Python) kanë kaluar në një kopje të pastër lokale të repository-t në Windows, me Java 25.0.2 dhe Python 3.14.3, pa rezultatet eksperimentale lokale. Integrimi statik është verifikuar deri në Large; simulimi kronologjik Large brenda 30 sekondave dhe ngarkesa Extreme mbeten të pakonfirmuara.
+Kompilimi dhe të 854 kontrollet automatike (826 Java dhe 28 Python) kanë kaluar në një kopje të pastër lokale të repository-t në Windows, me Java 25.0.2 dhe Python 3.14.3, pa rezultatet eksperimentale lokale. Integrimi statik është verifikuar deri në Large; simulimi kronologjik me grupim përfundon në Large në 38.537 s. Në Extreme, 40 kërkime rrugësh përfundojnë në 4.581 s, ndërsa simulimi i integruar tejkalon kufijtë eksperimentalë prej 120 dhe 600 s.
 
 ## Përmbajtja
 
@@ -528,7 +528,7 @@ global ose permiresim i garantuar.
 | Ri-planifikimi | Kopjimi `O(V+E+P)`, invalidimi dhe kostoja e plotë e algoritmeve të resurseve/misioneve kur thirren | Kopja `O(V+E+P)` + strukturat e algoritmeve të thirrura | Implementuar |
 | Leximi i `K` kërkesave të jashtme nga CSV | `O(K)` me kërkime mesatare në harta hash | `O(K)` për kërkesat dhe ID-të | Implementuar |
 | Rezervimi i misioneve të jashtme | Deri `O(K(V+E)log(V+E) + K(E+P))` si kufi konservativ për Dijkstra dhe kontrollin e rezervimeve; plus planifikimi Greedy i misioneve | `O(K+V+E+P)` pa numëruar rrugët e ruajtura dhe strukturat e Greedy | Matje Large ende mungojnë |
-| Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Medium grupuar: OK; Large: TIMEOUT 30 s |
+| Simulimi kronologjik i integruar | Deri `O(U·(V+E+P+A·M+M·E+C_plan))` si kufi konservativ për `U` momente të përpunuara, përfshirë validimin e rrugëve; `C_plan` është kostoja e një ri-planifikimi të plotë kur nevojitet | `O(V+E+P+A+M+L_r)` plus cache-i i planifikuesit dhe gjatësitë e rrugëve të ruajtura | Medium grupuar: OK; Large grupuar: OK në 38.537 s (kufi 120 s); Extreme grupuar: TIMEOUT 120/600 s |
 | `CivilizationScore` i planit (mesatarisht, me harta hash) | `O(V+E+P+T+M+I+L_r)` | `O(V+E+P+T+M)` shtesë | Implementuar |
 | `CivilizationScore` faktik (mbi rezultatet e gatshme) | `O(P+V+I+M)` mesatarisht, me harta hash | `O(P+V+I)` shtesë për agregimet/indekset | Implementuar; matje të veçanta Large mungojnë |
 
@@ -665,10 +665,10 @@ Tabela paraqet konfigurimet e dataset-eve dhe shtrirjen e verifikimit eksperimen
 | `test5` | 5 | 8 | 7 plane misioni nga Shpërndarja e resurseve | 7 | 6 | Teste dhe integrim |
 | Small | 100 | 500 | 50 | 40 | 30 | **Gjeneruar dhe matur** |
 | Medium | 1,000 | 10,000 | 500 | 200 | 100 | **Gjeneruar dhe matur** (rrugë, Knapsack, cache) |
-| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur** (rrugë, cache, Knapsack dhe integrim statik); simulimi kronologjik me timeout |
-| Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | I parashikuar; **nuk është ekzekutuar në këtë seri** |
+| Large | 10,000 | 100,000 | 5,000 | 500 | 200 | **Gjeneruar dhe matur** (rrugë, cache, Knapsack, integrim statik dhe simulim kronologjik me grupim) |
+| Extreme | 100,000 | 1,000,000 | 50,000 | 800 | 300 | **Gjeneruar dhe matur** (40 kërkime rrugësh: OK; simulimi kronologjik me grupim: TIMEOUT) |
 
-Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesCSV.lexoKerkesaMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium` dhe `data/large`, me kufizimet e shënuara në seksionin 7.
+Gjeneratori Python përdor **seed `2026`** dhe krijon një cikël të orientuar aktiv për lidhshmëri, me skaje të tjera shtesë; testet kontrollojnë determinueshmërinë dhe strukturën. `kerkesat_misioneve.csv` përmban kërkesa **sintetike** që tashmë mund të lexohen nga `LexuesCSV.lexoKerkesaMisioni` dhe integrohen në `Main.java`; kjo nuk përbën provë të benchmark-ut të plotë në Large/Extreme. Integrimi kronologjik është matur edhe në `data/medium`, `data/large` dhe `data/extreme`, me kufizimet e shënuara në seksionin 7.
 
 Komandat për gjenerimin opsional të dataset-eve të tjera:
 
@@ -677,7 +677,7 @@ python scripts\gjenero_dataset.py large --seed 2026
 python scripts\gjenero_dataset.py extreme --seed 2026
 ```
 
-Dataset-i **Large** është gjeneruar dhe testuar në Windows me seed `2026` për 40 kërkesa rrugësh; **Extreme** mbetet i paekzekutuar. Gjenerimi i kërkesave sintetike nuk nënkupton se ato janë përmbushur: leximi dhe planifikimi janë implementuar, por ekzekutimi fizik dhe matjet e plota në Large/Extreme mungojnë.
+Dataset-et **Large** dhe **Extreme** janë gjeneruar dhe testuar në Windows me seed `2026`. Gjenerimi i kërkesave sintetike nuk nënkupton përpunimin ose përmbushjen e tyre. Numrat 5 000 dhe 50 000 përshkruajnë skedarët e hyrjes; provat e shkallëzueshmërisë nuk konfirmojnë ekzekutimin e të gjitha kërkesave të jashtme. Rezultatet e simulimit raportohen veçmas në seksionin 7.
 
 ## 7. Eksperimentet dhe rezultatet
 ### Rezultate funksionale që janë verifikuar
@@ -795,13 +795,13 @@ Dataset-i Large përmban **10,000 planetë**, **100,000 rrugë**, 5,000 kërkesa
 
 Kostot e rrugëve përputheshin ndërmjet varianteve të Dijkstra-s. Bllokimi i skajit `97312` invalidonte **2 nga 40** kërkesat; rrugët e cache-it pas ngjarjes u kontrolluan kundrejt Dijkstra-s nga zero. Raporti i medianave ishte rreth **2.01×** për ndalimin e hershëm dhe **12.26×** për cache-in selektiv. Koha e leximit të të dhënave dhe e mbushjes fillestare të cache-it nuk përfshihet.
 
-Në matjen e veçantë të memories, heap-i pas leximit të grafit ishte **55.96 MiB**, ndërsa piku i kampionuar **180.16 MiB** me kufi `-Xmx2048m`. Piku i kampionuar nuk është maksimumi absolut dhe nuk përfaqëson memorien totale RAM (RSS). Eksperimentet Large verifikojnë performancën e kërkimeve, **jo** përfundimin e simulimit të integruar Large.
+Në matjen e veçantë të memories, heap-i pas leximit të grafit ishte **55.96 MiB**, ndërsa piku i kampionuar **180.16 MiB** me kufi `-Xmx2048m`. Piku i kampionuar nuk është maksimumi absolut dhe nuk përfaqëson memorien totale RAM (RSS). Këto eksperimente historike Large verifikojnë performancën e kërkimeve, **jo** përfundimin e simulimit të integruar Large, i cili është verifikuar veçmas më 03.12.2026.
 
 Artefaktet: `rezultate/large_matje.csv`, `rezultate/large_memorie.csv`, `docs/rezultate/large_permbledhje.csv`, `docs/grafike/large_rruge_koha.png` dhe `docs/grafike/large_cache_koha.png`.
 
 ### Shkallëzueshmëria e simulimit të integruar (24.11.2026)
 
-Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi 30 s për proces dhe `-Xmx2048m`, dallojnë 40 kërkime Dijkstra nga simulimi kronologjik 24-orësh. Koha totale përfshin nisjen e JVM-së dhe leximin e CSV-ve; `heapPik` është maksimum i kampionuar i Java heap, jo RAM-i total.
+Matjet në Windows, me dataset-e të gjeneruara me `seed=2026`, kufi eksperimental të vetëpërcaktuar 30 s për proces dhe `-Xmx2048m`, dallojnë 40 kërkime Dijkstra nga simulimi kronologjik 24-orësh. Koha totale përfshin nisjen e JVM-së dhe leximin e CSV-ve; `heapPik` është maksimum i kampionuar i Java heap, jo RAM-i total.
 
 | Dataset | Dijkstra: 40 kërkesa | Heap Dijkstra | Simulimi i zakonshëm, 24 h | Simulimi i grupuar (1 h), 24 h | Heap i grupuar |
 |---|---:|---:|---|---|---:|
@@ -831,7 +831,7 @@ Në verifikimin përfundimtar në Windows me Java 25, `TestCivilizationScore` ka
 | Kostoja operative e planifikuar | 242.30 | 58.17 |
 | Risku mesatar i ponderuar | 0.0726 | 0.0579 |
 
-Rënia prej **28.26 pikësh** pasqyron përkeqësimin e planit të furnizimit dhe caktimit pas bllokimit, sipas formulës dhe peshave të përcaktuara. Distanca, karburanti dhe kostoja më të ulëta pas ngjarjes nuk duhen interpretuar si përmirësim global: ka më pak misione të caktuara. **Asnjë statistikë nuk përfaqëson dërgesa të kryera fizikisht.** Nuk është kryer ende kalibrim eksperimental i peshave dhe nuk është testuar rezultati global i këtij modeli në Large/Extreme.
+Rënia prej **28.26 pikësh** pasqyron përkeqësimin e planit të furnizimit dhe caktimit pas bllokimit, sipas formulës dhe peshave të përcaktuara. Distanca, karburanti dhe kostoja më të ulëta pas ngjarjes nuk duhen interpretuar si përmirësim global: ka më pak misione të caktuara. **Asnjë statistikë nuk përfaqëson dërgesa të kryera fizikisht.** Nuk është kryer ende kalibrim eksperimental i peshave; një score faktik për simulimin Large raportohet veçmas në provat e 03.12.2026, ndërsa Extreme nuk ka rezultat përfundimtar të integruar.
 
 ### Ngjarjet kronologjike, simulimi dhe vendndodhjet
 
@@ -1030,7 +1030,7 @@ Bllokimi i rrugës së përdorur redukton kërkimet 86.25% dhe eksplorimet 77.49
 | medium | 1000 | 10000 | 2000 | 200 | 497 | 42421 | 121 | 10648 | 24.4167 |
 | large | 10000 | 100000 | 20000 | 500 | 4814 | 396722 | 315 | 25887 | 17.5621 |
 
-Integrimi statik përfundon në Large; kjo nuk provon përfundimin e simulimit kronologjik Large brenda 30 s. Matja historike e simulimit të grupuar Medium është 20.059 s; Large ka status TIMEOUT dhe Extreme nuk është verifikuar. Ulja e score-it ndërmjet dataseteve nuk izolon efektin e madhësisë: ndryshojnë edhe flotat, kërkesat dhe kufizimet. Nuk ka buxhet zyrtar të konfirmuar për konkurrimin final.
+Integrimi statik përfundon në Large; kjo nuk provon përfundimin e simulimit kronologjik Large brenda 30 s. Matja historike e simulimit të grupuar Medium është 20.059 s; Large kishte status TIMEOUT me kufi 30 s. Provat shtesë të 03.12.2026 konfirmojnë Large në 38.537 s dhe kërkimet e rrugëve Extreme në 4.581 s, por jo përfundimin e simulimit të integruar Extreme. Ulja e score-it ndërmjet dataseteve nuk izolon efektin e madhësisë: ndryshojnë edhe flotat, kërkesat dhe kufizimet. Nuk ka buxhet zyrtar të konfirmuar për konkurrimin final.
 
 **Pasiguria dhe hibridi.** Ripërdoret evidenca historike e seksionit të pasigurisë (Monte Carlo për plan statik) dhe seksionit të vlerësimit të qasjes hibride (baseline/hybrid/adaptive në Linux). Në Small diagnostikues hibridi ruajti sasinë 3397 dhe mungesën 404, uli kërkimet 4403 → 36 dhe medianën 47.160 → 4.120 ms; në test5 koha u rrit. Këto matje i përkasin një konfigurimi të veçantë dhe nuk provojnë optimum global, konvergjencë iterative ose avantazh universal.
 
@@ -1050,6 +1050,34 @@ popd
 ```
 
 Kohët e riprodhuara varen nga pajisja dhe konfigurimi i mjedisit të ekzekutimit. Përmbledhja e publikuar nuk zëvendëson matjet e papërpunuara për auditim të çdo përsëritjeje. Matjet e izoluara shtesë nuk janë përfshirë në këtë konsolidim.
+
+### Verifikimi përfundimtar i shkallëzueshmërisë (03.12.2026)
+
+Katër prova individuale shtesë u kryen në Windows me dataset-e të gjeneruara me `seed=2026`, kufi Java heap 2048 MiB dhe kufij kohorë eksperimentalë prej 120 ose 600 sekondash. Kufijtë u përcaktuan për të karakterizuar performancën dhe nuk përfaqësojnë buxhetin zyrtar të konkurrimit. Simulimi i integruar përdori horizont 24 orë, buxhet infrastrukture 100 dhe grupim të mbërritjeve në intervale njëorëshe; varianti `rruge` përdori 40 kërkime. Matjet janë të ndara nga 525 regjistrimet e konsoliduara më parë dhe nuk janë mediana.
+
+| Dataset | Varianti | Kufiri (s) | Statusi | Koha totale (s) | Pas leximit të grafit (s) | Heap pik (MiB) | Kërkime Dijkstra | Vizita nyjesh |
+|---|---|---:|---|---:|---:|---:|---:|---:|
+| Large | Integruar me grupim | 120 | OK | 38.537 | 37.511 | 1104.50 | 97 042 | 25 341 805 |
+| Extreme | Rrugë | 120 | OK | 4.581 | 1.503 | 481.61 | 40 | 1 844 282 |
+| Extreme | Integruar me grupim | 120 | TIMEOUT | 120.252 | N/A | N/A | N/A | N/A |
+| Extreme | Integruar me grupim | 600 | TIMEOUT | 600.295 | N/A | N/A | N/A | N/A |
+
+Në Large (10 000 planetë, 100 000 rrugë, 20 000 regjistrime resursesh dhe 500 anije), simulimi përfundoi me 312 misione të përfunduara, 0 misione të dështuara të raportuara, 25 124 njësi të dorëzuara, 25 ri-planifikime dhe `CivilizationScoreFaktik = 53.080764`. Këto janë rezultate të modelit të simuluar, jo dëshmi se të gjitha 5 000 kërkesat sintetike janë përpunuar ose përmbushur.
+
+Në Extreme (100 000 planetë, 1 000 000 rrugë, 200 000 regjistrime resursesh dhe 800 anije), 40 kërkime Dijkstra përfunduan në 4.581 s gjithsej, përfshirë nisjen e procesit dhe leximin e të dhënave. Koha pas leximit të grafit ishte 1.503 s, rreth 37.57 ms për kërkim mesatarisht, përfshirë overhead-in e matjes. Numëruesit e nyjeve matin vizita gjatë kërkimeve, jo nyje unike.
+
+Simulimi i integruar Extreme nuk përfundoi as me kufirin 600 s. Kohët e timeout-it janë kohë deri në ndërprerje, jo kohë përfundimi; metrikat e paobservuara mbeten `N/A`, ndaj nuk mund të konkludohet tejkalim i memories ose cilësi e rezultatit. Numri i lartë i kërkimeve Dijkstra në Large sugjeron një burim të mundshëm të kostos, por nuk identifikon shkakun dominues të timeout-it pa profilizim të dedikuar. Heap-i i kampionuar nuk përfaqëson peak RSS.
+
+Komandat e riprodhimit (Windows CMD, pas kompilimit dhe gjenerimit të dataset-eve):
+
+```bat
+java -cp out Main matje-shkallezueshmeri integruar_grupuar data\large 120 2048 24 100 40 2026 rezultate\verifikim_final\large_integruar.csv
+java -cp out Main matje-shkallezueshmeri rruge data\extreme 120 2048 24 100 40 2026 rezultate\verifikim_final\extreme_rruge.csv
+java -cp out Main matje-shkallezueshmeri integruar_grupuar data\extreme 120 2048 24 100 40 2026 rezultate\verifikim_final\extreme_integruar.csv
+java -cp out Main matje-shkallezueshmeri integruar_grupuar data\extreme 600 2048 24 100 40 2026 rezultate\verifikim_final\extreme_integruar_600s.csv
+```
+
+Evidenca e publikuar: [Large — integruar](docs/rezultate/large_integruar.csv), [Extreme — rrugë](docs/rezultate/extreme_rruge.csv), [Extreme — integruar, 120 s](docs/rezultate/extreme_integruar.csv), [Extreme — integruar, 600 s](docs/rezultate/extreme_integruar_600s.csv).
 
 ### Vlerësimi i qasjes hibride
 
@@ -1293,7 +1321,7 @@ Demonstrimet janë komponentë të brendshëm të `Demonstrime.java` dhe `Demons
 - **Infrastruktura:** përfundimi i ndërtimit dhe efekti mbi normën e prodhimit janë lidhur me simulimin kronologjik; efektet e tjera (popullsi, teknologji, mbrojtje) nuk modelohen plotësisht.
 - **Koha dhe ngjarjet:** ngjarjet, ndërtimet dhe udhëtimet ndërthuren në mënyrën kronologjike deterministe; stoku i prodhimit/konsumit mbyllet çdo 24 orë, jo në çdo çast. Pasiguria probabilistike e integruar mbështetet; nuk optimizohet ndaj një shpërndarjeje të plotë të vonesave.
 - **Vendndodhjet:** kolonitë dhe stacionet lexohen dhe mund të shtohen me ngjarje; konsumi shkallëzohet me popullsinë vetëm në variantin `--civilizim`, sipas supozimeve të modelit.
-- **Shkallëzueshmëria:** simulimi i integruar 24-orësh u verifikua në Medium me grupim njëorësh (20.059 s në matjen e 24.11.2026), por Large tejkaloi 30 s dhe Extreme nuk është testuar. Kostoja e kërkimeve të përsëritura dhe e planifikimit të misioneve kufizon shkallëzueshmërinë; grupimi është heuristik, jo garanci cilësie.
+- **Shkallëzueshmëria:** simulimi i integruar 24-orësh me grupim njëorësh përfundoi në Medium (20.059 s, 24.11.2026) dhe Large (38.537 s, 03.12.2026, kufi 120 s). Në Extreme, 40 kërkime rrugësh përfunduan në 4.581 s, ndërsa simulimi i integruar tejkaloi 120 dhe 600 s. Buxheti zyrtar nuk dihet; përpunimi i plotë i kërkesave sintetike nuk është demonstruar. Kërkimet e përsëritura janë kandidat për profilizim; grupimi është heuristik, jo garanci cilësie.
 - **Vlerësimi:** `CivilizationScoreFaktik` tani përdor mungesat, mbetjet, dështimet, dorëzimet dhe investimet e përfunduara. Mbeten pa u matur drejtpërdrejt mbijetesa e popullsisë, progresi shkencor, zgjerimi territorial dhe efektet afatgjata ekonomike; për këto kërkohen të dhëna/mekanizma shtesë, jo tregues artificialë.
 
 ### Mbulimi i specifikimit
@@ -1313,13 +1341,13 @@ Tabela përmbledh mekanizmat e implementuar, evidencën e verifikimit dhe kufijt
 | 9 | Detektimi i pavlefshmërisë | Zbatuar | CacheRrugesh, kontroll i rezervimeve dhe ngjarjeve |
 | 10 | Ri-planifikim selektiv | Zbatuar | Indeks varësish për rrugët; planet me kufizime të përbashkëta mund të rillogariten; cache i misioneve të jashtme pastrohet kur ndryshojnë rrugët |
 | 11 | Parashikim proaktiv | Zbatuar | ParashikimResursesh dhe validimi i mbërritjes para afatit |
-| 12 | Pasiguria | I pjesshëm | Risk/besueshmëri në zgjedhje dhe vonesë/dështim në simulim; jo optimizim ndaj shpërndarjes së plotë të vonesave |
+| 12 | Pasiguria | Zbatuar me kufizime | Risk/besueshmëri në zgjedhje dhe vonesë/dështim në simulim; 69 kontrolle dhe prova Monte Carlo; jo optimizim ndaj shpërndarjes së plotë të vonesave |
 | 13 | Tri teknika algoritmike | Zbatuar | Dijkstra, DP, Greedy; zbatim i brendshëm |
 | 14 | Algoritëm i modifikuar | Zbatuar | Reverse Dijkstra me pruning/cache dhe ri-planifikim me indeks; argumentimi në seksionin 4 |
 | 15 | Kompleksitet kohor/hapësinor | Zbatuar | Seksioni 5: kufij teorikë, hapësirë, supozime dhe varësi nga hyrja; matjet praktike në seksionin 7 |
-| 16 | Eksperimente me madhësi në rritje | I pjesshëm | Seksioni 7: matje të konsoliduara test5/Small/Medium/Large; Extreme i patestuar dhe simulimi kronologjik Large me TIMEOUT historik |
+| 16 | Eksperimente me madhësi në rritje | Zbatuar me kufizime | Seksioni 7: matje test5/Small/Medium/Large/Extreme; Large grupuar OK, Extreme rrugë OK, Extreme integruar TIMEOUT në 120 dhe 600 s; ngarkesa e plotë e kërkesave sintetike nuk është verifikuar |
 | 17 | Reduktim i hapësirës së kërkimit | Zbatuar | Pruning, ndalim, indekse, cache; krahasimi baseline/hybrid |
-| 18 | Buxhet kompjuterik i paracaktuar | I pakonfirmuar | Buxheti zyrtar nuk dihet; Large/Extreme nuk kanë garanci 30 s; heap i kampionuar nuk është RSS |
+| 18 | Buxhet kompjuterik i paracaktuar | I pakonfirmuar | Buxheti zyrtar nuk dihet; Large grupuar dhe Extreme rrugë respektojnë kufirin eksperimental 120 s dhe 2048 MiB heap; Extreme integruar tejkalon 120 dhe 600 s; heap i kampionuar nuk është RSS |
 
 - 19 statistikat: tabela e statistikave të simulimit është hartë e fushave; mbijetesa është model
   opsional, distanca e udhëtimeve të ndërprera është vlerësim, risku dhe
@@ -1346,4 +1374,4 @@ Krahasimi i DP-së me Greedy-n në 12 skenarë konfirmon se një zgjidhje ekzakt
 
 Simulimi kronologjik ndërthur prodhimin dhe konsumin, misionet, ndërtimet dhe ngjarjet dinamike. Ndarja ndërmjet `CivilizationScore` të planit dhe `CivilizationScoreFaktik` lejon vlerësimin e vendimeve të propozuara veçmas nga rezultatet e ekzekutimit të simuluar. Trajtimi i pasigurisë përfshin riskun, besueshmërinë dhe skenarët probabilistikë, por nuk optimizon ndaj një shpërndarjeje të plotë stokastike. Modeli nuk pretendon matje të plotë të mbijetesës, ekonomisë, shkencës ose zgjerimit territorial.
 
-Analiza teorike dhe 525 regjistrimet kohore të konsoliduara mbështesin përfundimin se dekompozimi dhe reduktimi i kërkimit përmirësojnë efikasitetin e nënproblemeve të matura. Integrimi statik është realizuar deri në 10 000 planetë dhe 100 000 rrugë, ndërsa simulimi kronologjik Large brenda buxhetit të testuar prej 30 sekondash dhe ngarkesa Extreme nuk janë konfirmuar. Kompilimi dhe kalimi i 854 kontrolleve automatike nga një kopje e pastër dokumentojnë riprodhueshmërinë funksionale për rastet e testuara, pa përbërë provë të optimumit global ose të përmbushjes së një buxheti zyrtar ende të papërcaktuar.
+Analiza teorike dhe 525 regjistrimet kohore të konsoliduara mbështesin përfundimin se dekompozimi dhe reduktimi i kërkimit përmirësojnë efikasitetin e nënproblemeve të matura. Integrimi statik është realizuar deri në 10 000 planetë dhe 100 000 rrugë. Katër provat shtesë konfirmojnë simulimin kronologjik Large me grupim në 38.537 s dhe 40 kërkime rrugësh Extreme në 4.581 s për graf me 100 000 planetë dhe 1 000 000 rrugë. Simulimi i integruar Extreme tejkalon edhe kufirin eksperimental 600 s; përfundimi i tij dhe përpunimi i plotë i kërkesave sintetike mbeten të pakonfirmuara. Kjo dallon shkallëzueshmërinë e komponentit të rrugëve nga ajo e sistemit të integruar. Kompilimi dhe kalimi i 854 kontrolleve automatike nga një kopje e pastër dokumentojnë riprodhueshmërinë funksionale për rastet e testuara, pa përbërë provë të optimumit global ose të përmbushjes së një buxheti zyrtar ende të papërcaktuar.
