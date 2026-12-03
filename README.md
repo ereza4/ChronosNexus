@@ -4,7 +4,7 @@
 Projekt individual — **Dizajni dhe Analiza e Algoritmeve**  
 **Java 25 · Python 3.14 · CSV · Windows · pa Maven/Gradle**
 
-Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Nuk synohet ndërfaqe grafike dhe **nuk pretendohet optimum global**.
+Chronos Nexus optimizon vendime për një civilizim ndëryjor mbi një **graf të drejtuar, të peshuar dhe dinamik**. Sistemi planifikon rrugë, parashikon mungesa, shpërndan resurse, cakton anije, zgjedh projekte infrastrukturore, trajton ngjarje dhe vlerëson veçmas cilësinë e planit dhe rezultatet faktike të simuluara. Përfshin simulimin e një plani statik (determinist ose me pasiguri), si dhe një mënyrë të veçantë kronologjike deterministe që ndërthur stokun, misionet, ngjarjet dhe ndërtimet. Sistemi përdoret nga linja e komandave dhe përmes një dashboard-i lokal opsional për vizualizimin dhe analizën e algoritmeve. **Nuk pretendohet optimum global**.
 
 ## Përmbledhje
 
@@ -72,6 +72,27 @@ Për eksperimentet e përsëritura:
 ```
 
 Këto skripte krijojnë ose përditësojnë skedarë te `rezultate/`, `docs/rezultate/` dhe `docs/grafike/`. `scripts/raport_perfundimtar.py` verifikon dhe konsolidon CSV-të, pa i riekzekutuar algoritmet; komandat e sakta jepen në seksionin 7.
+
+### Dashboard-i interaktiv
+
+Dashboard-i është një ndërfaqe lokale opsionale që ekzekuton komandat ekzistuese Java dhe paraqet rezultatet CSV, grafikun e galaktikës, itineraret dhe statistikat me njësitë matëse përkatëse. Nuk kërkon biblioteka shtesë Python ose lidhje interneti.
+
+Nisja nga rrënja e projektit në Windows CMD:
+
+```bat
+.\kompilo.bat
+dashboard\hap_dashboard.bat
+```
+
+Alternativisht, pas kompilimit:
+
+```bat
+python dashboard\server.py
+```
+
+Shfletuesi hapet automatikisht; adresa lokale shfaqet edhe në CMD. Serveri dëgjon vetëm në `127.0.0.1`. Ndalimi bëhet me `Ctrl+C`. Rikompilimi nevojitet kur ndryshon kodi Java ose mungon dosja `out/`.
+
+Dashboard-i mbështet kërkimin e rrugëve në të pesë dataset-et; Medium dhe Large mbështesin edhe integrimin dhe simulimin. Për grafet e mëdha paraqitet një pamje e kufizuar, ndërsa Java punon mbi grafin e plotë. Dataset-et që mungojnë gjenerohen sipas seksionit 6. Simulimi i integruar Extreme nuk aktivizohet në ndërfaqe për shkak të TIMEOUT-it të dokumentuar. Gjurmimi i Dijkstra-s kufizohet në `test5`, ndërsa tabela vizuale Knapsack DP në `test5` me buxhet 0–200. Gjurmët prodhohen nga kopje të përkohshme të kodit Java me dalje diagnostikuese, pa ndryshuar `src/` ose `out/`; kohët me instrumentim nuk përdoren si benchmark. Rrugët e bllokuara përfaqësojnë gjendjen e grafit, jo dështime të testeve automatike.
 
 ## 2. Arkitektura dhe funksionalitetet
 
@@ -1287,6 +1308,11 @@ ChronosNexus/
 │   ├── shembuj/
 │   └── small/                             # dataset-e të tjera gjenerohen sipas nevojës
 ├── scripts/                              # gjenerim, raporte CSV, testim dhe grafikë
+├── dashboard/                            # ndërfaqe lokale opsionale
+│   ├── index.html                         # vizualizime dhe analiza CSV
+│   ├── server.py                          # ekzekutimi Java dhe serveri lokal
+│   ├── cntrace.py                         # gjurmimi diagnostikues
+│   └── hap_dashboard.bat                  # nisja në Windows
 ├── docs/
 │   ├── grafike/
 │   └── rezultate/
